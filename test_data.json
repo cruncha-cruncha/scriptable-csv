@@ -1,0 +1,109 @@
+{
+  "config": {
+    "title": "Test Flow",
+    "root_path": "./",
+    "error_level": "warn"
+  },
+  "nodes": [
+    {
+      "info": {
+        "id": 0,
+        "genus": "input_file",
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "multi_shot": false,
+        "file_path": "./test_data.csv"
+      }
+    },
+    {
+      "info": {
+        "id": 1,
+        "genus": "row_filter",
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "include": true,
+        "filter": "v(\"cities\") > o(\"Cutoff\")"
+      }
+    },
+    {
+      "info": {
+        "id": 2,
+        "genus": "output_file",
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "file_path": "./output.csv"
+      }
+    },
+    {
+      "info": {
+        "id": 3,
+        "genus": "input_control",
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "title": "Cutoff",
+        "genus": "integer",
+        "column": "",
+        "default_value": "0",
+        "value": "5"
+      }
+    }
+  ],
+  "links": [
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 0,
+        "port_type": "spawn",
+        "port_num": "0"
+      },
+      "end": {
+        "node_id": 1,
+        "port_type": "terminus",
+        "port_num": "0"
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 1,
+        "port_type": "spawn",
+        "port_num": "0"
+      },
+      "end": {
+        "node_id": 2,
+        "port_type": "terminus",
+        "port_num": "0"
+      }
+    },
+    {
+      "content": {
+        "data_type": "control",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 3,
+        "port_type": "spawn",
+        "port_num": "0"
+      },
+      "end": {
+        "node_id": 1,
+        "port_type": "aggregator",
+        "port_num": "0"
+      }
+    }
+  ]
+}

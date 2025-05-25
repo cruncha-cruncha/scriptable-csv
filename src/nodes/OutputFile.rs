@@ -1,0 +1,39 @@
+use crate::setup::{
+    validate::ValidateNode,
+    Link::{ContentDataType, PartialLink, PortType},
+};
+use serde::Deserialize;
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct OutputFile {
+    pub file_path: String,
+}
+
+impl ValidateNode for OutputFile {
+    fn validate_ports(&self, links: &[PartialLink]) -> bool {
+        for link in links {
+            let key = (
+                link.content.data_type,
+                link.end.port_type,
+                link.end.port_num.as_str(),
+            );
+            match key {
+                (ContentDataType::Data, PortType::Terminus, "0") => {}
+                (ContentDataType::Control, PortType::Aggregator, "0") => {}
+                _ => {
+                    return false;
+                }
+            }
+        }
+
+        true
+    }
+
+    fn validate_multi_shot(&self, _links: &[PartialLink]) -> bool {
+        true
+    }
+
+    fn validate_data(&self) -> bool {
+        false
+    }
+}
