@@ -1,11 +1,3 @@
-/*
-pub trait ValidateNode {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool;
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool;
-    fn validate_data(&self) -> bool;
-}
-     */
-
 use crate::setup::{
     validate::ValidateNode,
     Link::{ContentDataType, PartialLink, PortType},
@@ -13,7 +5,15 @@ use crate::setup::{
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
-pub struct InputLiteral {}
+pub struct InputLiteral {
+    pub content: String,
+}
+
+// content = actual text representation of a csv, with newline characters and double quote encoding
+// for example:
+// "col1","col2","col3"
+// "data1.1","data1.2","data1.3"
+// "data2.1","data2.2","data2.3"
 
 impl ValidateNode for InputLiteral {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {

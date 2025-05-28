@@ -8,6 +8,10 @@ pub struct InputFile {
     pub file_path: String,
 }
 
+// if multi_shot is false, then file_path must specify a single csv file
+// if multi_shot is true, then file_path must specify a directory, and all csv files in that directory will be fed through the flow, one at a time
+// the file_path is always relative to some global directory
+
 impl ValidateNode for InputFile {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {
         for link in links {

@@ -1,11 +1,3 @@
-/*
-pub trait ValidateNode {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool;
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool;
-    fn validate_data(&self) -> bool;
-}
-     */
-
 use crate::setup::{
     validate::ValidateNode,
     Link::{ContentDataType, PartialLink, PortType},
@@ -13,7 +5,14 @@ use crate::setup::{
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
-pub struct ColumnRename {}
+pub struct ColumnRename {
+    pub body: String,
+}
+
+// body is a special function (f, name) => { ... return name; }
+// so all column names are passed in one-by-one
+// is essentially a map function, but with the f arg thrown in there so we can access controls
+// you can use a giant switch statement, or append everything with a suffix, or modify just one name, or match on a regex, or whatever
 
 impl ValidateNode for ColumnRename {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {

@@ -25,8 +25,7 @@
         "y": 0
       },
       "data": {
-        "include": true,
-        "filter": "v(\"cities\") > o(\"Cutoff\")"
+        "body": "return true;"
       }
     },
     {
@@ -43,16 +42,14 @@
     {
       "info": {
         "id": 3,
-        "genus": "input_control",
+        "genus": "input_function",
         "x": 0,
         "y": 0
       },
       "data": {
-        "title": "Cutoff",
-        "genus": "integer",
-        "column": "",
-        "default_value": "0",
-        "value": "5"
+        "name": "Cutoff",
+        "params": [],
+        "body": "return 0;"
       }
     }
   ],

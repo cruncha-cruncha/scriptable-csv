@@ -1,10 +1,9 @@
 use crate::nodes::{
     ColumnClone::ColumnClone, ColumnDelete::ColumnDelete, ColumnNumber::ColumnNumber,
     ColumnRename::ColumnRename, ColumnReorder::ColumnReorder, ColumnSynthesize::ColumnSynthesize,
-    InputControl::InputControl, InputFile::InputFile, InputFunction::InputFunction,
-    InputLiteral::InputLiteral, OutputFile::OutputFile, RowAppend::RowAppend, RowFilter::RowFilter,
-    RowMerge::RowMerge, RowSort::RowSort, SpecialCrossProduct::SpecialCrossProduct,
-    SpecialPivot::SpecialPivot, SpecialRotate::SpecialRotate,
+    InputFile::InputFile, InputFunction::InputFunction, InputLiteral::InputLiteral,
+    OutputFile::OutputFile, RowAppend::RowAppend, RowFilter::RowFilter, RowMerge::RowMerge,
+    RowSort::RowSort, SpecialCrossProduct::SpecialCrossProduct,
 };
 
 use super::{validate::ValidateNode, Link::PartialLink};
@@ -55,9 +54,8 @@ pub enum NodeGenus {
     InputFile,
     InputLiteral,
     InputFunction,
-    InputControl,
     ColumnClone,
-    ColumnReorder, // how is this going to work?
+    ColumnReorder,
     ColumnRename,
     ColumnDelete,
     ColumnSynthesize,
@@ -67,8 +65,6 @@ pub enum NodeGenus {
     RowMerge,
     RowAppend,
     SpecialCrossProduct,
-    SpecialRotate,
-    SpecialPivot,
     OutputFile,
 }
 
@@ -77,7 +73,6 @@ pub enum NodeData {
     InputFile(InputFile),
     InputLiteral(InputLiteral),
     InputFunction(InputFunction),
-    InputControl(InputControl),
     ColumnClone(ColumnClone),
     ColumnReorder(ColumnReorder),
     ColumnRename(ColumnRename),
@@ -89,8 +84,6 @@ pub enum NodeData {
     RowMerge(RowMerge),
     RowAppend(RowAppend),
     SpecialCrossProduct(SpecialCrossProduct),
-    SpecialRotate(SpecialRotate),
-    SpecialPivot(SpecialPivot),
     OutputFile(OutputFile),
 }
 
@@ -100,7 +93,6 @@ impl NodeData {
             NodeData::InputFile(d) => Box::new(d),
             NodeData::InputLiteral(d) => Box::new(d),
             NodeData::InputFunction(d) => Box::new(d),
-            NodeData::InputControl(d) => Box::new(d),
             NodeData::ColumnClone(d) => Box::new(d),
             NodeData::ColumnReorder(d) => Box::new(d),
             NodeData::ColumnRename(d) => Box::new(d),
@@ -112,8 +104,6 @@ impl NodeData {
             NodeData::RowMerge(d) => Box::new(d),
             NodeData::RowAppend(d) => Box::new(d),
             NodeData::SpecialCrossProduct(d) => Box::new(d),
-            NodeData::SpecialRotate(d) => Box::new(d),
-            NodeData::SpecialPivot(d) => Box::new(d),
             NodeData::OutputFile(d) => Box::new(d),
         }
     }
@@ -157,9 +147,6 @@ impl NodeData {
             NodeGenus::InputFunction => Ok(NodeData::InputFunction(
                 serde_json::from_value(value).map_err(|e| e.to_string())?,
             )),
-            NodeGenus::InputControl => Ok(NodeData::InputControl(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
             NodeGenus::ColumnClone => Ok(NodeData::ColumnClone(
                 serde_json::from_value(value).map_err(|e| e.to_string())?,
             )),
@@ -193,12 +180,6 @@ impl NodeData {
             NodeGenus::SpecialCrossProduct => Ok(NodeData::SpecialCrossProduct(
                 serde_json::from_value(value).map_err(|e| e.to_string())?,
             )),
-            NodeGenus::SpecialRotate => Ok(NodeData::SpecialRotate(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::SpecialPivot => Ok(NodeData::SpecialPivot(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
             NodeGenus::OutputFile => Ok(NodeData::OutputFile(
                 serde_json::from_value(value).map_err(|e| e.to_string())?,
             )),
@@ -210,7 +191,6 @@ impl NodeData {
             NodeData::InputFile(_) => NodeGenus::InputFile,
             NodeData::InputLiteral(_) => NodeGenus::InputLiteral,
             NodeData::InputFunction(_) => NodeGenus::InputFunction,
-            NodeData::InputControl(_) => NodeGenus::InputControl,
             NodeData::ColumnClone(_) => NodeGenus::ColumnClone,
             NodeData::ColumnReorder(_) => NodeGenus::ColumnReorder,
             NodeData::ColumnRename(_) => NodeGenus::ColumnRename,
@@ -222,8 +202,6 @@ impl NodeData {
             NodeData::RowMerge(_) => NodeGenus::RowMerge,
             NodeData::RowAppend(_) => NodeGenus::RowAppend,
             NodeData::SpecialCrossProduct(_) => NodeGenus::SpecialCrossProduct,
-            NodeData::SpecialRotate(_) => NodeGenus::SpecialRotate,
-            NodeData::SpecialPivot(_) => NodeGenus::SpecialPivot,
             NodeData::OutputFile(_) => NodeGenus::OutputFile,
         }
     }

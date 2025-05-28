@@ -5,7 +5,21 @@ use crate::setup::{
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
-pub struct ColumnDelete {}
+pub struct ColumnDelete {
+    pub everything_but: bool,
+}
+
+// terminus 0 is the eventual output csv
+// terminus 1 is the columns to delete
+// if `everything_but` is true, then terminus 1 is the columns to keep
+// column order is maintained
+// so if termins 0 has headers A, B, C, D
+// and terminus 1 has headers A, B, E
+// and "everything_but" is false,
+// and the global error level is below "fail"
+// then the output csv will have headers C, D
+// if `everything_but` is true,
+// then the output csv will have headers A, B
 
 impl ValidateNode for ColumnDelete {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {
@@ -17,6 +31,7 @@ impl ValidateNode for ColumnDelete {
             );
             match key {
                 (ContentDataType::Data, PortType::Terminus, "0") => {}
+                (ContentDataType::Data, PortType::Terminus, "1") => {}
                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
                 (ContentDataType::Data, PortType::Spawn, "0") => {}
                 _ => {
@@ -29,15 +44,31 @@ impl ValidateNode for ColumnDelete {
     }
 
     fn validate_multi_shot(&self, links: &[PartialLink]) -> bool {
-        let mut multi_shot = false;
-        if links.iter().any(|link| {
-            link.content.multi_shot
-                && link.content.data_type == ContentDataType::Data
-                && link.end.port_type == PortType::Terminus
-        }) {
-            multi_shot = true;
+        // either data terminus 0 or data terminus 1 can be multi_shot, but not both
+        let multi_shot_0 = links
+            .iter()
+            .find(|link| {
+                link.content.data_type == ContentDataType::Data
+                    && link.end.port_type == PortType::Terminus
+                    && link.end.port_num == "0"
+            })
+            .map(|link| link.content.multi_shot)
+            .unwrap_or(false);
+        let multi_shot_1 = links
+            .iter()
+            .find(|link| {
+                link.content.data_type == ContentDataType::Data
+                    && link.end.port_type == PortType::Terminus
+                    && link.end.port_num == "1"
+            })
+            .map(|link| link.content.multi_shot)
+            .unwrap_or(false);
+        if multi_shot_0 && multi_shot_1 {
+            return false;
         }
 
+        // if either inputs are multi_shot, then all outputs are multi_shot
+        let multi_shot = multi_shot_0 || multi_shot_1;
         for link in links {
             if link.content.data_type == ContentDataType::Data
                 && link.end.port_type == PortType::Spawn
@@ -51,6 +82,7 @@ impl ValidateNode for ColumnDelete {
     }
 
     fn validate_data(&self) -> bool {
+        // need both data terminus's to be connected
         false
     }
 }

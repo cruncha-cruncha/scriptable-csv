@@ -1,7 +1,6 @@
 pub mod InputFile;
 pub mod InputLiteral;
 pub mod InputFunction;
-pub mod InputControl;
 pub mod ColumnClone;
 pub mod ColumnReorder;
 pub mod ColumnRename;
@@ -13,6 +12,4 @@ pub mod RowFilter;
 pub mod RowMerge;
 pub mod RowAppend;
 pub mod SpecialCrossProduct;
-pub mod SpecialRotate;
-pub mod SpecialPivot;
 pub mod OutputFile;

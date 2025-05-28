@@ -1,11 +1,3 @@
-/*
-pub trait ValidateNode {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool;
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool;
-    fn validate_data(&self) -> bool;
-}
-     */
-
 use crate::setup::{
     validate::ValidateNode,
     Link::{ContentDataType, PartialLink, PortType},
@@ -14,6 +6,10 @@ use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct ColumnNumber {}
+
+// adds a new column called "number" to the csv
+// it is always the leftmost column
+// it's values are 1 for the first row, 2 for the second row, etc.
 
 impl ValidateNode for ColumnNumber {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {
@@ -25,7 +21,6 @@ impl ValidateNode for ColumnNumber {
             );
             match key {
                 (ContentDataType::Data, PortType::Terminus, "0") => {}
-                (ContentDataType::Control, PortType::Aggregator, "0") => {}
                 (ContentDataType::Data, PortType::Spawn, "0") => {}
                 _ => {
                     return false;

@@ -1,11 +1,3 @@
-/*
-pub trait ValidateNode {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool;
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool;
-    fn validate_data(&self) -> bool;
-}
-     */
-
 use crate::setup::{
     validate::ValidateNode,
     Link::{ContentDataType, PartialLink, PortType},
@@ -13,7 +5,14 @@ use crate::setup::{
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
-pub struct SpecialCrossProduct {}
+pub struct SpecialCrossProduct {
+    pub body: String,
+}
+
+// output csv always has headers from both csvs
+// all rows from terminus 0 are always included in the output, can filter out non-matches later if desired
+// special func (f, r1, r2) => { ... return true/false; }, and r2 will only be included if true
+// instead of using r("column") to get values for this row, use r1("column") and r2("column")
 
 impl ValidateNode for SpecialCrossProduct {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {
@@ -76,6 +75,7 @@ impl ValidateNode for SpecialCrossProduct {
     }
 
     fn validate_data(&self) -> bool {
+        // need both data terminus's to be connected
         false
     }
 }

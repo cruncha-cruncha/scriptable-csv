@@ -1,11 +1,3 @@
-/*
-pub trait ValidateNode {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool;
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool;
-    fn validate_data(&self) -> bool;
-}
-     */
-
 use crate::setup::{
     validate::ValidateNode,
     Link::{ContentDataType, PartialLink, PortType},
@@ -13,7 +5,15 @@ use crate::setup::{
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
-pub struct InputFunction {}
+pub struct InputFunction {
+    pub name: String,
+    pub params: Vec<String>,
+    pub body: String,
+}
+
+// name = the function name. "file_path" is an illegal name: this function already exists, and will return the file name of the current csv file
+// params = the function parameters. 'f' is an illegal param name: this function already has an f
+// body = the function body, which is a string that will be evaluated as JS code
 
 impl ValidateNode for InputFunction {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {

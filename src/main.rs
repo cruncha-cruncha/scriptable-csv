@@ -73,8 +73,6 @@ fn read_json(filepath: &str) -> Result<Value, Box<dyn std::error::Error>> {
 // YES! three levels of error handling: ignore, warn, fail
 
 // how is the column reorder node going to work, even in strict mode?
-// only allow swaps? no
-// include gaps between column headers? with ellipses 
 // NO! simply define your expected output column order, unknown columns get stuck on the end
 
 // get rid of chart output nodes, use excel if you want to do that
@@ -85,7 +83,13 @@ fn read_json(filepath: &str) -> Result<Value, Box<dyn std::error::Error>> {
 // rust cannot handle embedded flows, so just ignore them for now
 // when you export a flow, it will bring all embedded flows up to the surface for you
 
-
 fn build_execution_plan() {
 
 }
+
+// need a tricky internal representation of the csv, which can do column and row operations (and can be rotated??) - lol nope
+// most nodes are called with a function (f, r) => { ... }, where 'r' is the row and 'f' lets you access controls (literals and functions, through f("literal_name") or f("func_name", arg1, arg2))
+// some nodes are called with a function (f, r1, r2) => { ... }, where 'r1' and 'r2' are rows, and 'f' lets you access controls (literals and functions)
+// function controls must define arguments that they can be passed from the enclosing code.
+// So if I have a function doSomething with params (x,y); it's called like f("doSomething", arg1, arg2), and actually executed like doSomething(f, arg1, arg2) so it has access to any functions coming into the original node.
+// - The doSomething get's access to it's own f argument, so 'f' is an illegal param name

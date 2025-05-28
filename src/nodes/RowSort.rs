@@ -1,11 +1,3 @@
-/*
-pub trait ValidateNode {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool;
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool;
-    fn validate_data(&self) -> bool;
-}
-     */
-
 use crate::setup::{
     validate::ValidateNode,
     Link::{ContentDataType, PartialLink, PortType},
@@ -13,7 +5,13 @@ use crate::setup::{
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
-pub struct RowSort {}
+pub struct RowSort {
+    pub body: String,
+}
+
+// aka the body in Array.sort((r1, r2) => { ... }), but also has access to f
+// so is more like a special function (f, r1, r2) => { ... return 1/0/-1; }
+// sort is stable
 
 impl ValidateNode for RowSort {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {

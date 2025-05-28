@@ -1,11 +1,3 @@
-/*
-pub trait ValidateNode {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool;
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool;
-    fn validate_data(&self) -> bool;
-}
-     */
-
 use crate::setup::{
     validate::ValidateNode,
     Link::{ContentDataType, PartialLink, PortType},
@@ -13,7 +5,17 @@ use crate::setup::{
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
-pub struct ColumnSynthesize {}
+pub struct ColumnSynthesize {
+    pub name: String,
+    pub body: String,
+}
+
+// name = new column name
+// body = a special function (f, r) => { ... return some_value; }
+// where f is the special function that can be used to access controls
+// and r is the row data
+// this function is called for each row in the csv
+// the new column is always added to the beginning of the csv
 
 impl ValidateNode for ColumnSynthesize {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {

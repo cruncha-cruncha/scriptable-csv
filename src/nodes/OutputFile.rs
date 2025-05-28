@@ -9,6 +9,11 @@ pub struct OutputFile {
     pub file_path: String,
 }
 
+// file_path = the full file path, including name and extension
+// is always relative to some global directory
+// note that for multi-shot, will overwrite existing files
+// to get the original file path of the current csv, use f("file_path")
+
 impl ValidateNode for OutputFile {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {
         for link in links {

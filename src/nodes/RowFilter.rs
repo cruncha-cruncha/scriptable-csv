@@ -1,11 +1,3 @@
-/*
-pub trait ValidateNode {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool;
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool;
-    fn validate_data(&self) -> bool;
-}
-     */
-
 use crate::setup::{
     validate::ValidateNode,
     Link::{ContentDataType, PartialLink, PortType},
@@ -14,9 +6,13 @@ use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct RowFilter {
-    pub include: bool,
-    pub filter: String,
+    pub body: String,
 }
+
+// body is a special function (f, r) => { ... return true/false; }
+// it is called once for each row in the csv (is essentially Array.filter)
+// if a row returns true, it goes to the spawn 0 port csv
+// if a row returns false, it goes to the spawn 1 port csv
 
 impl ValidateNode for RowFilter {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {
@@ -30,6 +26,7 @@ impl ValidateNode for RowFilter {
                 (ContentDataType::Data, PortType::Terminus, "0") => {}
                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
                 (ContentDataType::Data, PortType::Spawn, "0") => {}
+                (ContentDataType::Data, PortType::Spawn, "1") => {} // also return rows that were filtered out
                 _ => {
                     return false;
                 }
