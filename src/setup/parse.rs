@@ -1,7 +1,7 @@
 use super::{
     Config::Config,
     Link::Link,
-    Node::{Node, NodeData, NodeInfo},
+    Node::{ Node, NodeData, NodeInfo},
 };
 use serde_json::Value;
 

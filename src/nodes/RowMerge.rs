@@ -1,13 +1,17 @@
-use crate::setup::{
-    validate::ValidateNode,
-    Link::{ContentDataType, PartialLink, PortType},
+use crate::{
+    flow::context::{AddContext, ContextBuilder},
+    setup::{
+        validate::ValidateNode,
+        Link::{ContentDataType, Link, PartialLink, PortType},
+        Node::Node,
+    },
 };
 use serde::Deserialize;
+use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct RowMerge {
     pub body: String,
-
 }
 
 // terminus 0 is the eventual output csv
@@ -66,6 +70,41 @@ impl ValidateNode for RowMerge {
     }
 
     fn validate_data(&self) -> bool {
-        false
+        if self.body.is_empty() {
+            return false;
+        }
+
+        true
+    }
+
+    fn validate_js(&self) -> bool {
+                let mut context = boa_engine::Context::default();
+
+        let script = format!(r#"
+            ((f, r, m) => {{
+                {}
+            }})
+        "#, self.body);
+
+        match context.eval(boa_engine::Source::from_bytes(&script)) {
+            Ok(_) => {}
+            Err(e) => {
+                eprintln!("JavaScript validation error: {}", e);
+                return false;
+            }
+        }
+
+        true
+    }
+}
+
+impl AddContext for RowMerge {
+    fn add_context(
+        &self,
+        node_lookup: &HashMap<u32, &Node>,
+        links: &[Link],
+        builder: &mut ContextBuilder,
+    ) {
+        // TODO
     }
 }

@@ -1,8 +1,13 @@
-use crate::setup::{
-    validate::ValidateNode,
-    Link::{ContentDataType, PartialLink, PortType},
+use crate::{
+    flow::context::{AddContext, ContextBuilder},
+    setup::{
+        validate::ValidateNode,
+        Link::{ContentDataType, Link, PartialLink, PortType},
+        Node::Node,
+    },
 };
 use serde::Deserialize;
+use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct InputFunction {
@@ -46,6 +51,63 @@ impl ValidateNode for InputFunction {
     }
 
     fn validate_data(&self) -> bool {
-        false
+        if self.name.is_empty() || self.name == "file_path" {
+            return false;
+        }
+
+        if self.params.iter().any(|p| p.is_empty() || p == "f") {
+            return false;
+        }
+
+        if self.body.is_empty() {
+            return false;
+        }
+
+        if !self.name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+            return false;
+        }
+
+        if !self
+            .params
+            .iter()
+            .all(|p| p.chars().all(|c| c.is_alphanumeric() || c == '_'))
+        {
+            return false;
+        }
+
+        true
+    }
+
+    fn validate_js(&self) -> bool {
+        let mut context = boa_engine::Context::default();
+
+        let script = format!(
+            r#"((f, {}) => {{
+                {}
+            }})"#,
+            self.params.join(", "),
+            self.body
+        );
+
+        match context.eval(boa_engine::Source::from_bytes(&script)) {
+            Ok(_) => {}
+            Err(e) => {
+                eprintln!("JavaScript validation error: {}", e);
+                return false;
+            }
+        }
+
+        true
+    }
+}
+
+impl AddContext for InputFunction {
+    fn add_context(
+        &self,
+        node_lookup: &HashMap<u32, &Node>,
+        links: &[Link],
+        builder: &mut ContextBuilder,
+    ) {
+        // TODO
     }
 }

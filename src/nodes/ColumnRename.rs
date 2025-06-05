@@ -1,8 +1,13 @@
-use crate::setup::{
-    validate::ValidateNode,
-    Link::{ContentDataType, PartialLink, PortType},
+use crate::{
+    flow::context::{AddContext, ContextBuilder},
+    setup::{
+        validate::ValidateNode,
+        Link::{ContentDataType, Link, PartialLink, PortType},
+        Node::Node,
+    },
 };
 use serde::Deserialize;
+use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct ColumnRename {
@@ -13,6 +18,7 @@ pub struct ColumnRename {
 // so all column names are passed in one-by-one
 // is essentially a map function, but with the f arg thrown in there so we can access controls
 // you can use a giant switch statement, or append everything with a suffix, or modify just one name, or match on a regex, or whatever
+// if no output for a given name, then that column's name is unchanged - this is a failure if error_level is 'fail
 
 impl ValidateNode for ColumnRename {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {
@@ -58,6 +64,37 @@ impl ValidateNode for ColumnRename {
     }
 
     fn validate_data(&self) -> bool {
-        false
+        true
+    }
+
+    fn validate_js(&self) -> bool {
+        let mut context = boa_engine::Context::default();
+
+        let script = format!(r#"
+            ((f, name) => {{
+                {}
+            }})
+        "#, self.body);
+
+        match context.eval(boa_engine::Source::from_bytes(&script)) {
+            Ok(_) => {}
+            Err(e) => {
+                eprintln!("JavaScript validation error: {}", e);
+                return false;
+            }
+        }
+
+        true
+    }
+}
+
+impl AddContext for ColumnRename {
+    fn add_context(
+        &self,
+        node_lookup: &HashMap<u32, &Node>,
+        links: &[Link],
+        builder: &mut ContextBuilder,
+    ) {
+        // TODO
     }
 }

@@ -1,8 +1,13 @@
-use crate::setup::{
-    validate::ValidateNode,
-    Link::{ContentDataType, PartialLink, PortType},
+use crate::{
+    flow::context::{AddContext, ContextBuilder},
+    setup::{
+        validate::ValidateNode,
+        Link::{ContentDataType, Link, PartialLink, PortType},
+        Node::Node,
+    },
 };
 use serde::Deserialize;
+use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct InputLiteral {
@@ -45,6 +50,22 @@ impl ValidateNode for InputLiteral {
     }
 
     fn validate_data(&self) -> bool {
+        // TODO: has to be a valid CSV string
         false
+    }
+
+    fn validate_js(&self) -> bool {
+        true
+    }
+}
+
+impl AddContext for InputLiteral {
+    fn add_context(
+        &self,
+        node_lookup: &HashMap<u32, &Node>,
+        links: &[Link],
+        builder: &mut ContextBuilder,
+    ) {
+        // TODO
     }
 }

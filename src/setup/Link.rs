@@ -90,3 +90,9 @@ impl ValidateLink for Link {
         true
     }
 }
+
+impl LinkPort {
+    pub fn id(&self) -> String {
+        format!("lp-{}-{:?}-{}", self.node_id, self.port_type, self.port_num)
+    }
+}

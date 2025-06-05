@@ -1,8 +1,13 @@
-use crate::setup::{
-    validate::ValidateNode,
-    Link::{ContentDataType, PartialLink, PortType},
+use crate::{
+    flow::context::{AddContext, ContextBuilder},
+    setup::{
+        validate::ValidateNode,
+        Link::{ContentDataType, Link, PartialLink, PortType},
+        Node::Node,
+    },
 };
 use serde::Deserialize;
+use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct RowFilter {
@@ -13,6 +18,7 @@ pub struct RowFilter {
 // it is called once for each row in the csv (is essentially Array.filter)
 // if a row returns true, it goes to the spawn 0 port csv
 // if a row returns false, it goes to the spawn 1 port csv
+// no response, assume false, although this will generate an error
 
 impl ValidateNode for RowFilter {
     fn validate_ports(&self, links: &[PartialLink]) -> bool {
@@ -59,6 +65,41 @@ impl ValidateNode for RowFilter {
     }
 
     fn validate_data(&self) -> bool {
-        false
+        if self.body.is_empty() {
+            return false;
+        }
+
+        true
+    }
+
+    fn validate_js(&self) -> bool {
+        let mut context = boa_engine::Context::default();
+
+        let script = format!(r#"
+            ((f, r) => {{
+                {}
+            }})
+        "#, self.body);
+
+        match context.eval(boa_engine::Source::from_bytes(&script)) {
+            Ok(_) => {}
+            Err(e) => {
+                eprintln!("JavaScript validation error: {}", e);
+                return false;
+            }
+        }
+
+        true
+    }
+}
+
+impl AddContext for RowFilter {
+    fn add_context(
+        &self,
+        node_lookup: &HashMap<u32, &Node>,
+        links: &[Link],
+        builder: &mut ContextBuilder,
+    ) {
+        // TODO
     }
 }

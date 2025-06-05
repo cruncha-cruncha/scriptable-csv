@@ -1,8 +1,13 @@
-use crate::setup::{
-    validate::ValidateNode,
-    Link::{ContentDataType, PartialLink, PortType},
+use crate::{
+    flow::{context::{AddContext, ContextBuilder}, data::Data, execute::{ExecFailure, ExecParams, ExecSuccess, Execute}},
+    setup::{
+        validate::ValidateNode,
+        Link::{ContentDataType, Link, PartialLink, PortType},
+        Node::Node,
+    },
 };
 use serde::Deserialize;
+use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct ColumnClone {}
@@ -75,7 +80,53 @@ impl ValidateNode for ColumnClone {
     }
 
     fn validate_data(&self) -> bool {
-        // need both data terminus's to be connected
-        false
+        true
+    }
+
+    fn validate_js(&self) -> bool {
+        true
+    }
+}
+
+impl AddContext for ColumnClone {
+    fn add_context(
+        &self,
+        node_lookup: &HashMap<u32, &Node>,
+        links: &[Link],
+        builder: &mut ContextBuilder,
+    ) {
+        // TODO: we need a way to get the node id down here
+        // reorganize the node struct to do this?
+        // duplicate node_id in this struct?
+        // always pass the info when calling something on this node?
+        // maybe read in the node to some struct, and then refactor every node into another struct
+        // two traits? one without node_id, one with node_id?
+
+        let info = node_lookup
+            .get(&self.info().id)
+            .expect("Node not found in lookup")
+            .info();
+
+        builder.add_node_definition(
+            &self.info(),
+            vec!["ColumnClone".to_string()],
+        );
+    }
+}
+
+impl Execute for ColumnClone {
+    fn dry_run(
+        &self,
+        params: ExecParams,
+    ) -> Result<ExecSuccess, ExecFailure> {
+        // TODO
+        Ok(ExecSuccess { data: HashMap::new(), warnings: vec![] })
+    }
+
+    fn execute(
+        &self,
+        params: ExecParams,
+    ) -> Result<ExecSuccess, ExecFailure> {
+        Ok(ExecSuccess { data: HashMap::new(), warnings: vec![] })
     }
 }

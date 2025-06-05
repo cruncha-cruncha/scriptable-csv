@@ -1,8 +1,13 @@
-use crate::setup::{
-    validate::ValidateNode,
-    Link::{ContentDataType, PartialLink, PortType},
+use crate::{
+    flow::context::{AddContext, ContextBuilder},
+    setup::{
+        validate::ValidateNode,
+        Link::{ContentDataType, Link, PartialLink, PortType},
+        Node::Node,
+    },
 };
 use serde::Deserialize;
+use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct RowAppend {
@@ -51,14 +56,43 @@ impl ValidateNode for RowAppend {
             }
         }
 
+        if self.multi_file_out {
+            let multi_shot_in_count = links.iter().filter(|l| {
+                l.content.data_type == ContentDataType::Data
+                    && l.end.port_type == PortType::Aggregator
+                    && l.content.multi_shot
+            }).count();
+
+            let non_multi_shot_in_count = links.iter().filter(|l| {
+                l.content.data_type == ContentDataType::Data
+                    && l.end.port_type == PortType::Aggregator
+                    && !l.content.multi_shot
+            }).count();
+
+            if multi_shot_in_count != 1 || non_multi_shot_in_count < 1 {
+                return false;
+            }
+        }
+
         true
     }
 
     fn validate_data(&self) -> bool {
-        // multi_file_out can only be true if:
-        // exactly one multi_shot input data link input
-        // at least one non-multi_shot input data link input
-        
-        false
+        true
+    }
+
+    fn validate_js(&self) -> bool {
+        true
+    }
+}
+
+impl AddContext for RowAppend {
+    fn add_context(
+        &self,
+        node_lookup: &HashMap<u32, &Node>,
+        links: &[Link],
+        builder: &mut ContextBuilder,
+    ) {
+        // TODO
     }
 }

@@ -1,11 +1,11 @@
-mod setup;
+mod flow;
 mod nodes;
-// mod operators;
+mod setup;
 
 use std::{fs::File, io::BufReader};
-
-use setup::validate::validate;
+use flow::context::AddContext;
 use serde_json::Value;
+use setup::validate::validate;
 
 fn main() {
     // read json file
@@ -42,6 +42,41 @@ fn main() {
             return;
         }
     }
+
+    let execution_sequence = flow::plan::build_execution_sequence(&nodes, &links);
+
+    let node_lookup: std::collections::HashMap<u32, &setup::Node::Node> = nodes
+        .iter()
+        .map(|node| (node.id(), node))
+        .collect();
+
+    for node_id in &execution_sequence {
+        println!("Node ID: {}", node_id);
+
+        // get upstream functions
+        let upstream_functions = flow::plan::get_upstream_functions(*node_id, &links);
+
+        // create a context builder
+        let mut context_builder = flow::context::ContextBuilder::new();
+
+        // call add_context on this node and all upstream functions
+        if let Some(node) = nodes.iter().find(|n| n.id() == *node_id) {
+            node.add_context(&node_lookup, &links, &mut context_builder);
+        }
+
+        for func_id in &upstream_functions {
+            if let Some(node) = nodes.iter().find(|n| n.id() == *func_id) {
+                node.add_context(&node_lookup, &links, &mut context_builder);
+            }
+        }
+
+        // call dry_run on this node
+        // TODO
+
+        // call execute on this node
+        // TODO
+    }
+
 }
 
 fn read_json(filepath: &str) -> Result<Value, Box<dyn std::error::Error>> {
@@ -50,17 +85,6 @@ fn read_json(filepath: &str) -> Result<Value, Box<dyn std::error::Error>> {
     let v: Value = serde_json::from_reader(br)?;
     Ok(v)
 }
-
-// for single-thread execution:
-// 1. give all data link starts a unique id (control links should all be known)
-// 2. create KNOWN_DATA; a list of data that is known, each corresponding to a data link start
-// 3. find all nodes with no data inputs / nodes with all KNOWN_DATA incoming links, form list TO_PROCESS
-// 4. take top node N from TO_PROCESS, or exit if none
-// 5. if not all needed incoming data is known, discard N, go to step 3
-// 6. process N, adding to KNOWN_DATA as needed
-// 6. find all immediate downstream nodes, then order them by the number of incoming data links
-// 7. append this list to the end of TO_PROCESS
-// 8. go to step 4
 
 // need to know: what nodes to run in what order
 // for each node: what input files to use, and what output file names
@@ -72,24 +96,22 @@ fn read_json(filepath: &str) -> Result<Value, Box<dyn std::error::Error>> {
 // global strict / relaxed mode for header matching?
 // YES! three levels of error handling: ignore, warn, fail
 
-// how is the column reorder node going to work, even in strict mode?
-// NO! simply define your expected output column order, unknown columns get stuck on the end
-
-// get rid of chart output nodes, use excel if you want to do that
-// that way everything can handle multi_shot? No! control nodes cannot
-// actually, get rid of selector control nodes, they suck. That means the terminus port is gone too
-// SO: everything can handle multi_shot data
 // when embedding a flow into another flow, figure out if the output is multi_shot how? collapse the flow to just input, output, and row append nodes, and see what happens?
 // rust cannot handle embedded flows, so just ignore them for now
 // when you export a flow, it will bring all embedded flows up to the surface for you
 
-fn build_execution_plan() {
+// need a tricky internal representation of the csv, which can do column re-order operations easily
 
-}
+// "dry run" mode, which just validates csv headers and all js?
 
-// need a tricky internal representation of the csv, which can do column and row operations (and can be rotated??) - lol nope
-// most nodes are called with a function (f, r) => { ... }, where 'r' is the row and 'f' lets you access controls (literals and functions, through f("literal_name") or f("func_name", arg1, arg2))
-// some nodes are called with a function (f, r1, r2) => { ... }, where 'r1' and 'r2' are rows, and 'f' lets you access controls (literals and functions)
-// function controls must define arguments that they can be passed from the enclosing code.
-// So if I have a function doSomething with params (x,y); it's called like f("doSomething", arg1, arg2), and actually executed like doSomething(f, arg1, arg2) so it has access to any functions coming into the original node.
-// - The doSomething get's access to it's own f argument, so 'f' is an illegal param name
+// control_spawn - accepts any number of control_aggregator connections (only control nodes)
+// control_aggregator - accepts any number of control_spawn connections (most nodes, except control nodes)
+// data_spawn - accepts any number of data_terminus and/or data_aggregator connections (most nodes)
+// data_terminus - accepts exactly zero or one data_spawn connections (most nodes, except input nodes and row aggregator)
+// data_aggregator - accepts any number of data_spawn (only row aggregator nodes)
+
+// input nodes turn into data_terminus targets
+// output nodes turn into data_spawn targets, only if their data_spawns are unconnected
+//   all output nodes should have data_spawn targets
+
+// https://en.wikipedia.org/wiki/Topological_sorting

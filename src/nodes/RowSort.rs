@@ -1,8 +1,13 @@
-use crate::setup::{
-    validate::ValidateNode,
-    Link::{ContentDataType, PartialLink, PortType},
+use crate::{
+    flow::context::{AddContext, ContextBuilder},
+    setup::{
+        validate::ValidateNode,
+        Link::{ContentDataType, Link, PartialLink, PortType},
+        Node::Node,
+    },
 };
 use serde::Deserialize;
+use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct RowSort {
@@ -57,6 +62,41 @@ impl ValidateNode for RowSort {
     }
 
     fn validate_data(&self) -> bool {
-        false
+        if self.body.is_empty() {
+            return false;
+        }
+
+        true
+    }
+
+    fn validate_js(&self) -> bool {
+        let mut context = boa_engine::Context::default();
+
+        let script = format!(r#"
+            ((f, r1, r2) => {{
+                {}
+            }})
+        "#, self.body);
+
+        match context.eval(boa_engine::Source::from_bytes(&script)) {
+            Ok(_) => {}
+            Err(e) => {
+                eprintln!("JavaScript validation error: {}", e);
+                return false;
+            }
+        }
+
+        true
+    }
+}
+
+impl AddContext for RowSort {
+    fn add_context(
+        &self,
+        node_lookup: &HashMap<u32, &Node>,
+        links: &[Link],
+        builder: &mut ContextBuilder,
+    ) {
+        // TODO
     }
 }

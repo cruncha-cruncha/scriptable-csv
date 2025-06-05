@@ -1,12 +1,21 @@
-use crate::nodes::{
-    ColumnClone::ColumnClone, ColumnDelete::ColumnDelete, ColumnNumber::ColumnNumber,
-    ColumnRename::ColumnRename, ColumnReorder::ColumnReorder, ColumnSynthesize::ColumnSynthesize,
-    InputFile::InputFile, InputFunction::InputFunction, InputLiteral::InputLiteral,
-    OutputFile::OutputFile, RowAppend::RowAppend, RowFilter::RowFilter, RowMerge::RowMerge,
-    RowSort::RowSort, SpecialCrossProduct::SpecialCrossProduct,
+use std::collections::HashMap;
+
+use crate::{
+    flow::context::{AddContext, ContextBuilder},
+    nodes::{
+        ColumnClone::ColumnClone, ColumnDelete::ColumnDelete, ColumnNumber::ColumnNumber,
+        ColumnRename::ColumnRename, ColumnReorder::ColumnReorder,
+        ColumnSynthesize::ColumnSynthesize, InputFile::InputFile, InputFunction::InputFunction,
+        InputLiteral::InputLiteral, OutputFile::OutputFile, RowAppend::RowAppend,
+        RowFilter::RowFilter, RowMerge::RowMerge, RowSort::RowSort,
+        SpecialCrossProduct::SpecialCrossProduct,
+    },
 };
 
-use super::{validate::ValidateNode, Link::PartialLink};
+use super::{
+    validate::ValidateNode,
+    Link::{Link, PartialLink},
+};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -45,6 +54,10 @@ impl ValidateNode for Node {
 
     fn validate_data(&self) -> bool {
         self.data.validate_data()
+    }
+
+    fn validate_js(&self) -> bool {
+        self.data.validate_js()
     }
 }
 
@@ -107,6 +120,39 @@ impl NodeData {
             NodeData::OutputFile(d) => Box::new(d),
         }
     }
+
+    fn as_build_context(&self) -> Box<&dyn AddContext> {
+        match self {
+            NodeData::InputFile(d) => Box::new(d),
+            NodeData::InputLiteral(d) => Box::new(d),
+            NodeData::InputFunction(d) => Box::new(d),
+            NodeData::ColumnClone(d) => Box::new(d),
+            NodeData::ColumnReorder(d) => Box::new(d),
+            NodeData::ColumnRename(d) => Box::new(d),
+            NodeData::ColumnDelete(d) => Box::new(d),
+            NodeData::ColumnSynthesize(d) => Box::new(d),
+            NodeData::ColumnNumber(d) => Box::new(d),
+            NodeData::RowSort(d) => Box::new(d),
+            NodeData::RowFilter(d) => Box::new(d),
+            NodeData::RowMerge(d) => Box::new(d),
+            NodeData::RowAppend(d) => Box::new(d),
+            NodeData::SpecialCrossProduct(d) => Box::new(d),
+            NodeData::OutputFile(d) => Box::new(d),
+        }
+    }
+}
+
+impl AddContext for Node {
+    fn add_context(
+        &self,
+        node_lookup: &HashMap<u32, &Node>,
+        links: &[Link],
+        builder: &mut ContextBuilder,
+    ) {
+        self.data
+            .as_build_context()
+            .add_context(node_lookup, links, builder)
+    }
 }
 
 impl ValidateNode for NodeData {
@@ -119,7 +165,23 @@ impl ValidateNode for NodeData {
     }
 
     fn validate_data(&self) -> bool {
-        false
+        self.as_validate().validate_data()
+    }
+
+    fn validate_js(&self) -> bool {
+        self.as_validate().validate_js()
+    }
+}
+
+impl AddContext for NodeData {
+    fn add_context(
+        &self,
+        node_lookup: &HashMap<u32, &Node>,
+        links: &[Link],
+        builder: &mut ContextBuilder,
+    ) {
+        self.as_build_context()
+            .add_context(node_lookup, links, builder)
     }
 }
 
