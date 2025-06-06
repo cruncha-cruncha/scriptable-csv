@@ -10,47 +10,50 @@
       "info": {
         "id": 0,
         "genus": "input_file",
+        "colour": "",
         "x": 0,
         "y": 0
       },
       "data": {
         "multi_shot": false,
-        "file_path": "./test_data.csv"
+        "file_path": "\"./test_data.csv\""
       }
     },
     {
       "info": {
         "id": 1,
         "genus": "row_filter",
+        "colour": "",
         "x": 0,
         "y": 0
       },
       "data": {
-        "body": "return true;"
+        "code": "function filter (r) return true end"
       }
     },
     {
       "info": {
         "id": 2,
         "genus": "output_file",
+        "colour": "",
         "x": 0,
         "y": 0
       },
       "data": {
-        "file_path": "./output.csv"
+        "file_path": "\"./output.csv\""
       }
     },
     {
       "info": {
         "id": 3,
         "genus": "input_function",
+        "colour": "",
         "x": 0,
         "y": 0
       },
       "data": {
-        "name": "Cutoff",
-        "params": [],
-        "body": "return 0;"
+        "exposed": "",
+        "code": "local huh = \"huh\""
       }
     }
   ],

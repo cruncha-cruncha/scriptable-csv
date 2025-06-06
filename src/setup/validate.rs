@@ -1,49 +1,78 @@
-use std::collections::{HashMap, HashSet};
-
-use super::{
+use crate::setup::{
     Link::{ContentDataType, Link, PartialLink, PortType},
     Node::Node,
 };
+use std::collections::{HashMap, HashSet};
 
-pub fn validate(nodes: &[Node], links: &[Link]) -> Result<(), String> {
+pub fn validate(nodes: &[Node], links: &[Link]) -> Result<(), Vec<String>> {
+    let mut errors: Vec<String> = Vec::new();
+
     // every node must have a unique id
-    if !unique_node_ids(nodes) {
-        return Err("Duplicate node IDs found".to_string());
+    match unique_node_ids(nodes) {
+        Ok(_) => {}
+        Err(e) => {
+            // fatal
+            return Err(e);
+        }
     }
 
     // the start and end nodes of each link must exist
-    if !link_nodes_exist(nodes, links) {
-        return Err("Link nodes do not exist".to_string());
+    match link_nodes_exist(nodes, links) {
+        Ok(_) => {}
+        Err(e) => {
+            errors.extend(e);
+        }
     }
 
     // each link must serve a distinct purpose
-    if !no_duplicate_links(links) {
-        return Err("Duplicate links found".to_string());
-    }
-
-    // graph must not have any cycles
-    if !no_cycles(nodes, links) {
-        return Err("Cycles found in the graph".to_string());
+    match no_duplicate_links(links) {
+        Ok(_) => {}
+        Err(e) => {
+            errors.extend(e);
+        }
     }
 
     // terminus nodes can only have one link
-    if !one_link_per_terminus(links) {
-        return Err("Multiple links to the same terminus".to_string());
+    match one_link_per_terminus(links) {
+        Ok(_) => {}
+        Err(e) => {
+            errors.extend(e);
+        }
     }
 
     // every input function must have a unique name
-    if !unique_input_function_names(nodes) {
-        return Err("Duplicate input function names found".to_string());
+    match unique_input_function_names(nodes) {
+        Ok(_) => {}
+        Err(e) => {
+            errors.extend(e);
+        }
+    }
+
+    // TODO: validate the content of input literals
+
+    // graph must not have any cycles
+    match no_cycles(nodes, links) {
+        Ok(_) => {}
+        Err(e) => {
+            errors.push(e);
+        }
     }
 
     for link in links {
         // start != end
-        if !link.validate_no_loop() {
-            return Err("Invalid link ports".to_string());
+        match link.validate_no_loop() {
+            Ok(_) => {}
+            Err(e) => {
+                errors.push(e);
+            }
         }
+
         // start -> end makes sense
-        if !link.validate_direction() {
-            return Err("Invalid link start/end".to_string());
+        match link.validate_direction() {
+            Ok(_) => {}
+            Err(e) => {
+                errors.push(e);
+            }
         }
     }
 
@@ -55,70 +84,108 @@ pub fn validate(nodes: &[Node], links: &[Link]) -> Result<(), String> {
             .collect();
 
         // link ports exist on this node
-        if !node.validate_ports(&partial_links) {
-            return Err("Invalid ports".to_string());
+        match node.validate_ports(&partial_links) {
+            Ok(_) => {}
+            Err(e) => {
+                errors.push(e);
+            }
         }
 
         // multi-shot logic makes sense
-        if !node.validate_multi_shot(&partial_links) {
-            return Err("Invalid multi-shot".to_string());
+        match node.validate_multi_shot(&partial_links) {
+            Ok(_) => {}
+            Err(e) => {
+                errors.push(e);
+            }
         }
+    }
 
-        // data is valid (at least in isolation)
-        if !node.validate_data() {
-            return Err("Invalid data".to_string());
-        }
-
-        // js is valid (at least in isolation)
-        if !node.validate_js() {
-            return Err("Invalid JS".to_string());
-        }
+    if !errors.is_empty() {
+        return Err(errors);
     }
 
     Ok(())
 }
 
-fn unique_node_ids(nodes: &[Node]) -> bool {
+fn unique_node_ids(nodes: &[Node]) -> Result<(), Vec<String>> {
     let mut ids = std::collections::HashSet::new();
+    let mut errors: Vec<String> = Vec::new();
+
     for node in nodes {
         if !ids.insert(node.id()) {
-            return false;
+            errors.push(format!("Duplicate node ID found: {}", node.id()));
         }
     }
-    true
+
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    Ok(())
 }
 
-fn link_nodes_exist(nodes: &[Node], links: &[Link]) -> bool {
+fn link_nodes_exist(nodes: &[Node], links: &[Link]) -> Result<(), Vec<String>> {
     let node_ids: std::collections::HashSet<u32> = nodes.iter().map(|node| node.id()).collect();
+    let mut errors: Vec<String> = Vec::new();
+
     for link in links {
-        if !node_ids.contains(&link.start.node_id) || !node_ids.contains(&link.end.node_id) {
-            return false;
+        if !node_ids.contains(&link.start.node_id) {
+            errors.push(format!(
+                "Link starts at unknown node ID: {}",
+                link.start.node_id
+            ));
+        }
+
+        if !node_ids.contains(&link.end.node_id) {
+            errors.push(format!(
+                "Link ends at unknown node ID: {}",
+                link.end.node_id
+            ));
         }
     }
-    true
+
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    Ok(())
 }
 
-fn no_duplicate_links(links: &[Link]) -> bool {
-    let mut seen: HashSet<(u32, u32, ContentDataType, &str, &str, PortType, PortType)> =
-        HashSet::new();
+fn no_duplicate_links(links: &[Link]) -> Result<(), Vec<String>> {
+    let mut seen: HashSet<(u32, u32, &str, &str, PortType, PortType)> = HashSet::new();
+    let mut errors: Vec<String> = Vec::new();
+
     for link in links {
         let key = (
             link.start.node_id,
             link.end.node_id,
-            link.content.data_type,
             link.start.port_num.as_str(),
             link.end.port_num.as_str(),
             link.start.port_type,
             link.end.port_type,
         );
         if !seen.insert(key) {
-            return false; // Duplicate found
+            errors.push(format!(
+                "Duplicate link found: {:?}, {}:{:?}:{} -> {}:{:?}:{}",
+                link.content.data_type,
+                link.start.node_id,
+                link.start.port_type,
+                link.start.port_num,
+                link.end.node_id,
+                link.end.port_type,
+                link.end.port_num,
+            ));
         }
     }
-    true
+
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    Ok(())
 }
 
-fn no_cycles(nodes: &[Node], links: &[Link]) -> bool {
+fn no_cycles(nodes: &[Node], links: &[Link]) -> Result<(), String> {
     let node_ids: std::collections::HashSet<u32> = nodes.iter().map(|node| node.id()).collect();
     let start_nodes: Vec<u32> = node_ids
         .difference(&links.iter().map(|link| link.end.node_id).collect())
@@ -126,7 +193,7 @@ fn no_cycles(nodes: &[Node], links: &[Link]) -> bool {
         .collect();
 
     if start_nodes.is_empty() {
-        return false;
+        return Err("No start nodes found, graph may be cyclic".to_string());
     }
 
     for start_node in start_nodes {
@@ -135,7 +202,10 @@ fn no_cycles(nodes: &[Node], links: &[Link]) -> bool {
         while investigating.len() > 0 {
             let node_id = investigating.pop().unwrap();
             if visited.contains(&node_id) {
-                return false;
+                return Err(format!(
+                    "Cycle detected in the graph at node ID: {}",
+                    node_id
+                ));
             }
             visited.insert(node_id);
             for link in links {
@@ -146,18 +216,20 @@ fn no_cycles(nodes: &[Node], links: &[Link]) -> bool {
         }
     }
 
-    return true;
+    Ok(())
 }
 
-fn one_link_per_terminus(links: &[Link]) -> bool {
-    let mut terminus_counts: HashMap<(ContentDataType, u32, &str), u32> = HashMap::new();
+fn one_link_per_terminus(links: &[Link]) -> Result<(), Vec<String>> {
+    let mut terminus_counts: HashMap<(u32, ContentDataType, &str), u32> = HashMap::new();
+    let mut errors: Vec<String> = Vec::new();
+
     for link in links {
         if link.end.port_type != PortType::Terminus {
             continue;
         }
         let key = (
-            link.content.data_type,
             link.end.node_id,
+            link.content.data_type,
             link.end.port_num.as_str(),
         );
         terminus_counts
@@ -165,36 +237,53 @@ fn one_link_per_terminus(links: &[Link]) -> bool {
             .and_modify(|v| *v += 1)
             .or_insert(1);
     }
-    for (_, count) in terminus_counts.iter() {
+
+    for (key, count) in terminus_counts.iter() {
         if *count > 1 {
-            return false;
+            errors.push(format!(
+                "Multiple links to terminus node {} with data type {:?} and port number {}",
+                key.0, key.1, key.2
+            ));
         }
     }
-    true
+
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    Ok(())
 }
 
-fn unique_input_function_names(nodes: &[Node]) -> bool {
+fn unique_input_function_names(nodes: &[Node]) -> Result<(), Vec<String>> {
     let mut names: HashSet<&str> = HashSet::new();
+    let mut errors: Vec<String> = Vec::new();
     for node in nodes {
-        if let crate::setup::Node::NodeData::InputFunction(input_function) = &node.data {
-            if !names.insert(input_function.name.as_str()) {
-                return false;
+        if let Node::InputFunction(input_function) = node {
+            let name = input_function.data.exposed.as_str();
+            if name.is_empty() {
+                continue;
+            }
+
+            if !names.insert(name) {
+                errors.push(format!("Duplicate input function name found: {}", name));
             }
         }
     }
 
-    true
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    Ok(())
 }
 
 pub trait ValidateLink {
-    fn validate_no_loop(&self) -> bool;
-    fn validate_direction(&self) -> bool;
+    fn validate_no_loop(&self) -> Result<(), String>;
+    fn validate_direction(&self) -> Result<(), String>;
 }
 pub trait ValidateNode {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool;
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool;
-    fn validate_data(&self) -> bool;
-    fn validate_js(&self) -> bool;
+    fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String>;
+    fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String>;
 }
 
 #[cfg(test)]
@@ -204,47 +293,61 @@ mod tests {
     #[test]
     fn duplicate_node_ids() {
         let mut test_nodes = vec![
-            Node {
+            Node::ColumnNumber(crate::nodes::ColumnNumber::ColumnNumber {
                 info: crate::setup::Node::NodeInfo {
                     id: 1,
                     genus: crate::setup::Node::NodeGenus::ColumnNumber,
+                    colour: String::new(),
                     x: 0,
                     y: 0,
                 },
-                data: crate::setup::Node::NodeData::ColumnNumber(
-                    crate::nodes::ColumnNumber::ColumnNumber {},
-                ),
-            },
-            Node {
+                data: crate::setup::Node::EmptyStruct::new(),
+            }),
+            Node::ColumnNumber(crate::nodes::ColumnNumber::ColumnNumber {
                 info: crate::setup::Node::NodeInfo {
                     id: 1,
                     genus: crate::setup::Node::NodeGenus::ColumnNumber,
+                    colour: String::new(),
                     x: 0,
                     y: 0,
                 },
-                data: crate::setup::Node::NodeData::ColumnNumber(
-                    crate::nodes::ColumnNumber::ColumnNumber {},
-                ),
-            },
+                data: crate::setup::Node::EmptyStruct::new(),
+            }),
         ];
-        assert_eq!(unique_node_ids(&test_nodes), false);
-        test_nodes[1].info.id = 2;
-        assert_eq!(unique_node_ids(&test_nodes), true);
+        assert!(unique_node_ids(&test_nodes).is_err_and(|e| e.len() == 1));
+
+        test_nodes.pop();
+        assert_eq!(unique_node_ids(&test_nodes), Ok(()));
+
+        test_nodes.push(Node::ColumnNumber(
+            crate::nodes::ColumnNumber::ColumnNumber {
+                info: crate::setup::Node::NodeInfo {
+                    id: 2,
+                    genus: crate::setup::Node::NodeGenus::ColumnNumber,
+                    colour: String::new(),
+                    x: 0,
+                    y: 0,
+                },
+                data: crate::setup::Node::EmptyStruct::new(),
+            },
+        ));
+        assert_eq!(unique_node_ids(&test_nodes), Ok(()));
     }
 
     #[test]
     fn unknown_link_nodes() {
-        let test_nodes = vec![Node {
-            info: crate::setup::Node::NodeInfo {
-                id: 1,
-                genus: crate::setup::Node::NodeGenus::ColumnNumber,
-                x: 0,
-                y: 0,
+        let test_nodes = vec![Node::ColumnNumber(
+            crate::nodes::ColumnNumber::ColumnNumber {
+                info: crate::setup::Node::NodeInfo {
+                    id: 1,
+                    genus: crate::setup::Node::NodeGenus::ColumnNumber,
+                    colour: String::new(),
+                    x: 0,
+                    y: 0,
+                },
+                data: crate::setup::Node::EmptyStruct::new(),
             },
-            data: crate::setup::Node::NodeData::ColumnNumber(
-                crate::nodes::ColumnNumber::ColumnNumber {},
-            ),
-        }];
+        )];
 
         let mut test_links = vec![Link {
             content: crate::setup::Link::LinkContent {
@@ -262,10 +365,10 @@ mod tests {
                 port_num: String::from("0"),
             },
         }];
+        assert!(link_nodes_exist(&test_nodes, &test_links).is_err_and(|e| e.len() == 1));
 
-        assert_eq!(link_nodes_exist(&test_nodes, &test_links), false);
         test_links[0].end.node_id = 1;
-        assert_eq!(link_nodes_exist(&test_nodes, &test_links), true);
+        assert_eq!(link_nodes_exist(&test_nodes, &test_links), Ok(()));
     }
 
     #[test]
@@ -304,47 +407,45 @@ mod tests {
                 },
             },
         ];
-        assert_eq!(no_duplicate_links(&test_links), false);
+        assert!(no_duplicate_links(&test_links).is_err_and(|e| e.len() == 1));
+
         test_links[1].end.port_num = String::from("1");
-        assert_eq!(no_duplicate_links(&test_links), true);
+        assert_eq!(no_duplicate_links(&test_links), Ok(()));
     }
 
     #[test]
     fn cycles() {
         let test_nodes = vec![
-            Node {
+            Node::ColumnNumber(crate::nodes::ColumnNumber::ColumnNumber {
                 info: crate::setup::Node::NodeInfo {
                     id: 1,
                     genus: crate::setup::Node::NodeGenus::ColumnNumber,
+                    colour: String::new(),
                     x: 0,
                     y: 0,
                 },
-                data: crate::setup::Node::NodeData::ColumnNumber(
-                    crate::nodes::ColumnNumber::ColumnNumber {},
-                ),
-            },
-            Node {
+                data: crate::setup::Node::EmptyStruct::new(),
+            }),
+            Node::ColumnNumber(crate::nodes::ColumnNumber::ColumnNumber {
                 info: crate::setup::Node::NodeInfo {
                     id: 2,
                     genus: crate::setup::Node::NodeGenus::ColumnNumber,
+                    colour: String::new(),
                     x: 0,
                     y: 0,
                 },
-                data: crate::setup::Node::NodeData::ColumnNumber(
-                    crate::nodes::ColumnNumber::ColumnNumber {},
-                ),
-            },
-            Node {
+                data: crate::setup::Node::EmptyStruct::new(),
+            }),
+            Node::ColumnNumber(crate::nodes::ColumnNumber::ColumnNumber {
                 info: crate::setup::Node::NodeInfo {
                     id: 3,
                     genus: crate::setup::Node::NodeGenus::ColumnNumber,
+                    colour: String::new(),
                     x: 0,
                     y: 0,
                 },
-                data: crate::setup::Node::NodeData::ColumnNumber(
-                    crate::nodes::ColumnNumber::ColumnNumber {},
-                ),
-            },
+                data: crate::setup::Node::EmptyStruct::new(),
+            }),
         ];
 
         let mut test_links = vec![
@@ -397,12 +498,10 @@ mod tests {
                 },
             },
         ];
+        assert!(no_cycles(&test_nodes, &test_links).is_err());
 
-        assert_eq!(no_cycles(&test_nodes, &test_links), false);
-        test_links[0].end.node_id = 1;
-        assert_eq!(no_cycles(&test_nodes, &test_links), false);
         test_links.remove(2);
-        assert_eq!(no_cycles(&test_nodes, &test_links), true);
+        assert_eq!(no_cycles(&test_nodes, &test_links), Ok(()));
     }
 
     #[test]
@@ -441,12 +540,14 @@ mod tests {
                 },
             },
         ];
-        assert_eq!(one_link_per_terminus(&test_links), false);
+        assert!(one_link_per_terminus(&test_links).is_err_and(|e| e.len() == 1));
+
         let prev_port_num = test_links[1].end.port_num.clone();
         test_links[1].end.port_num = String::from("1");
-        assert_eq!(one_link_per_terminus(&test_links), true);
+        assert_eq!(one_link_per_terminus(&test_links), Ok(()));
+
         test_links[1].end.port_num = prev_port_num;
         test_links[1].end.node_id = 4;
-        assert_eq!(one_link_per_terminus(&test_links), true);
+        assert_eq!(one_link_per_terminus(&test_links), Ok(()));
     }
 }

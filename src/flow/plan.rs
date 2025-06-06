@@ -26,15 +26,6 @@ pub fn build_execution_sequence(nodes: &[Node], links: &[Link]) -> Vec<u32> {
 
     for node in nodes {
         match node.genus() {
-            NodeGenus::InputFunction => {
-                execution_order.push(node.id());
-            }
-            _ => {}
-        }
-    }
-
-    for node in nodes {
-        match node.genus() {
             NodeGenus::InputFile | NodeGenus::InputLiteral => {
                 execution_order.push(node.id());
                 for link in outgoing_links.get(&node.id()).unwrap_or(&Vec::new()) {
@@ -109,4 +100,35 @@ pub fn get_upstream_functions(node_id: u32, links: &[Link]) -> Vec<u32> {
     }
 
     upstream_functions
+}
+
+pub struct ContextBuilder {
+    // context: boa_engine::Context,
+    pub funcs: Vec<String>,
+    pub nodes: Vec<String>,
+}
+
+impl ContextBuilder {
+    pub fn new() -> Self {
+        ContextBuilder {
+            funcs: Vec::new(),
+            nodes: Vec::new(),
+        }
+    }
+
+    pub fn add_code(&mut self, code: &str) {
+        unimplemented!()
+    }
+
+    pub fn execute(&mut self, code: &str) {
+        unimplemented!()
+    }
+}
+
+pub trait AddContext {
+    fn add_context(
+        &self,
+        builder: &mut ContextBuilder,
+        links: &[Link],
+    );
 }

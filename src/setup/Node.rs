@@ -1,7 +1,4 @@
-use std::collections::HashMap;
-
 use crate::{
-    flow::context::{AddContext, ContextBuilder},
     nodes::{
         ColumnClone::ColumnClone, ColumnDelete::ColumnDelete, ColumnNumber::ColumnNumber,
         ColumnRename::ColumnRename, ColumnReorder::ColumnReorder,
@@ -10,55 +7,21 @@ use crate::{
         RowFilter::RowFilter, RowMerge::RowMerge, RowSort::RowSort,
         SpecialCrossProduct::SpecialCrossProduct,
     },
-};
-
-use super::{
-    validate::ValidateNode,
-    Link::{Link, PartialLink},
+    setup::{validate::ValidateNode, Link::PartialLink},
 };
 use serde::Deserialize;
 use serde_json::Value;
 
-#[derive(Clone, Debug)]
-pub struct Node {
-    pub info: NodeInfo,
-    pub data: NodeData,
-}
+#[derive(Deserialize, Debug, Clone)]
+pub struct EmptyStruct {}
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct NodeInfo {
     pub id: u32,
     pub genus: NodeGenus,
+    pub colour: String,
     pub x: u32,
     pub y: u32,
-}
-
-impl Node {
-    pub fn id(&self) -> u32 {
-        self.info.id
-    }
-
-    pub fn genus(&self) -> NodeGenus {
-        self.data.genus()
-    }
-}
-
-impl ValidateNode for Node {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool {
-        self.data.validate_ports(links)
-    }
-
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool {
-        self.data.validate_multi_shot(links)
-    }
-
-    fn validate_data(&self) -> bool {
-        self.data.validate_data()
-    }
-
-    fn validate_js(&self) -> bool {
-        self.data.validate_js()
-    }
 }
 
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -82,7 +45,7 @@ pub enum NodeGenus {
 }
 
 #[derive(Debug, Clone)]
-pub enum NodeData {
+pub enum Node {
     InputFile(InputFile),
     InputLiteral(InputLiteral),
     InputFunction(InputFunction),
@@ -100,171 +63,176 @@ pub enum NodeData {
     OutputFile(OutputFile),
 }
 
-impl NodeData {
-    fn as_validate(&self) -> Box<&dyn ValidateNode> {
+impl Node {
+    pub fn id(&self) -> u32 {
         match self {
-            NodeData::InputFile(d) => Box::new(d),
-            NodeData::InputLiteral(d) => Box::new(d),
-            NodeData::InputFunction(d) => Box::new(d),
-            NodeData::ColumnClone(d) => Box::new(d),
-            NodeData::ColumnReorder(d) => Box::new(d),
-            NodeData::ColumnRename(d) => Box::new(d),
-            NodeData::ColumnDelete(d) => Box::new(d),
-            NodeData::ColumnSynthesize(d) => Box::new(d),
-            NodeData::ColumnNumber(d) => Box::new(d),
-            NodeData::RowSort(d) => Box::new(d),
-            NodeData::RowFilter(d) => Box::new(d),
-            NodeData::RowMerge(d) => Box::new(d),
-            NodeData::RowAppend(d) => Box::new(d),
-            NodeData::SpecialCrossProduct(d) => Box::new(d),
-            NodeData::OutputFile(d) => Box::new(d),
-        }
-    }
-
-    fn as_build_context(&self) -> Box<&dyn AddContext> {
-        match self {
-            NodeData::InputFile(d) => Box::new(d),
-            NodeData::InputLiteral(d) => Box::new(d),
-            NodeData::InputFunction(d) => Box::new(d),
-            NodeData::ColumnClone(d) => Box::new(d),
-            NodeData::ColumnReorder(d) => Box::new(d),
-            NodeData::ColumnRename(d) => Box::new(d),
-            NodeData::ColumnDelete(d) => Box::new(d),
-            NodeData::ColumnSynthesize(d) => Box::new(d),
-            NodeData::ColumnNumber(d) => Box::new(d),
-            NodeData::RowSort(d) => Box::new(d),
-            NodeData::RowFilter(d) => Box::new(d),
-            NodeData::RowMerge(d) => Box::new(d),
-            NodeData::RowAppend(d) => Box::new(d),
-            NodeData::SpecialCrossProduct(d) => Box::new(d),
-            NodeData::OutputFile(d) => Box::new(d),
-        }
-    }
-}
-
-impl AddContext for Node {
-    fn add_context(
-        &self,
-        node_lookup: &HashMap<u32, &Node>,
-        links: &[Link],
-        builder: &mut ContextBuilder,
-    ) {
-        self.data
-            .as_build_context()
-            .add_context(node_lookup, links, builder)
-    }
-}
-
-impl ValidateNode for NodeData {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool {
-        self.as_validate().validate_ports(links)
-    }
-
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool {
-        self.as_validate().validate_multi_shot(links)
-    }
-
-    fn validate_data(&self) -> bool {
-        self.as_validate().validate_data()
-    }
-
-    fn validate_js(&self) -> bool {
-        self.as_validate().validate_js()
-    }
-}
-
-impl AddContext for NodeData {
-    fn add_context(
-        &self,
-        node_lookup: &HashMap<u32, &Node>,
-        links: &[Link],
-        builder: &mut ContextBuilder,
-    ) {
-        self.as_build_context()
-            .add_context(node_lookup, links, builder)
-    }
-}
-
-#[derive(Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
-#[serde(rename_all = "snake_case")]
-pub enum ControlGenus {
-    Boolean,
-    Integer,
-    Float,
-    Price,
-    Text,
-    Date,
-    Time,
-}
-
-impl NodeData {
-    pub fn new(genus: NodeGenus, value: Value) -> Result<Self, String> {
-        match genus {
-            NodeGenus::InputFile => Ok(NodeData::InputFile(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::InputLiteral => Ok(NodeData::InputLiteral(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::InputFunction => Ok(NodeData::InputFunction(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::ColumnClone => Ok(NodeData::ColumnClone(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::ColumnReorder => Ok(NodeData::ColumnReorder(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::ColumnRename => Ok(NodeData::ColumnRename(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::ColumnDelete => Ok(NodeData::ColumnDelete(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::ColumnSynthesize => Ok(NodeData::ColumnSynthesize(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::ColumnNumber => Ok(NodeData::ColumnNumber(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::RowSort => Ok(NodeData::RowSort(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::RowFilter => Ok(NodeData::RowFilter(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::RowMerge => Ok(NodeData::RowMerge(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::RowAppend => Ok(NodeData::RowAppend(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::SpecialCrossProduct => Ok(NodeData::SpecialCrossProduct(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
-            NodeGenus::OutputFile => Ok(NodeData::OutputFile(
-                serde_json::from_value(value).map_err(|e| e.to_string())?,
-            )),
+            Node::InputFile(node) => node.info.id,
+            Node::InputLiteral(node) => node.info.id,
+            Node::InputFunction(node) => node.info.id,
+            Node::ColumnClone(node) => node.info.id,
+            Node::ColumnReorder(node) => node.info.id,
+            Node::ColumnRename(node) => node.info.id,
+            Node::ColumnDelete(node) => node.info.id,
+            Node::ColumnSynthesize(node) => node.info.id,
+            Node::ColumnNumber(node) => node.info.id,
+            Node::RowSort(node) => node.info.id,
+            Node::RowFilter(node) => node.info.id,
+            Node::RowMerge(node) => node.info.id,
+            Node::RowAppend(node) => node.info.id,
+            Node::SpecialCrossProduct(node) => node.info.id,
+            Node::OutputFile(node) => node.info.id,
         }
     }
 
     pub fn genus(&self) -> NodeGenus {
         match self {
-            NodeData::InputFile(_) => NodeGenus::InputFile,
-            NodeData::InputLiteral(_) => NodeGenus::InputLiteral,
-            NodeData::InputFunction(_) => NodeGenus::InputFunction,
-            NodeData::ColumnClone(_) => NodeGenus::ColumnClone,
-            NodeData::ColumnReorder(_) => NodeGenus::ColumnReorder,
-            NodeData::ColumnRename(_) => NodeGenus::ColumnRename,
-            NodeData::ColumnDelete(_) => NodeGenus::ColumnDelete,
-            NodeData::ColumnSynthesize(_) => NodeGenus::ColumnSynthesize,
-            NodeData::ColumnNumber(_) => NodeGenus::ColumnNumber,
-            NodeData::RowSort(_) => NodeGenus::RowSort,
-            NodeData::RowFilter(_) => NodeGenus::RowFilter,
-            NodeData::RowMerge(_) => NodeGenus::RowMerge,
-            NodeData::RowAppend(_) => NodeGenus::RowAppend,
-            NodeData::SpecialCrossProduct(_) => NodeGenus::SpecialCrossProduct,
-            NodeData::OutputFile(_) => NodeGenus::OutputFile,
+            Node::InputFile(_) => NodeGenus::InputFile,
+            Node::InputLiteral(_) => NodeGenus::InputLiteral,
+            Node::InputFunction(_) => NodeGenus::InputFunction,
+            Node::ColumnClone(_) => NodeGenus::ColumnClone,
+            Node::ColumnReorder(_) => NodeGenus::ColumnReorder,
+            Node::ColumnRename(_) => NodeGenus::ColumnRename,
+            Node::ColumnDelete(_) => NodeGenus::ColumnDelete,
+            Node::ColumnSynthesize(_) => NodeGenus::ColumnSynthesize,
+            Node::ColumnNumber(_) => NodeGenus::ColumnNumber,
+            Node::RowSort(_) => NodeGenus::RowSort,
+            Node::RowFilter(_) => NodeGenus::RowFilter,
+            Node::RowMerge(_) => NodeGenus::RowMerge,
+            Node::RowAppend(_) => NodeGenus::RowAppend,
+            Node::SpecialCrossProduct(_) => NodeGenus::SpecialCrossProduct,
+            Node::OutputFile(_) => NodeGenus::OutputFile,
         }
+    }
+
+    pub fn new(value: &Value) -> Result<Self, String> {
+        let info = value.get("info").ok_or("Node info key is missing")?;
+        let genus = info.get("genus").ok_or("Node info genus key is missing")?;
+        let genus: NodeGenus = serde_json::from_value(genus.clone()).map_err(|e| e.to_string())?;
+
+        match genus {
+            NodeGenus::InputFile => {
+                let node: InputFile =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::InputFile(node))
+            }
+            NodeGenus::InputLiteral => {
+                let node: InputLiteral =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::InputLiteral(node))
+            }
+            NodeGenus::InputFunction => {
+                let node: InputFunction =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::InputFunction(node))
+            }
+            NodeGenus::ColumnClone => {
+                let node: ColumnClone =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::ColumnClone(node))
+            }
+            NodeGenus::ColumnReorder => {
+                let node: ColumnReorder =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::ColumnReorder(node))
+            }
+            NodeGenus::ColumnRename => {
+                let node: ColumnRename =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::ColumnRename(node))
+            }
+            NodeGenus::ColumnDelete => {
+                let node: ColumnDelete =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::ColumnDelete(node))
+            }
+            NodeGenus::ColumnSynthesize => {
+                let node: ColumnSynthesize =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::ColumnSynthesize(node))
+            }
+            NodeGenus::ColumnNumber => {
+                let node: ColumnNumber =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::ColumnNumber(node))
+            }
+            NodeGenus::RowSort => {
+                let node: RowSort =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::RowSort(node))
+            }
+            NodeGenus::RowFilter => {
+                let node: RowFilter =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::RowFilter(node))
+            }
+            NodeGenus::RowMerge => {
+                let node: RowMerge =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::RowMerge(node))
+            }
+            NodeGenus::RowAppend => {
+                let node: RowAppend =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::RowAppend(node))
+            }
+            NodeGenus::SpecialCrossProduct => {
+                let node: SpecialCrossProduct =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::SpecialCrossProduct(node))
+            }
+            NodeGenus::OutputFile => {
+                let node: OutputFile =
+                    serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
+                Ok(Node::OutputFile(node))
+            }
+        }
+    }
+}
+
+impl ValidateNode for Node {
+    fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
+        match self {
+            Node::InputFile(node) => node.validate_ports(links),
+            Node::InputLiteral(node) => node.validate_ports(links),
+            Node::InputFunction(node) => node.validate_ports(links),
+            Node::ColumnClone(node) => node.validate_ports(links),
+            Node::ColumnReorder(node) => node.validate_ports(links),
+            Node::ColumnRename(node) => node.validate_ports(links),
+            Node::ColumnDelete(node) => node.validate_ports(links),
+            Node::ColumnSynthesize(node) => node.validate_ports(links),
+            Node::ColumnNumber(node) => node.validate_ports(links),
+            Node::RowSort(node) => node.validate_ports(links),
+            Node::RowFilter(node) => node.validate_ports(links),
+            Node::RowMerge(node) => node.validate_ports(links),
+            Node::RowAppend(node) => node.validate_ports(links),
+            Node::SpecialCrossProduct(node) => node.validate_ports(links),
+            Node::OutputFile(node) => node.validate_ports(links),
+        }
+    }
+
+    fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
+        match self {
+            Node::InputFile(node) => node.validate_multi_shot(links),
+            Node::InputLiteral(node) => node.validate_multi_shot(links),
+            Node::InputFunction(node) => node.validate_multi_shot(links),
+            Node::ColumnClone(node) => node.validate_multi_shot(links),
+            Node::ColumnReorder(node) => node.validate_multi_shot(links),
+            Node::ColumnRename(node) => node.validate_multi_shot(links),
+            Node::ColumnDelete(node) => node.validate_multi_shot(links),
+            Node::ColumnSynthesize(node) => node.validate_multi_shot(links),
+            Node::ColumnNumber(node) => node.validate_multi_shot(links),
+            Node::RowSort(node) => node.validate_multi_shot(links),
+            Node::RowFilter(node) => node.validate_multi_shot(links),
+            Node::RowMerge(node) => node.validate_multi_shot(links),
+            Node::RowAppend(node) => node.validate_multi_shot(links),
+            Node::SpecialCrossProduct(node) => node.validate_multi_shot(links),
+            Node::OutputFile(node) => node.validate_multi_shot(links),
+        }
+    }
+}
+
+impl EmptyStruct {
+    pub fn new() -> Self {
+        EmptyStruct {}
     }
 }

@@ -1,16 +1,17 @@
-use crate::{
-    flow::context::{AddContext, ContextBuilder},
-    setup::{
+use crate::setup::{
         validate::ValidateNode,
-        Link::{ContentDataType, Link, PartialLink, PortType},
-        Node::Node,
-    },
-};
+        Link::{ContentDataType, PartialLink, PortType}, Node::NodeInfo,
+    };
 use serde::Deserialize;
-use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct OutputFile {
+    pub info: NodeInfo,
+    pub data: OutputFileData,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct OutputFileData {
     pub file_path: String,
 }
 
@@ -20,7 +21,7 @@ pub struct OutputFile {
 // to get the original file path of the current csv, use f("file_path")
 
 impl ValidateNode for OutputFile {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool {
+    fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
         for link in links {
             let key = (
                 link.content.data_type,
@@ -31,56 +32,18 @@ impl ValidateNode for OutputFile {
                 (ContentDataType::Data, PortType::Terminus, "0") => {}
                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
                 _ => {
-                    return false;
+                    return Err(format!(
+                        "OutputFile: Invalid link {:?}",
+                        key
+                    ));
                 }
             }
         }
 
-        true
+        Ok(())
     }
 
-    fn validate_multi_shot(&self, _links: &[PartialLink]) -> bool {
-        true
-    }
-
-    fn validate_data(&self) -> bool {
-        if self.file_path.is_empty() {
-            return false;
-        }
-
-        // more runtime validation required
-
-        true
-    }
-
-    fn validate_js(&self) -> bool {
-        let mut context = boa_engine::Context::default();
-
-        let script = format!(r#"
-            ((f) => {{
-                return {};
-            }})
-        "#, self.file_path);
-
-        match context.eval(boa_engine::Source::from_bytes(&script)) {
-            Ok(_) => {}
-            Err(e) => {
-                eprintln!("JavaScript validation error: {}", e);
-                return false;
-            }
-        }
-
-        true
-    }
-}
-
-impl AddContext for OutputFile {
-    fn add_context(
-        &self,
-        node_lookup: &HashMap<u32, &Node>,
-        links: &[Link],
-        builder: &mut ContextBuilder,
-    ) {
-        // TODO
+    fn validate_multi_shot(&self, _links: &[PartialLink]) -> Result<(), String> {
+        Ok(())
     }
 }

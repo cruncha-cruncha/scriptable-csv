@@ -60,15 +60,17 @@ impl Link {
 }
 
 impl ValidateLink for Link {
-    fn validate_no_loop(&self) -> bool {
+    fn validate_no_loop(&self) -> Result<(), String> {
         // no self references
         if self.start.node_id == self.end.node_id {
-            return false;
+            return Err(String::from(
+                "Link cannot reference the same node for both start and end.",
+            ));
         }
-        true
+        Ok(())
     }
 
-    fn validate_direction(&self) -> bool {
+    fn validate_direction(&self) -> Result<(), String> {
         // data_type, multi_shot, start.port_type, and end.port_type, make sense
         // multi_shot may not work with the node, but that's validated later on
         let key = (
@@ -84,10 +86,15 @@ impl ValidateLink for Link {
             (ContentDataType::Data, false, PortType::Spawn, PortType::Aggregator) => {}
             (ContentDataType::Control, false, PortType::Spawn, PortType::Terminus) => {}
             (ContentDataType::Control, false, PortType::Spawn, PortType::Aggregator) => {}
-            _ => return false,
+            _ => {
+                return Err(format!(
+                    "Invalid link direction: {:?} with multi_shot: {}, start: {:?}, end: {:?}",
+                    self.content.data_type, self.content.multi_shot, self.start, self.end
+                ))
+            }
         }
 
-        true
+        Ok(())
     }
 }
 

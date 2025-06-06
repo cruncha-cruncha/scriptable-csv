@@ -1,17 +1,18 @@
-use crate::{
-    flow::context::{AddContext, ContextBuilder},
-    setup::{
+use crate::setup::{
         validate::ValidateNode,
-        Link::{ContentDataType, Link, PartialLink, PortType},
-        Node::Node,
-    },
-};
+        Link::{ContentDataType, PartialLink, PortType}, Node::NodeInfo,
+    };
 use serde::Deserialize;
-use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct SpecialCrossProduct {
-    pub body: String,
+    pub info: NodeInfo,
+    pub data: SpecialCrossProductData,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct SpecialCrossProductData {
+    pub code: String,
 }
 
 // output csv always has headers from both csvs
@@ -20,7 +21,7 @@ pub struct SpecialCrossProduct {
 // instead of using r("column") to get values for this row, use r1("column") and r2("column")
 
 impl ValidateNode for SpecialCrossProduct {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool {
+    fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
         for link in links {
             let key = (
                 link.content.data_type,
@@ -33,88 +34,44 @@ impl ValidateNode for SpecialCrossProduct {
                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
                 (ContentDataType::Data, PortType::Spawn, "0") => {}
                 _ => {
-                    return false;
+                    return Err(format!(
+                        "SpecialCrossProduct: Invalid link {:?}",
+                        key
+                    ));
                 }
             }
         }
 
-        true
+        Ok(())
     }
 
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool {
+    fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
         // either data terminus 0 or data terminus 1 can be multi_shot, but not both
-        let multi_shot_0 = links
-            .iter()
-            .find(|link| {
+        let count = links.iter()
+            .filter(|link| {
                 link.content.data_type == ContentDataType::Data
                     && link.end.port_type == PortType::Terminus
-                    && link.end.port_num == "0"
+                    && link.content.multi_shot
             })
-            .map(|link| link.content.multi_shot)
-            .unwrap_or(false);
-        let multi_shot_1 = links
-            .iter()
-            .find(|link| {
-                link.content.data_type == ContentDataType::Data
-                    && link.end.port_type == PortType::Terminus
-                    && link.end.port_num == "1"
-            })
-            .map(|link| link.content.multi_shot)
-            .unwrap_or(false);
-        if multi_shot_0 && multi_shot_1 {
-            return false;
+            .count();
+        if count > 1 {
+            return Err("Cannot have more than one multi_shot data terminus".to_string());
         }
 
         // if either inputs are multi_shot, then all outputs are multi_shot
-        let multi_shot = multi_shot_0 || multi_shot_1;
+        let multi_shot = count > 0;
         for link in links {
             if link.content.data_type == ContentDataType::Data
                 && link.end.port_type == PortType::Spawn
                 && link.content.multi_shot != multi_shot
             {
-                return false;
+                return Err(format!(
+                    "SpecialCrossProduct: Spawn port must match multi_shot status of terminus port, but found mismatch: {:?}",
+                    link
+                ));
             }
         }
 
-        true
-    }
-
-    fn validate_data(&self) -> bool {
-        if self.body.is_empty() {
-            return false;
-        }
-
-        true
-    }
-
-    fn validate_js(&self) -> bool {
-        let mut context = boa_engine::Context::default();
-
-        let script = format!(r#"
-            ((f, r1, r2) => {{
-                {}
-            }})
-        "#, self.body);
-
-        match context.eval(boa_engine::Source::from_bytes(&script)) {
-            Ok(_) => {}
-            Err(e) => {
-                eprintln!("JavaScript validation error: {}", e);
-                return false;
-            }
-        }
-
-        true
-    }
-}
-
-impl AddContext for SpecialCrossProduct {
-    fn add_context(
-        &self,
-        node_lookup: &HashMap<u32, &Node>,
-        links: &[Link],
-        builder: &mut ContextBuilder,
-    ) {
-        // TODO
+        Ok(())
     }
 }

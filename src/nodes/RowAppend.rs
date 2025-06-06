@@ -1,16 +1,17 @@
-use crate::{
-    flow::context::{AddContext, ContextBuilder},
-    setup::{
-        validate::ValidateNode,
-        Link::{ContentDataType, Link, PartialLink, PortType},
-        Node::Node,
-    },
+use crate::setup::{
+    validate::ValidateNode,
+    Link::{ContentDataType, PartialLink, PortType}, Node::NodeInfo,
 };
 use serde::Deserialize;
-use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct RowAppend {
+    pub info: NodeInfo,
+    pub data: RowAppendData,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct RowAppendData {
     pub multi_file_out: bool,
 }
 
@@ -26,7 +27,7 @@ pub struct RowAppend {
 // otherwise, the output file will add headers as necessary. headers are added to the front; the last appended file will have the first headers
 
 impl ValidateNode for RowAppend {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool {
+    fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
         for link in links {
             let key = (
                 link.content.data_type,
@@ -38,61 +39,43 @@ impl ValidateNode for RowAppend {
                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
                 (ContentDataType::Data, PortType::Spawn, "0") => {}
                 _ => {
-                    return false;
+                    return Err(format!(
+                        "RowAppend: Invalid link {:?}",
+                        key
+                    ));
                 }
             }
         }
 
-        true
+        Ok(())
     }
 
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool {
+    fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
+        let count = links.iter()
+            .filter(|link| {
+                link.content.data_type == ContentDataType::Data
+                    && link.end.port_type == PortType::Aggregator
+                    && link.content.multi_shot
+            })
+            .count();
+
+        if count > 1 && self.data.multi_file_out {
+            return Err("RowAppend: Multi-file output requires exactly one multi-shot data link".to_string());
+        }
+
+        let multi_shot = count > 0 && self.data.multi_file_out;
         for link in links {
             if link.content.data_type == ContentDataType::Data
                 && link.end.port_type == PortType::Spawn
-                && link.content.multi_shot != self.multi_file_out
+                && link.content.multi_shot != multi_shot
             {
-                return false;
+                return Err(format!(
+                    "RowAppend: Spawn port must match multi_shot status of aggregator port AND multi_shot_out control, but found mismatch: {:?}",
+                    link
+                ));
             }
         }
 
-        if self.multi_file_out {
-            let multi_shot_in_count = links.iter().filter(|l| {
-                l.content.data_type == ContentDataType::Data
-                    && l.end.port_type == PortType::Aggregator
-                    && l.content.multi_shot
-            }).count();
-
-            let non_multi_shot_in_count = links.iter().filter(|l| {
-                l.content.data_type == ContentDataType::Data
-                    && l.end.port_type == PortType::Aggregator
-                    && !l.content.multi_shot
-            }).count();
-
-            if multi_shot_in_count != 1 || non_multi_shot_in_count < 1 {
-                return false;
-            }
-        }
-
-        true
-    }
-
-    fn validate_data(&self) -> bool {
-        true
-    }
-
-    fn validate_js(&self) -> bool {
-        true
-    }
-}
-
-impl AddContext for RowAppend {
-    fn add_context(
-        &self,
-        node_lookup: &HashMap<u32, &Node>,
-        links: &[Link],
-        builder: &mut ContextBuilder,
-    ) {
-        // TODO
+        Ok(())
     }
 }

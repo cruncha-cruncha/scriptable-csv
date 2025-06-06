@@ -1,16 +1,18 @@
-use crate::{
-    flow::context::{AddContext, ContextBuilder},
-    setup::{
-        validate::ValidateNode,
-        Link::{ContentDataType, Link, PartialLink, PortType},
-        Node::Node,
-    },
+use crate::setup::{
+    validate::ValidateNode,
+    Link::{ContentDataType, PartialLink, PortType},
+    Node::NodeInfo,
 };
 use serde::Deserialize;
-use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct InputLiteral {
+    pub info: NodeInfo,
+    pub data: InputLiteralData,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct InputLiteralData {
     pub content: String,
 }
 
@@ -20,8 +22,10 @@ pub struct InputLiteral {
 // "data1.1","data1.2","data1.3"
 // "data2.1","data2.2","data2.3"
 
+// TODO: validate content
+
 impl ValidateNode for InputLiteral {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool {
+    fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
         for link in links {
             let key = (
                 link.content.data_type,
@@ -32,40 +36,26 @@ impl ValidateNode for InputLiteral {
                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
                 (ContentDataType::Data, PortType::Spawn, "0") => {}
                 _ => {
-                    return false;
+                    return Err(format!(
+                        "InputLiteral: Invalid link {:?}",
+                        key
+                    ));
                 }
             }
         }
 
-        true
+        Ok(())
     }
 
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool {
+    fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
         for link in links {
             if link.content.multi_shot {
-                return false;
+                return Err(format!(
+                    "InputLiteral: Multi-shot is not supported, but found multi-shot link: {:?}",
+                    link
+                ));
             }
         }
-        true
-    }
-
-    fn validate_data(&self) -> bool {
-        // TODO: has to be a valid CSV string
-        false
-    }
-
-    fn validate_js(&self) -> bool {
-        true
-    }
-}
-
-impl AddContext for InputLiteral {
-    fn add_context(
-        &self,
-        node_lookup: &HashMap<u32, &Node>,
-        links: &[Link],
-        builder: &mut ContextBuilder,
-    ) {
-        // TODO
+        Ok(())
     }
 }

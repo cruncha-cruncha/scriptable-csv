@@ -1,17 +1,18 @@
-use crate::{
-    flow::context::{AddContext, ContextBuilder},
-    setup::{
+use crate::setup::{
         validate::ValidateNode,
-        Link::{ContentDataType, Link, PartialLink, PortType},
-        Node::Node,
-    },
-};
+        Link::{ContentDataType, PartialLink, PortType}, Node::NodeInfo,
+    };
 use serde::Deserialize;
-use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct RowMerge {
-    pub body: String,
+    pub info: NodeInfo,
+    pub data: RowMergeData,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct RowMergeData {
+    pub code: String,
 }
 
 // terminus 0 is the eventual output csv
@@ -25,8 +26,12 @@ pub struct RowMerge {
 // if error_level is "fail" then, cannot have an unknown column in r[], m(), or unique column terminus. Otherwise, unknowns will simply be discarded.
 // AN EXAMPLE: summing values in the "point" column might look like: r["point"] = m("point").reduce((a, b) => a + b);
 
+// OR
+// could be a special function (name, vals) => { return something;}
+// where name is the name of a column, and vals is an array of all values in that column (grouped by a unique set of columns)
+
 impl ValidateNode for RowMerge {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool {
+    fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
         for link in links {
             let key = (
                 link.content.data_type,
@@ -39,15 +44,18 @@ impl ValidateNode for RowMerge {
                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
                 (ContentDataType::Data, PortType::Spawn, "0") => {}
                 _ => {
-                    return false;
+                    return Err(format!(
+                        "RowMerge: Invalid link {:?}",
+                        key
+                    ));
                 }
             }
         }
 
-        true
+        Ok(())
     }
 
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool {
+    fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
         let mut multi_shot = false;
         if links.iter().any(|link| {
             link.content.multi_shot
@@ -62,49 +70,14 @@ impl ValidateNode for RowMerge {
                 && link.end.port_type == PortType::Spawn
                 && link.content.multi_shot != multi_shot
             {
-                return false;
+                return Err(format!(
+                    "RowMerge: Spawn port must match multi_shot status of terminus port, but found mismatch: {:?}",
+                    link
+                ));
             }
         }
 
-        true
-    }
-
-    fn validate_data(&self) -> bool {
-        if self.body.is_empty() {
-            return false;
-        }
-
-        true
-    }
-
-    fn validate_js(&self) -> bool {
-                let mut context = boa_engine::Context::default();
-
-        let script = format!(r#"
-            ((f, r, m) => {{
-                {}
-            }})
-        "#, self.body);
-
-        match context.eval(boa_engine::Source::from_bytes(&script)) {
-            Ok(_) => {}
-            Err(e) => {
-                eprintln!("JavaScript validation error: {}", e);
-                return false;
-            }
-        }
-
-        true
+        Ok(())
     }
 }
 
-impl AddContext for RowMerge {
-    fn add_context(
-        &self,
-        node_lookup: &HashMap<u32, &Node>,
-        links: &[Link],
-        builder: &mut ContextBuilder,
-    ) {
-        // TODO
-    }
-}

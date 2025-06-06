@@ -1,16 +1,15 @@
-use crate::{
-    flow::context::{AddContext, ContextBuilder},
-    setup::{
-        validate::ValidateNode,
-        Link::{ContentDataType, Link, PartialLink, PortType},
-        Node::Node,
-    },
+use crate::setup::{
+    validate::ValidateNode,
+    Link::{ContentDataType, PartialLink, PortType},
+    Node::{EmptyStruct, NodeInfo},
 };
 use serde::Deserialize;
-use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
-pub struct ColumnReorder {}
+pub struct ColumnReorder {
+    pub info: NodeInfo,
+    pub data: EmptyStruct,
+}
 
 // terminus 0 is the eventual output csv
 // terminus 1 defines the new order of columns
@@ -21,7 +20,7 @@ pub struct ColumnReorder {}
 // (all unmatched headers are appended to the end in their original order)
 
 impl ValidateNode for ColumnReorder {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool {
+    fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
         for link in links {
             let key = (
                 link.content.data_type,
@@ -33,68 +32,44 @@ impl ValidateNode for ColumnReorder {
                 (ContentDataType::Data, PortType::Terminus, "1") => {}
                 (ContentDataType::Data, PortType::Spawn, "0") => {}
                 _ => {
-                    return false;
+                    return Err(format!(
+                        "ColumnReorder: Invalid link {:?}",
+                        key
+                    ));
                 }
             }
         }
 
-        true
+        Ok(())
     }
 
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool {
+    fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
         // either data terminus 0 or data terminus 1 can be multi_shot, but not both
-        let multi_shot_0 = links
-            .iter()
-            .find(|link| {
+        let count = links.iter()
+            .filter(|link| {
                 link.content.data_type == ContentDataType::Data
                     && link.end.port_type == PortType::Terminus
-                    && link.end.port_num == "0"
+                    && link.content.multi_shot
             })
-            .map(|link| link.content.multi_shot)
-            .unwrap_or(false);
-        let multi_shot_1 = links
-            .iter()
-            .find(|link| {
-                link.content.data_type == ContentDataType::Data
-                    && link.end.port_type == PortType::Terminus
-                    && link.end.port_num == "1"
-            })
-            .map(|link| link.content.multi_shot)
-            .unwrap_or(false);
-        if multi_shot_0 && multi_shot_1 {
-            return false;
+            .count();
+        if count > 1 {
+            return Err("Cannot have more than one multi_shot data terminus".to_string());
         }
 
         // if either inputs are multi_shot, then all outputs are multi_shot
-        let multi_shot = multi_shot_0 || multi_shot_1;
+        let multi_shot = count > 0;
         for link in links {
             if link.content.data_type == ContentDataType::Data
                 && link.end.port_type == PortType::Spawn
                 && link.content.multi_shot != multi_shot
             {
-                return false;
+                return Err(format!(
+                    "ColumnReorder: Spawn port must match multi_shot status of terminus port, but found mismatch: {:?}",
+                    link
+                ));
             }
         }
 
-        true
-    }
-
-    fn validate_data(&self) -> bool {
-        true
-    }
-
-    fn validate_js(&self) -> bool {
-        true
-    }
-}
-
-impl AddContext for ColumnReorder {
-    fn add_context(
-        &self,
-        node_lookup: &HashMap<u32, &Node>,
-        links: &[Link],
-        builder: &mut ContextBuilder,
-    ) {
-        // TODO
+        Ok(())
     }
 }

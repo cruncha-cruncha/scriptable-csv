@@ -3,7 +3,6 @@ mod nodes;
 mod setup;
 
 use std::{fs::File, io::BufReader};
-use flow::context::AddContext;
 use serde_json::Value;
 use setup::validate::validate;
 
@@ -38,45 +37,17 @@ fn main() {
     match validate(&nodes, &links) {
         Ok(_) => println!("Validation successful"),
         Err(e) => {
-            println!("Validation failed: {}", e);
+            println!("Validation failed:");
+            for error in e {
+                println!("  - {}", error);
+            }
             return;
         }
     }
 
     let execution_sequence = flow::plan::build_execution_sequence(&nodes, &links);
 
-    let node_lookup: std::collections::HashMap<u32, &setup::Node::Node> = nodes
-        .iter()
-        .map(|node| (node.id(), node))
-        .collect();
-
-    for node_id in &execution_sequence {
-        println!("Node ID: {}", node_id);
-
-        // get upstream functions
-        let upstream_functions = flow::plan::get_upstream_functions(*node_id, &links);
-
-        // create a context builder
-        let mut context_builder = flow::context::ContextBuilder::new();
-
-        // call add_context on this node and all upstream functions
-        if let Some(node) = nodes.iter().find(|n| n.id() == *node_id) {
-            node.add_context(&node_lookup, &links, &mut context_builder);
-        }
-
-        for func_id in &upstream_functions {
-            if let Some(node) = nodes.iter().find(|n| n.id() == *func_id) {
-                node.add_context(&node_lookup, &links, &mut context_builder);
-            }
-        }
-
-        // call dry_run on this node
-        // TODO
-
-        // call execute on this node
-        // TODO
-    }
-
+    println!("Execution sequence: {:?}", execution_sequence);
 }
 
 fn read_json(filepath: &str) -> Result<Value, Box<dyn std::error::Error>> {

@@ -1,18 +1,20 @@
-use crate::{
-    flow::context::{AddContext, ContextBuilder},
-    setup::{
-        validate::ValidateNode,
-        Link::{ContentDataType, Link, PartialLink, PortType},
-        Node::Node,
-    },
+use crate::setup::{
+    validate::ValidateNode,
+    Link::{ContentDataType, PartialLink, PortType},
+    Node::NodeInfo,
 };
 use serde::Deserialize;
-use std::collections::HashMap;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct ColumnSynthesize {
+    pub info: NodeInfo,
+    pub data: ColumnSynthesizeData,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct ColumnSynthesizeData {
     pub name: String,
-    pub body: String,
+    pub code: String,
 }
 
 // name = new column name
@@ -24,7 +26,7 @@ pub struct ColumnSynthesize {
 // if no body, always error
 
 impl ValidateNode for ColumnSynthesize {
-    fn validate_ports(&self, links: &[PartialLink]) -> bool {
+    fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
         for link in links {
             let key = (
                 link.content.data_type,
@@ -36,15 +38,18 @@ impl ValidateNode for ColumnSynthesize {
                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
                 (ContentDataType::Data, PortType::Spawn, "0") => {}
                 _ => {
-                    return false;
+                    return Err(format!(
+                        "ColumnSynthesize: Invalid link {:?}",
+                        key
+                    ));
                 }
             }
         }
 
-        true
+        Ok(())
     }
 
-    fn validate_multi_shot(&self, links: &[PartialLink]) -> bool {
+    fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
         let mut multi_shot = false;
         if links.iter().any(|link| {
             link.content.multi_shot
@@ -59,63 +64,13 @@ impl ValidateNode for ColumnSynthesize {
                 && link.end.port_type == PortType::Spawn
                 && link.content.multi_shot != multi_shot
             {
-                return false;
+                return Err(format!(
+                    "ColumnSynthesize: Spawn port must match multi_shot status of terminus port, but found mismatch: {:?}",
+                    link
+                ));
             }
         }
 
-        true
-    }
-
-    fn validate_data(&self) -> bool {
-        if self.name.is_empty() || self.body.is_empty() {
-            return false;
-        }
-
-        true
-    }
-
-    fn validate_js(&self) -> bool {
-        let mut context = boa_engine::Context::default();
-
-        let script = format!(r#"
-            ((f) => {{
-                return {};
-            }})
-        "#, self.name);
-
-        match context.eval(boa_engine::Source::from_bytes(&script)) {
-            Ok(_) => {}
-            Err(e) => {
-                eprintln!("JavaScript validation error: {}", e);
-                return false;
-            }
-        }
-
-        let script = format!(r#"
-            ((f, r) => {{
-                {}
-            }})
-        "#, self.body);
-
-        match context.eval(boa_engine::Source::from_bytes(&script)) {
-            Ok(_) => {}
-            Err(e) => {
-                eprintln!("JavaScript validation error: {}", e);
-                return false;
-            }
-        }
-
-        true
-    }
-}
-
-impl AddContext for ColumnSynthesize {
-    fn add_context(
-        &self,
-        node_lookup: &HashMap<u32, &Node>,
-        links: &[Link],
-        builder: &mut ContextBuilder,
-    ) {
-        // TODO
+        Ok(())
     }
 }

@@ -1,7 +1,7 @@
 use super::{
     Config::Config,
     Link::Link,
-    Node::{ Node, NodeData, NodeInfo},
+    Node::{ Node },
 };
 use serde_json::Value;
 
@@ -22,20 +22,7 @@ pub fn parse_nodes(v: &Value) -> Result<Vec<Node>, String> {
 
     let mut typed_nodes: Vec<Node> = Vec::with_capacity(nodes.len());
     for node in nodes {
-        // parse info
-        let info = node.get("info").ok_or("Node info key is missing")?;
-        let typed_info: NodeInfo =
-            serde_json::from_value(info.clone()).map_err(|e| e.to_string())?;
-
-        // parse data
-        let data = node.get("data").ok_or("Node data key is missing")?;
-        let typed_data = NodeData::new(typed_info.genus, data.clone())?;
-
-        // save node
-        let typed_node = Node {
-            info: typed_info,
-            data: typed_data,
-        };
+        let typed_node = Node::new(node)?;
         typed_nodes.push(typed_node);
     }
 
