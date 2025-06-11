@@ -80,10 +80,7 @@ impl ValidateNode for RowAppend {
 }
 
 impl Runnable for RowAppend {
-    fn exec(&self, config: &Config, input_data: &mut Data, graph: &Graph) -> RunnableResult {
-        RunnableResult {
-            warnings: Vec::new(),
-            errors: Vec::new(),
-        }
+    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+        RunnableResult::empty()
     }
 }

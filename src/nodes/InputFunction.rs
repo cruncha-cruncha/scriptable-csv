@@ -68,7 +68,7 @@ impl ValidateNode for InputFunction {
 }
 
 impl Runnable for InputFunction {
-    fn exec(&self, config: &Config, input_data: &mut Data, graph: &Graph) -> RunnableResult {
+    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
         RunnableResult::with_error("InputFunction does not implement exec")
     }
 }

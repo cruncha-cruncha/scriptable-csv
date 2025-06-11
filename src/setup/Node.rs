@@ -213,7 +213,7 @@ impl ValidateNode for Node {
 }
 
 impl Runnable for Node {
-    fn exec(&self, config: &Config, input_data: &mut Data, graph: &Graph) -> RunnableResult {
+    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
         match self {
             Node::InputFile(node) => node.exec(config, input_data, graph),
             Node::InputLiteral(node) => node.exec(config, input_data, graph),

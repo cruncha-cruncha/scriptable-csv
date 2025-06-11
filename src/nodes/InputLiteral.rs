@@ -59,10 +59,7 @@ impl ValidateNode for InputLiteral {
 }
 
 impl Runnable for InputLiteral {
-    fn exec(&self, config: &Config, input_data: &mut Data, graph: &Graph) -> RunnableResult {
-        RunnableResult {
-            warnings: Vec::new(),
-            errors: Vec::new(),
-        }
+    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+        RunnableResult::empty()
     }
 }

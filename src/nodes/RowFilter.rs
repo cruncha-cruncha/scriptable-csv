@@ -80,7 +80,7 @@ impl ValidateNode for RowFilter {
 }
 
 impl Runnable for RowFilter {
-    fn exec(&self, config: &Config, input_data: &mut Data, graph: &Graph) -> RunnableResult {
+    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
         RunnableResult::empty()
     }
 }

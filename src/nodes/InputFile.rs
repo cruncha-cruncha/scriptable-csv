@@ -72,7 +72,7 @@ impl ValidateNode for InputFile {
 }
 
 impl Runnable for InputFile {
-    fn exec(&self, config: &Config, input_data: &mut Data, graph: &Graph) -> RunnableResult {
+    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
         RunnableResult::empty()
     }
 }
