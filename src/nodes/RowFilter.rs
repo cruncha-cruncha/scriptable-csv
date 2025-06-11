@@ -1,6 +1,16 @@
-use crate::setup::{
-    validate::ValidateNode,
-    Link::{ContentDataType, PartialLink, PortType}, Node::NodeInfo,
+use crate::{
+    flow::{
+        builder::FunctionBuilder,
+        data::Data,
+        graph::Graph,
+        runnable::{Runnable, RunnableResult},
+    },
+    setup::{
+        validate::ValidateNode,
+        Config::Config,
+        Link::{ContentDataType, LinkPort, PartialLink, PortType},
+        Node::{Node, NodeInfo},
+    },
 };
 use serde::Deserialize;
 
@@ -35,10 +45,7 @@ impl ValidateNode for RowFilter {
                 (ContentDataType::Data, PortType::Spawn, "0") => {}
                 (ContentDataType::Data, PortType::Spawn, "1") => {} // also return rows that were filtered out
                 _ => {
-                    return Err(format!(
-                        "RowFilter: Invalid link {:?}",
-                        key
-                    ));
+                    return Err(format!("RowFilter: Invalid link {:?}", key));
                 }
             }
         }
@@ -69,5 +76,11 @@ impl ValidateNode for RowFilter {
         }
 
         Ok(())
+    }
+}
+
+impl Runnable for RowFilter {
+    fn exec(&self, config: &Config, input_data: &mut Data, graph: &Graph) -> RunnableResult {
+        RunnableResult::empty()
     }
 }

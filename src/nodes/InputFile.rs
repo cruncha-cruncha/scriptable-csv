@@ -1,9 +1,18 @@
-use crate::setup::{
-    validate::ValidateNode,
-    Link::{ContentDataType, PartialLink, PortType},
-    Node::NodeInfo,
+use crate::{
+    flow::{
+        data::Data,
+        graph::Graph,
+        runnable::{Runnable, RunnableResult},
+    },
+    setup::{
+        validate::ValidateNode,
+        Config::Config,
+        Link::{ContentDataType, PartialLink, PortType},
+        Node::NodeInfo,
+    },
 };
 use serde::Deserialize;
+use std::path::Path;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct InputFile {
@@ -30,13 +39,9 @@ impl ValidateNode for InputFile {
                 link.end.port_num.as_str(),
             );
             match key {
-                (ContentDataType::Control, PortType::Aggregator, "0") => {}
                 (ContentDataType::Data, PortType::Spawn, "0") => {}
                 _ => {
-                    return Err(format!(
-                        "InputFile: Invalid link {:?}",
-                        key
-                    ));
+                    return Err(format!("InputFile: Invalid link {:?}", key));
                 }
             }
         }
@@ -45,6 +50,29 @@ impl ValidateNode for InputFile {
     }
 
     fn validate_multi_shot(&self, _links: &[PartialLink]) -> Result<(), String> {
+        let path = Path::new(&self.data.file_path);
+
+        if !path.is_relative() {
+            return Err(format!(
+                "InputFile: File path '{}' is not relative",
+                self.data.file_path
+            ));
+        }
+
+        if self.data.multi_shot && path.is_file() {
+            return Err(format!("InputFile: Multi-shot is true, but file path '{}' points to a file, not a directory", self.data.file_path));
+        }
+
+        if !self.data.multi_shot && path.is_dir() {
+            return Err(format!("InputFile: Multi-shot is false, but file path '{}' points to a directory, not a file", self.data.file_path));
+        }
+
         Ok(())
+    }
+}
+
+impl Runnable for InputFile {
+    fn exec(&self, config: &Config, input_data: &mut Data, graph: &Graph) -> RunnableResult {
+        RunnableResult::empty()
     }
 }

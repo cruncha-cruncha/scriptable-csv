@@ -99,7 +99,7 @@ impl ValidateLink for Link {
 }
 
 impl LinkPort {
-    pub fn id(&self) -> String {
+    pub fn key(&self) -> String {
         format!("lp-{}-{:?}-{}", self.node_id, self.port_type, self.port_num)
     }
 }

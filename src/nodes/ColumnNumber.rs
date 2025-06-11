@@ -1,9 +1,7 @@
 use crate::{
-    setup::{
-        validate::ValidateNode,
-        Link::{ContentDataType, PartialLink, PortType},
-        Node::{EmptyStruct, NodeInfo},
-    },
+    flow::{data::Data, graph::Graph, runnable::{Runnable, RunnableResult}}, setup::{
+        validate::ValidateNode, Config::Config, Link::{ContentDataType, PartialLink, PortType}, Node::{EmptyStruct, NodeInfo}
+    }
 };
 use serde::Deserialize;
 
@@ -63,5 +61,14 @@ impl ValidateNode for ColumnNumber {
         }
 
         Ok(())
+    }
+}
+
+impl Runnable for ColumnNumber {
+    fn exec(&self, config: &Config, input_data: &mut Data, graph: &Graph) -> RunnableResult {
+        RunnableResult {
+            warnings: Vec::new(),
+            errors: Vec::new(),
+        }
     }
 }

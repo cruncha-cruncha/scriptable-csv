@@ -2,9 +2,9 @@ mod flow;
 mod nodes;
 mod setup;
 
-use std::{fs::File, io::BufReader};
 use serde_json::Value;
 use setup::validate::validate;
+use std::{fs::File, io::BufReader};
 
 fn main() {
     // read json file
@@ -48,6 +48,25 @@ fn main() {
     let execution_sequence = flow::plan::build_execution_sequence(&nodes, &links);
 
     println!("Execution sequence: {:?}", execution_sequence);
+
+    test_lua();
+
+    // let graph = flow::graph::Graph::new(&nodes, &links);
+    // let mut input_data = flow::data::Data::new();
+
+    // for node_id in execution_sequence {
+    //     let node = graph.get_node(node_id).expect("Node not found");
+    //     let result = node.exec(&config, &input_data, &graph);
+    //     match config.error_level {
+    //         _ => {
+    //             // do something
+    //         }
+    //     }
+    //     if config.dry_run {
+
+    //     }
+    //     input_data.concat(result.data);
+    // }
 }
 
 fn read_json(filepath: &str) -> Result<Value, Box<dyn std::error::Error>> {
@@ -55,6 +74,24 @@ fn read_json(filepath: &str) -> Result<Value, Box<dyn std::error::Error>> {
     let br = BufReader::new(f);
     let v: Value = serde_json::from_reader(br)?;
     Ok(v)
+}
+
+fn test_lua() {
+    let mut builder = flow::builder::FunctionBuilder::new(&vec!["t"]);
+    builder
+        .add_code(r#"return t["a"] + t["b"]"#)
+        .expect("Failed to add code");
+
+    let lua_table = builder.create_table();
+    lua_table
+        .set("a", 1)
+        .expect("Failed to set Lua table value");
+    lua_table
+        .set("b", 2)
+        .expect("Failed to set Lua table value");
+
+    let result: i32 = builder.call(lua_table).expect("Failed to call function");
+    println!("Result of Lua function: {}", result);
 }
 
 // need to know: what nodes to run in what order

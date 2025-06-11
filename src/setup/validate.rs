@@ -255,16 +255,16 @@ fn one_link_per_terminus(links: &[Link]) -> Result<(), Vec<String>> {
 }
 
 fn unique_input_function_names(nodes: &[Node]) -> Result<(), Vec<String>> {
-    let mut names: HashSet<&str> = HashSet::new();
+    let mut names: HashSet<String> = HashSet::new();
     let mut errors: Vec<String> = Vec::new();
     for node in nodes {
         if let Node::InputFunction(input_function) = node {
-            let name = input_function.data.exposed.as_str();
+            let name = input_function.exposed();
             if name.is_empty() {
                 continue;
             }
 
-            if !names.insert(name) {
+            if !names.insert(name.clone()) {
                 errors.push(format!("Duplicate input function name found: {}", name));
             }
         }

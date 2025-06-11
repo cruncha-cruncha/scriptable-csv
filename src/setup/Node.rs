@@ -1,4 +1,9 @@
 use crate::{
+    flow::{
+        data::Data,
+        graph::Graph,
+        runnable::{Runnable, RunnableResult},
+    },
     nodes::{
         ColumnClone::ColumnClone, ColumnDelete::ColumnDelete, ColumnNumber::ColumnNumber,
         ColumnRename::ColumnRename, ColumnReorder::ColumnReorder,
@@ -7,7 +12,7 @@ use crate::{
         RowFilter::RowFilter, RowMerge::RowMerge, RowSort::RowSort,
         SpecialCrossProduct::SpecialCrossProduct,
     },
-    setup::{validate::ValidateNode, Link::PartialLink},
+    setup::{validate::ValidateNode, Config::Config, Link::PartialLink},
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -64,44 +69,52 @@ pub enum Node {
 }
 
 impl Node {
-    pub fn id(&self) -> u32 {
+    fn as_info(&self) -> &NodeInfo {
         match self {
-            Node::InputFile(node) => node.info.id,
-            Node::InputLiteral(node) => node.info.id,
-            Node::InputFunction(node) => node.info.id,
-            Node::ColumnClone(node) => node.info.id,
-            Node::ColumnReorder(node) => node.info.id,
-            Node::ColumnRename(node) => node.info.id,
-            Node::ColumnDelete(node) => node.info.id,
-            Node::ColumnSynthesize(node) => node.info.id,
-            Node::ColumnNumber(node) => node.info.id,
-            Node::RowSort(node) => node.info.id,
-            Node::RowFilter(node) => node.info.id,
-            Node::RowMerge(node) => node.info.id,
-            Node::RowAppend(node) => node.info.id,
-            Node::SpecialCrossProduct(node) => node.info.id,
-            Node::OutputFile(node) => node.info.id,
+            Node::InputFile(node) => &node.info,
+            Node::InputLiteral(node) => &node.info,
+            Node::InputFunction(node) => &node.info,
+            Node::ColumnClone(node) => &node.info,
+            Node::ColumnReorder(node) => &node.info,
+            Node::ColumnRename(node) => &node.info,
+            Node::ColumnDelete(node) => &node.info,
+            Node::ColumnSynthesize(node) => &node.info,
+            Node::ColumnNumber(node) => &node.info,
+            Node::RowSort(node) => &node.info,
+            Node::RowFilter(node) => &node.info,
+            Node::RowMerge(node) => &node.info,
+            Node::RowAppend(node) => &node.info,
+            Node::SpecialCrossProduct(node) => &node.info,
+            Node::OutputFile(node) => &node.info,
         }
     }
 
-    pub fn genus(&self) -> NodeGenus {
+    fn as_validate(&self) -> &dyn ValidateNode {
         match self {
-            Node::InputFile(_) => NodeGenus::InputFile,
-            Node::InputLiteral(_) => NodeGenus::InputLiteral,
-            Node::InputFunction(_) => NodeGenus::InputFunction,
-            Node::ColumnClone(_) => NodeGenus::ColumnClone,
-            Node::ColumnReorder(_) => NodeGenus::ColumnReorder,
-            Node::ColumnRename(_) => NodeGenus::ColumnRename,
-            Node::ColumnDelete(_) => NodeGenus::ColumnDelete,
-            Node::ColumnSynthesize(_) => NodeGenus::ColumnSynthesize,
-            Node::ColumnNumber(_) => NodeGenus::ColumnNumber,
-            Node::RowSort(_) => NodeGenus::RowSort,
-            Node::RowFilter(_) => NodeGenus::RowFilter,
-            Node::RowMerge(_) => NodeGenus::RowMerge,
-            Node::RowAppend(_) => NodeGenus::RowAppend,
-            Node::SpecialCrossProduct(_) => NodeGenus::SpecialCrossProduct,
-            Node::OutputFile(_) => NodeGenus::OutputFile,
+            Node::InputFile(node) => node,
+            Node::InputLiteral(node) => node,
+            Node::InputFunction(node) => node,
+            Node::ColumnClone(node) => node,
+            Node::ColumnReorder(node) => node,
+            Node::ColumnRename(node) => node,
+            Node::ColumnDelete(node) => node,
+            Node::ColumnSynthesize(node) => node,
+            Node::ColumnNumber(node) => node,
+            Node::RowSort(node) => node,
+            Node::RowFilter(node) => node,
+            Node::RowMerge(node) => node,
+            Node::RowAppend(node) => node,
+            Node::SpecialCrossProduct(node) => node,
+            Node::OutputFile(node) => node,
         }
+    }
+
+    pub fn id(&self) -> u32 {
+        self.as_info().id
+    }
+
+    pub fn genus(&self) -> NodeGenus {
+        self.as_info().genus
     }
 
     pub fn new(value: &Value) -> Result<Self, String> {
@@ -191,42 +204,32 @@ impl Node {
 
 impl ValidateNode for Node {
     fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
-        match self {
-            Node::InputFile(node) => node.validate_ports(links),
-            Node::InputLiteral(node) => node.validate_ports(links),
-            Node::InputFunction(node) => node.validate_ports(links),
-            Node::ColumnClone(node) => node.validate_ports(links),
-            Node::ColumnReorder(node) => node.validate_ports(links),
-            Node::ColumnRename(node) => node.validate_ports(links),
-            Node::ColumnDelete(node) => node.validate_ports(links),
-            Node::ColumnSynthesize(node) => node.validate_ports(links),
-            Node::ColumnNumber(node) => node.validate_ports(links),
-            Node::RowSort(node) => node.validate_ports(links),
-            Node::RowFilter(node) => node.validate_ports(links),
-            Node::RowMerge(node) => node.validate_ports(links),
-            Node::RowAppend(node) => node.validate_ports(links),
-            Node::SpecialCrossProduct(node) => node.validate_ports(links),
-            Node::OutputFile(node) => node.validate_ports(links),
-        }
+        self.as_validate().validate_ports(links)
     }
 
     fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
+        self.as_validate().validate_multi_shot(links)
+    }
+}
+
+impl Runnable for Node {
+    fn exec(&self, config: &Config, input_data: &mut Data, graph: &Graph) -> RunnableResult {
         match self {
-            Node::InputFile(node) => node.validate_multi_shot(links),
-            Node::InputLiteral(node) => node.validate_multi_shot(links),
-            Node::InputFunction(node) => node.validate_multi_shot(links),
-            Node::ColumnClone(node) => node.validate_multi_shot(links),
-            Node::ColumnReorder(node) => node.validate_multi_shot(links),
-            Node::ColumnRename(node) => node.validate_multi_shot(links),
-            Node::ColumnDelete(node) => node.validate_multi_shot(links),
-            Node::ColumnSynthesize(node) => node.validate_multi_shot(links),
-            Node::ColumnNumber(node) => node.validate_multi_shot(links),
-            Node::RowSort(node) => node.validate_multi_shot(links),
-            Node::RowFilter(node) => node.validate_multi_shot(links),
-            Node::RowMerge(node) => node.validate_multi_shot(links),
-            Node::RowAppend(node) => node.validate_multi_shot(links),
-            Node::SpecialCrossProduct(node) => node.validate_multi_shot(links),
-            Node::OutputFile(node) => node.validate_multi_shot(links),
+            Node::InputFile(node) => node.exec(config, input_data, graph),
+            Node::InputLiteral(node) => node.exec(config, input_data, graph),
+            Node::InputFunction(node) => node.exec(config, input_data, graph),
+            Node::ColumnClone(node) => node.exec(config, input_data, graph),
+            Node::ColumnReorder(node) => node.exec(config, input_data, graph),
+            Node::ColumnRename(node) => node.exec(config, input_data, graph),
+            Node::ColumnDelete(node) => node.exec(config, input_data, graph),
+            Node::ColumnSynthesize(node) => node.exec(config, input_data, graph),
+            Node::ColumnNumber(node) => node.exec(config, input_data, graph),
+            Node::RowSort(node) => node.exec(config, input_data, graph),
+            Node::RowFilter(node) => node.exec(config, input_data, graph),
+            Node::RowMerge(node) => node.exec(config, input_data, graph),
+            Node::RowAppend(node) => node.exec(config, input_data, graph),
+            Node::SpecialCrossProduct(node) => node.exec(config, input_data, graph),
+            Node::OutputFile(node) => node.exec(config, input_data, graph),
         }
     }
 }

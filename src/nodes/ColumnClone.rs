@@ -1,7 +1,15 @@
-use crate::setup::{
-    validate::ValidateNode,
-    Link::{ContentDataType, PartialLink, PortType},
-    Node::{EmptyStruct, NodeInfo},
+use crate::{
+    flow::{
+        data::Data,
+        graph::Graph,
+        runnable::{Runnable, RunnableResult},
+    },
+    setup::{
+        validate::ValidateNode,
+        Config::Config,
+        Link::{ContentDataType, PartialLink, PortType},
+        Node::{EmptyStruct, NodeInfo},
+    },
 };
 use serde::Deserialize;
 
@@ -32,10 +40,7 @@ impl ValidateNode for ColumnClone {
                 (ContentDataType::Data, PortType::Terminus, "1") => {}
                 (ContentDataType::Data, PortType::Spawn, "0") => {}
                 _ => {
-                    return Err(format!(
-                        "ColumnClone: Invalid link {:?}",
-                        key
-                    ));
+                    return Err(format!("ColumnClone: Invalid link {:?}", key));
                 }
             }
         }
@@ -45,7 +50,8 @@ impl ValidateNode for ColumnClone {
 
     fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
         // either data terminus 0 or data terminus 1 can be multi_shot, but not both
-        let count = links.iter()
+        let count = links
+            .iter()
             .filter(|link| {
                 link.content.data_type == ContentDataType::Data
                     && link.end.port_type == PortType::Terminus
@@ -71,5 +77,14 @@ impl ValidateNode for ColumnClone {
         }
 
         Ok(())
+    }
+}
+
+impl Runnable for ColumnClone {
+    fn exec(&self, config: &Config, input_data: &mut Data, graph: &Graph) -> RunnableResult {
+        RunnableResult {
+            warnings: Vec::new(),
+            errors: Vec::new(),
+        }
     }
 }

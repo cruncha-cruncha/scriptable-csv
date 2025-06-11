@@ -1,7 +1,6 @@
-use crate::setup::{
-        validate::ValidateNode,
-        Link::{ContentDataType, PartialLink, PortType}, Node::NodeInfo,
-    };
+use crate::{flow::{data::Data, graph::Graph, runnable::{Runnable, RunnableResult}}, setup::{
+        validate::ValidateNode, Config::Config, Link::{ContentDataType, PartialLink, PortType}, Node::NodeInfo
+    }};
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
@@ -73,5 +72,14 @@ impl ValidateNode for SpecialCrossProduct {
         }
 
         Ok(())
+    }
+}
+
+impl Runnable for SpecialCrossProduct {
+    fn exec(&self, config: &Config, input_data: &mut Data, graph: &Graph) -> RunnableResult {
+        RunnableResult {
+            warnings: Vec::new(),
+            errors: Vec::new(),
+        }
     }
 }
