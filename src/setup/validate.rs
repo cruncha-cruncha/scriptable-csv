@@ -40,14 +40,6 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<String>> {
         }
     }
 
-    // validate the content of input literals
-    match good_input_literals(graph) {
-        Ok(_) => {}
-        Err(e) => {
-            errors.extend(e);
-        }
-    }
-
     // every input function must have a unique name
     match unique_input_function_names(graph) {
         Ok(_) => {}
@@ -56,6 +48,7 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<String>> {
         }
     }
 
+    // at most one link per terminus port
     match one_link_per_terminus(graph) {
         Ok(_) => {}
         Err(e) => {
@@ -63,6 +56,7 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<String>> {
         }
     }
 
+    // see ValidateNode trait for details
     match validate_nodes(graph) {
         Ok(_) => {}
         Err(e) => {
@@ -82,7 +76,22 @@ fn no_duplicate_links(graph: &Graph) -> Result<(), Vec<String>> {
 }
 
 fn no_loop_links(graph: &Graph) -> Result<(), Vec<String>> {
-    unimplemented!()
+    let mut errors: Vec<String> = Vec::new();
+
+    for link in graph.iter_links() {
+        if link.start.node_id == link.end.node_id {
+            errors.push(format!(
+                "Link cannot loop back to the same node: {} -> {}",
+                link.start.node_id, link.end.node_id
+            ));
+        }
+    }
+
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    Ok(())
 }
 
 fn no_cycles(graph: &Graph) -> Result<(), String> {
@@ -198,12 +207,18 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<String>> {
                 end_port.data_type
             ));
         }
+
+        if link.content.data_type != start_port.data_type {
+            errors.push(format!(
+                "Link content data type does not match start port data type: {}:{} ({:?}), content: {:?}",
+                link.start.node_id,
+                link.start.port_num,
+                start_port.data_type,
+                link.content.data_type
+            ));
+        }
     }
     Ok(())
-}
-
-fn good_input_literals(graph: &Graph) -> Result<(), Vec<String>> {
-    unimplemented!();
 }
 
 fn one_link_per_terminus(graph: &Graph) -> Result<(), Vec<String>> {
@@ -249,7 +264,7 @@ fn validate_nodes(graph: &Graph) -> Result<(), Vec<String>> {
     let mut errors: Vec<String> = Vec::new();
 
     for node in graph.iter_nodes() {
-        match node.validate_multi_shot(graph) {
+        match node.validate_link_logic(graph) {
             Ok(_) => {}
             Err(e) => {
                 errors.extend(e);
@@ -272,6 +287,6 @@ fn validate_nodes(graph: &Graph) -> Result<(), Vec<String>> {
 }
 
 pub trait ValidateNode {
-    fn validate_multi_shot(&self, graph: &Graph) -> Result<(), Vec<String>>;
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>>;
     fn validate_other(&self, graph: &Graph) -> Result<(), Vec<String>>;
 }

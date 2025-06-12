@@ -10,7 +10,7 @@ pub fn parse_json(path: &str) -> Result<(Config, Graph), String> {
     let json_data = read_json(path).map_err(|e| format!("Unable to parse JSON: {}", e))?;
 
     let config =
-        config::from_values(&json_data).map_err(|e| format!("Error parsing config: {}", e))?;
+        config::from_value(&json_data).map_err(|e| format!("Error parsing config: {}", e))?;
 
     let nodes = NodesBuilder::new()
         .from_values(&json_data)

@@ -27,6 +27,10 @@ pub struct LinkPort {
 }
 
 impl LinkPort {
+    pub fn new(node_id: u32, port_num: u32) -> Self {
+        LinkPort { node_id, port_num }
+    }
+    
     pub fn key(&self) -> String {
         format!("lp-{}-{}", self.node_id, self.port_num)
     }

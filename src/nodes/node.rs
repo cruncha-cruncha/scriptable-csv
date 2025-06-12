@@ -1,7 +1,9 @@
-use std::collections::HashMap;
-
 use crate::{
-    flow::{data::Data, graph::Graph, runnable::{Runnable, RunnableResult}},
+    flow::{
+        data::Data,
+        graph::Graph,
+        runnable::{Runnable, RunnableResult},
+    },
     links::port::{HasPorts, PortDescription},
     nodes::{
         column_clone::ColumnClone, column_delete::ColumnDelete, column_number::ColumnNumber,
@@ -65,34 +67,66 @@ pub enum Node {
 
 impl Node {
     pub fn id(&self) -> u32 {
-        // self.as_info().id
-        unimplemented!()
+        self.as_trait().get_info().id
     }
 
     pub fn genus(&self) -> NodeGenus {
-        // self.as_info().genus
-        unimplemented!()
+        self.as_trait().get_info().genus
+    }
+
+    pub fn as_trait(&self) -> &dyn NodeTrait {
+        match self {
+            Node::ColumnClone(node) => node,
+            Node::ColumnDelete(node) => node,
+            Node::ColumnNumber(node) => node,
+            Node::ColumnRename(node) => node,
+            Node::ColumnReorder(node) => node,
+            Node::ColumnSynthesize(node) => node,
+            Node::InputFile(node) => node,
+            Node::InputFunction(node) => node,
+            Node::InputLiteral(node) => node,
+            Node::OutputFile(node) => node,
+            Node::RowAppend(node) => node,
+            Node::RowFilter(node) => node,
+            Node::RowMerge(node) => node,
+            Node::RowSort(node) => node,
+            Node::SpecialCrossProduct(node) => node,
+        }
+    }
+}
+
+pub trait HasInfo {
+    fn get_info(&self) -> &NodeInfo;
+}
+
+impl HasInfo for Node {
+    fn get_info(&self) -> &NodeInfo {
+        self.as_trait().get_info()
     }
 }
 
 impl HasPorts for Node {
     fn get_ports(&self) -> Vec<PortDescription> {
-        unimplemented!()
+        self.as_trait().get_ports()
     }
 }
 
 impl ValidateNode for Node {
-    fn validate_multi_shot(&self, graph: &Graph) -> Result<(), Vec<String>> {
-        unimplemented!()
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
+        self.as_trait().validate_link_logic(graph)
     }
 
     fn validate_other(&self, graph: &Graph) -> Result<(), Vec<String>> {
-        unimplemented!()
+        self.as_trait().validate_other(graph)
     }
 }
 
 impl Runnable for Node {
     fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
-        unimplemented!()
+        self.as_trait().exec(config, input_data, graph)
     }
 }
+
+pub trait NodeTrait: HasInfo + HasPorts + ValidateNode + Runnable {}
+
+impl NodeTrait for Node {}

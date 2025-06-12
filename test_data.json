@@ -16,7 +16,7 @@
       },
       "data": {
         "multi_shot": false,
-        "file_path": "\"./test_data.csv\""
+        "path": "\"./test_data.csv\""
       }
     },
     {
@@ -40,7 +40,7 @@
         "y": 0
       },
       "data": {
-        "file_path": "\"./output.csv\""
+        "path": "\"./output.csv\""
       }
     },
     {

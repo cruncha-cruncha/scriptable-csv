@@ -3,9 +3,7 @@ use crate::{
         data::Data,
         graph::Graph,
         runnable::{Runnable, RunnableResult},
-    },
-    nodes::node::NodeInfo,
-    setup::{config::Config, validate::ValidateNode},
+    }, links::{link::{ContentDataType, LinkPort}, port::{HasPorts, PortDescription, PortType}}, nodes::node::{HasInfo, NodeInfo, NodeTrait}, setup::{config::Config, validate::ValidateNode}
 };
 use serde::Deserialize;
 
@@ -26,46 +24,52 @@ pub struct InputLiteralData {
 // "data1.1","data1.2","data1.3"
 // "data2.1","data2.2","data2.3"
 
-// TODO: validate content
+impl HasInfo for InputLiteral {
+    fn get_info(&self) -> &NodeInfo {
+        &self.info
+    }
+}
 
-// impl ValidateNode for InputLiteral {
-//     fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
-//         for link in links {
-//             let key = (
-//                 link.content.data_type,
-//                 link.end.port_type,
-//                 link.end.port_num.as_str(),
-//             );
-//             match key {
-//                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
-//                 (ContentDataType::Data, PortType::Spawn, "0") => {}
-//                 _ => {
-//                     return Err(format!(
-//                         "InputLiteral: Invalid link {:?}",
-//                         key
-//                     ));
-//                 }
-//             }
-//         }
+impl HasPorts for InputLiteral {
+    fn get_ports(&self) -> Vec<PortDescription> {
+        vec![
+            PortDescription::new(self.info.id, 0, PortType::Spawn, ContentDataType::Data),
+        ]
+    }
+}
 
-//         Ok(())
-//     }
+impl ValidateNode for InputLiteral {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
+        let mut errors: Vec<String> = Vec::new();
+        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 0));
 
-//     fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
-//         for link in links {
-//             if link.content.multi_shot {
-//                 return Err(format!(
-//                     "InputLiteral: Multi-shot is not supported, but found multi-shot link: {:?}",
-//                     link
-//                 ));
-//             }
-//         }
-//         Ok(())
-//     }
-// }
+        // is not multi-shot
+        for link in spawn_links {
+            if link.content.multi_shot {
+                errors.push(format!(
+                    "Spawn link for node {} is multi-shot, but node is multi-shot.",
+                    self.info.id
+                ));
+            }
+        }
 
-// impl Runnable for InputLiteral {
-//     fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
-//         RunnableResult::empty()
-//     }
-// }
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+
+        Ok(())
+    }
+
+    fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
+        // validate content
+        unimplemented!()
+    }
+}
+
+impl Runnable for InputLiteral {
+    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+        unimplemented!()
+    }
+}
+
+impl NodeTrait for InputLiteral {}

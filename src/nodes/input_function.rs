@@ -4,7 +4,8 @@ use crate::{
         graph::Graph,
         runnable::{Runnable, RunnableResult},
     },
-    nodes::node::NodeInfo,
+    links::{link::{ContentDataType, LinkPort}, port::{HasPorts, PortDescription, PortType}},
+    nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::{config::Config, validate::ValidateNode},
 };
 use serde::Deserialize;
@@ -17,52 +18,75 @@ pub struct InputFunction {
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct InputFunctionData {
-    pub exposed: String,
+    pub exposed: String, // should this be an option?
     pub code: String,
 }
 
 // exposes = when this flow is exported, anything with an 'exposed' value will show up as a field in the node
 // code = any code; anything at all
 
-// impl ValidateNode for InputFunction {
-//     fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
-//         for link in links {
-//             let key = (
-//                 link.content.data_type,
-//                 link.end.port_type,
-//                 link.end.port_num.as_str(),
-//             );
-//             match key {
-//                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
-//                 (ContentDataType::Control, PortType::Spawn, "0") => {}
-//                 _ => {
-//                     return Err(format!(
-//                         "InputFunction: Invalid link {:?}",
-//                         key
-//                     ));
-//                 }
-//             }
-//         }
+impl HasInfo for InputFunction {
+    fn get_info(&self) -> &NodeInfo {
+        &self.info
+    }
+}
 
-//         Ok(())
-//     }
+impl HasPorts for InputFunction {
+    fn get_ports(&self) -> Vec<PortDescription> {
+        vec![
+            PortDescription::new(
+                self.info.id,
+                0,
+                PortType::Aggregator,
+                ContentDataType::Control,
+            ),
+            PortDescription::new(self.info.id, 1, PortType::Spawn, ContentDataType::Control),
+        ]
+    }
+}
 
-//     fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
-//         for link in links {
-//             if link.content.multi_shot {
-//                 return Err(format!(
-//                     "InputFunction: Multi-shot is not supported, but found multi-shot link: {:?}",
-//                     link
-//                 ));
-//             }
-//         }
+impl ValidateNode for InputFunction {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
+        let mut errors: Vec<String> = Vec::new();
+        let control_links = graph.links_by_port(&LinkPort::new(self.info.id, 0));
+        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 1));
 
-//         Ok(())
-//     }
-// }
+        // no control links can be multi-shot
+        for link in control_links {
+            if link.content.multi_shot {
+                errors.push(format!(
+                    "Node {} has multi-shot control link, but control links must be single-shot.",
+                    self.info.id
+                ));
+            }
+        }
 
-// impl Runnable for InputFunction {
-//     fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
-//         RunnableResult::with_error("InputFunction does not implement exec")
-//     }
-// }
+        // no spawn control links can be multi-shot
+        for link in spawn_links {
+            if link.content.multi_shot {
+                errors.push(format!(
+                    "Node {} has multi-shot control link, but control links must be single-shot.",
+                    self.info.id
+                ));
+            }
+        }
+
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+
+        Ok(())
+    }
+
+    fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
+        unimplemented!()
+    }
+}
+
+impl Runnable for InputFunction {
+    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+        unimplemented!()
+    }
+}
+
+impl NodeTrait for InputFunction {}

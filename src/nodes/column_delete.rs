@@ -4,7 +4,11 @@ use crate::{
         graph::Graph,
         runnable::{Runnable, RunnableResult},
     },
-    nodes::node::NodeInfo,
+    links::{
+        link::{ContentDataType, LinkPort},
+        port::{HasPorts, PortDescription, PortType},
+    },
+    nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::{config::Config, validate::ValidateNode},
 };
 use serde::Deserialize;
@@ -32,64 +36,74 @@ struct ColumnDeleteData {
 // if `everything_but` is true,
 // then the output csv will have headers A, B
 
-// impl ValidateNode for ColumnDelete {
-//     fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
-//         for link in links {
-//             let key = (
-//                 link.content.data_type,
-//                 link.end.port_type,
-//                 link.end.port_num.as_str(),
-//             );
-//             match key {
-//                 (ContentDataType::Data, PortType::Terminus, "0") => {}
-//                 (ContentDataType::Data, PortType::Terminus, "1") => {}
-//                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
-//                 (ContentDataType::Data, PortType::Spawn, "0") => {}
-//                 _ => {
-//                     return Err(format!(
-//                         "ColumnDelete: Invalid link {:?}",
-//                         key
-//                     ));
-//                 }
-//             }
-//         }
+impl HasInfo for ColumnDelete {
+    fn get_info(&self) -> &NodeInfo {
+        &self.info
+    }
+}
 
-//         Ok(())
-//     }
+impl HasPorts for ColumnDelete {
+    fn get_ports(&self) -> Vec<PortDescription> {
+        vec![
+            PortDescription::new(self.info.id, 0, PortType::Terminus, ContentDataType::Data),
+            PortDescription::new(self.info.id, 1, PortType::Terminus, ContentDataType::Data),
+            PortDescription::new(self.info.id, 2, PortType::Spawn, ContentDataType::Data),
+        ]
+    }
+}
 
-//     fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
-//         // either data terminus 0 or data terminus 1 can be multi_shot, but not both
-//         let count = links.iter()
-//             .filter(|link| {
-//                 link.content.data_type == ContentDataType::Data
-//                     && link.end.port_type == PortType::Terminus
-//                     && link.content.multi_shot
-//             })
-//             .count();
-//         if count > 1 {
-//             return Err("Cannot have more than one multi_shot data terminus".to_string());
-//         }
+impl ValidateNode for ColumnDelete {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
+        let mut errors: Vec<String> = Vec::new();
+        let terminus_0_link = graph
+            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .first()
+            .map(|x| *x);
+        let terminus_1_link = graph
+            .links_by_port(&LinkPort::new(self.info.id, 1))
+            .first()
+            .map(|x| *x);
+        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 2));
 
-//         // if either inputs are multi_shot, then all outputs are multi_shot
-//         let multi_shot = count > 0;
-//         for link in links {
-//             if link.content.data_type == ContentDataType::Data
-//                 && link.end.port_type == PortType::Spawn
-//                 && link.content.multi_shot != multi_shot
-//             {
-//                 return Err(format!(
-//                     "ColumnDelete: Spawn port {} must match multi_shot status of terminus ports",
-//                     link.end.port_num
-//                 ));
-//             }
-//         }
+        let terminus_0_multi = terminus_0_link.map_or(false, |link| link.content.multi_shot);
+        let terminus_1_multi = terminus_1_link.map_or(false, |link| link.content.multi_shot);
+        let out_multi_shot = terminus_0_multi || terminus_1_multi;
 
-//         Ok(())
-//     }
-// }
+        // only one data terminus can be multi-shot
+        if terminus_0_multi && terminus_1_multi {
+            return Err(vec![format!(
+                "Both terminus links for node {} are multi-shot.",
+                self.info.id
+            )]);
+        }
 
-// impl Runnable for ColumnDelete {
-//     fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
-//         RunnableResult::empty()
-//     }
-// }
+        // if any data terminus is multi-shot, then all data spawns must be multi-shot (if it exists)
+        for link in spawn_links {
+            if link.content.multi_shot != out_multi_shot {
+                errors.push(format!(
+                    "Spawn link for node {} is not multi-shot, but at least one terminus link is.",
+                    self.info.id
+                ));
+            }
+        }
+
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+
+        Ok(())
+    }
+
+    fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
+        // nothing else to validate
+        Ok(())
+    }
+}
+
+impl Runnable for ColumnDelete {
+    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+        unimplemented!()
+    }
+}
+
+impl NodeTrait for ColumnDelete {}

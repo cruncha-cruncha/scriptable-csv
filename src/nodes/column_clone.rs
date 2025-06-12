@@ -3,17 +3,23 @@ use crate::{
         data::Data,
         graph::Graph,
         runnable::{Runnable, RunnableResult},
-    }, nodes::{node::NodeInfo, utils::EmptyStruct}, setup::{
-        config::Config,
-        validate::ValidateNode,
-    }
+    },
+    links::{
+        link::{ContentDataType, LinkPort},
+        port::{HasPorts, PortDescription, PortType},
+    },
+    nodes::{
+        node::{HasInfo, NodeInfo, NodeTrait},
+        utils::EmptyStruct,
+    },
+    setup::{config::Config, validate::ValidateNode},
 };
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct ColumnClone {
     pub info: NodeInfo,
-    data: EmptyStruct,
+    pub data: EmptyStruct,
 }
 
 // terminus 0 = the output csv
@@ -24,69 +30,74 @@ pub struct ColumnClone {
 // and the global error level is below "fail"
 // then the output csv will have headers A_clone, B_clone, A, B, C,
 
-// impl HasPorts for ColumnClone {
-//     fn get_ports(&self) -> Vec<PortDescription> {
-//         vec![
-//             PortDescription::new(self.info.id, 0, PortType::Terminus, ContentDataType::Data),
-//             PortDescription::new(self.info.id, 1, PortType::Terminus, ContentDataType::Data),
-//             PortDescription::new(self.info.id, 2, PortType::Spawn, ContentDataType::Data),
-//         ]
-//     }
-// }
+impl HasInfo for ColumnClone {
+    fn get_info(&self) -> &NodeInfo {
+        &self.info
+    }
+}
 
-// impl ValidateNode for ColumnClone {
-//     fn validate_multi_shot(&self, links: &[Link]) -> Result<(), String> {
-//         // either data terminus 0 or data terminus 1 can be multi_shot, but not both
-//         let count = links
-//             .iter()
-//             .filter(|link| {
-//                 if !link.content.multi_shot {
-//                     return false; // Only consider multi_shot links
-//                 }
+impl HasPorts for ColumnClone {
+    fn get_ports(&self) -> Vec<PortDescription> {
+        vec![
+            PortDescription::new(self.info.id, 0, PortType::Terminus, ContentDataType::Data),
+            PortDescription::new(self.info.id, 1, PortType::Terminus, ContentDataType::Data),
+            PortDescription::new(self.info.id, 2, PortType::Spawn, ContentDataType::Data),
+        ]
+    }
+}
 
-//                 let port_description = match self.get_port(&link.end) {
-//                     Some(port) => port,
-//                     None => {
-//                         return false; // must be an outgoing link, skip it
-//                     }
-//                 };
+impl ValidateNode for ColumnClone {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
+        let mut errors: Vec<String> = Vec::new();
+        let terminus_0_link = graph
+            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .first()
+            .map(|x| *x);
+        let terminus_1_link = graph
+            .links_by_port(&LinkPort::new(self.info.id, 1))
+            .first()
+            .map(|x| *x);
+        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 2));
 
-//                 return port_description.port_type == PortType::Terminus
-//                     && port_description.data_type == ContentDataType::Data;
-//             })
-//             .count();
+        let terminus_0_multi = terminus_0_link.map_or(false, |link| link.content.multi_shot);
+        let terminus_1_multi = terminus_1_link.map_or(false, |link| link.content.multi_shot);
+        let out_multi_shot = terminus_0_multi || terminus_1_multi;
 
-//         if count > 1 {
-//             return Err("Cannot have more than one multi_shot data terminus".to_string());
-//         }
+        // only one data terminus can be multi-shot
+        if terminus_0_multi && terminus_1_multi {
+            return Err(vec![format!(
+                "Both terminus links for node {} are multi-shot.",
+                self.info.id
+            )]);
+        }
 
-//         // if either inputs are multi_shot, then all outputs are multi_shot
-//         let multi_shot = count > 0;
-//         for link in links {
-//             let port_description = match self.get_port(&link.start) {
-//                 Some(port) => port,
-//                 None => {
-//                     continue; // must be an incoming link, skip it
-//                 }
-//             };
+        // if any data terminus is multi-shot, then all data spawns must be multi-shot (if it exists)
+        for link in spawn_links {
+            if link.content.multi_shot != out_multi_shot {
+                errors.push(format!(
+                    "Spawn link for node {} is not multi-shot, but at least one terminus link is.",
+                    self.info.id
+                ));
+            }
+        }
 
-//             if port_description.data_type == ContentDataType::Data
-//                 && port_description.port_type == PortType::Spawn
-//                 && link.content.multi_shot != multi_shot
-//             {
-//                 return Err(format!(
-//                     "ColumnClone: Spawn port {} must match multi_shot status of terminus ports",
-//                     link.end.port_num
-//                 ));
-//             }
-//         }
+        if !errors.is_empty() {
+            return Err(errors);
+        }
 
-//         Ok(())
-//     }
-// }
+        Ok(())
+    }
 
-// impl Runnable for ColumnClone {
-//     fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
-//         RunnableResult::empty()
-//     }
-// }
+    fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
+        // nothing else to validate
+        Ok(())
+    }
+}
+
+impl Runnable for ColumnClone {
+    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+        unimplemented!()
+    }
+}
+
+impl NodeTrait for ColumnClone {}

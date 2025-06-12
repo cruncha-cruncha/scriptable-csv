@@ -4,7 +4,11 @@ use crate::{
         graph::Graph,
         runnable::{Runnable, RunnableResult},
     },
-    nodes::node::NodeInfo,
+    links::{
+        link::{ContentDataType, LinkPort},
+        port::{HasPorts, PortDescription, PortType},
+    },
+    nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::{config::Config, validate::ValidateNode},
 };
 use serde::Deserialize;
@@ -31,62 +35,70 @@ pub struct RowAppendData {
 // if the global error level is "fail", then all input data files must have exactly the same headers
 // otherwise, the output file will add headers as necessary. headers are added to the front; the last appended file will have the first headers
 
-// impl ValidateNode for RowAppend {
-//     fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
-//         for link in links {
-//             let key = (
-//                 link.content.data_type,
-//                 link.end.port_type,
-//                 link.end.port_num.as_str(),
-//             );
-//             match key {
-//                 (ContentDataType::Data, PortType::Aggregator, "0") => {}
-//                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
-//                 (ContentDataType::Data, PortType::Spawn, "0") => {}
-//                 _ => {
-//                     return Err(format!(
-//                         "RowAppend: Invalid link {:?}",
-//                         key
-//                     ));
-//                 }
-//             }
-//         }
+impl HasInfo for RowAppend {
+    fn get_info(&self) -> &NodeInfo {
+        &self.info
+    }
+}
 
-//         Ok(())
-//     }
+impl HasPorts for RowAppend {
+    fn get_ports(&self) -> Vec<PortDescription> {
+        vec![
+            PortDescription::new(self.info.id, 0, PortType::Aggregator, ContentDataType::Data),
+            PortDescription::new(self.info.id, 1, PortType::Spawn, ContentDataType::Data),
+        ]
+    }
+}
 
-//     fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
-//         let count = links.iter()
-//             .filter(|link| {
-//                 link.content.data_type == ContentDataType::Data
-//                     && link.end.port_type == PortType::Aggregator
-//                     && link.content.multi_shot
-//             })
-//             .count();
+impl ValidateNode for RowAppend {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
+        let mut errors: Vec<String> = Vec::new();
+        let aggregator_links = graph.links_by_port(&LinkPort::new(self.info.id, 0));
+        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 1));
 
-//         if count > 1 && self.data.multi_file_out {
-//             return Err("RowAppend: Multi-file output requires exactly one multi-shot data link".to_string());
-//         }
+        // if multi_file_out is true, then there must be exactly one multi-shot incoming data link
+        if self.data.multi_file_out {
+            let count = aggregator_links
+                .iter()
+                .filter(|link| link.content.multi_shot)
+                .count();
 
-//         let multi_shot = count > 0 && self.data.multi_file_out;
-//         for link in links {
-//             if link.content.data_type == ContentDataType::Data
-//                 && link.end.port_type == PortType::Spawn
-//                 && link.content.multi_shot != multi_shot
-//             {
-//                 return Err(format!(
-//                     "RowAppend: Spawn port must match multi_shot status of aggregator port AND multi_shot_out control, but found mismatch: {:?}",
-//                     link
-//                 ));
-//             }
-//         }
+            if count != 1 {
+                errors.push(format!(
+                    "Node {} has multi_file_out set to true, but does not have exactly one multi-shot data link.",
+                    self.info.id
+                ));
+            }
+        }
 
-//         Ok(())
-//     }
-// }
+        // if multi_file_out is true, then all outgoing data links must be multi-shot
+        if self.data.multi_file_out {
+            for link in spawn_links {
+                if !link.content.multi_shot {
+                    errors.push(format!(
+                        "Node {} has multi_file_out set to true, but has a non-multi-shot spawn link.",
+                        self.info.id
+                    ));
+                }
+            }
+        }
 
-// impl Runnable for RowAppend {
-//     fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
-//         RunnableResult::empty()
-//     }
-// }
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+
+        Ok(())
+    }
+
+    fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
+        unimplemented!()
+    }
+}
+
+impl Runnable for RowAppend {
+    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+        unimplemented!()
+    }
+}
+
+impl NodeTrait for RowAppend {}

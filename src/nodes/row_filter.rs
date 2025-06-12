@@ -1,11 +1,14 @@
 use crate::{
     flow::{
-        builder::FunctionBuilder,
         data::Data,
         graph::Graph,
         runnable::{Runnable, RunnableResult},
     },
-    nodes::node::NodeInfo,
+    links::{
+        link::{ContentDataType, LinkPort},
+        port::{HasPorts, PortDescription, PortType},
+    },
+    nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::{config::Config, validate::ValidateNode},
 };
 use serde::Deserialize;
@@ -27,56 +30,85 @@ pub struct RowFilterData {
 // if a row returns false, it goes to the spawn 1 port csv
 // no response, assume false, although this will generate an error
 
-// impl ValidateNode for RowFilter {
-//     fn validate_ports(&self, links: &[PartialLink]) -> Result<(), String> {
-//         for link in links {
-//             let key = (
-//                 link.content.data_type,
-//                 link.end.port_type,
-//                 link.end.port_num.as_str(),
-//             );
-//             match key {
-//                 (ContentDataType::Data, PortType::Terminus, "0") => {}
-//                 (ContentDataType::Control, PortType::Aggregator, "0") => {}
-//                 (ContentDataType::Data, PortType::Spawn, "0") => {}
-//                 (ContentDataType::Data, PortType::Spawn, "1") => {} // also return rows that were filtered out
-//                 _ => {
-//                     return Err(format!("RowFilter: Invalid link {:?}", key));
-//                 }
-//             }
-//         }
+impl HasInfo for RowFilter {
+    fn get_info(&self) -> &NodeInfo {
+        &self.info
+    }
+}
 
-//         Ok(())
-//     }
+impl HasPorts for RowFilter {
+    fn get_ports(&self) -> Vec<PortDescription> {
+        vec![
+            PortDescription::new(self.info.id, 0, PortType::Terminus, ContentDataType::Data),
+            PortDescription::new(
+                self.info.id,
+                1,
+                PortType::Aggregator,
+                ContentDataType::Control,
+            ),
+            PortDescription::new(self.info.id, 2, PortType::Spawn, ContentDataType::Data),
+            PortDescription::new(self.info.id, 3, PortType::Spawn, ContentDataType::Data),
+        ]
+    }
+}
 
-//     fn validate_multi_shot(&self, links: &[PartialLink]) -> Result<(), String> {
-//         let mut multi_shot = false;
-//         if links.iter().any(|link| {
-//             link.content.multi_shot
-//                 && link.content.data_type == ContentDataType::Data
-//                 && link.end.port_type == PortType::Terminus
-//         }) {
-//             multi_shot = true;
-//         }
+impl ValidateNode for RowFilter {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
+        let mut errors: Vec<String> = Vec::new();
+        let terminus_link = graph
+            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .first()
+            .map(|x| *x);
+        let control_links = graph.links_by_port(&LinkPort::new(self.info.id, 1));
+        let matched_links = graph.links_by_port(&LinkPort::new(self.info.id, 2));
+        let rejected_links = graph.links_by_port(&LinkPort::new(self.info.id, 3));
 
-//         for link in links {
-//             if link.content.data_type == ContentDataType::Data
-//                 && link.end.port_type == PortType::Spawn
-//                 && link.content.multi_shot != multi_shot
-//             {
-//                 return Err(format!(
-//                     "RowFilter: Spawn port must match multi_shot status of terminus port, but found mismatch: {:?}",
-//                     link
-//                 ));
-//             }
-//         }
+        // no control links can be multi-shot
+        for link in control_links {
+            if link.content.multi_shot {
+                errors.push(format!(
+                    "Node {} has multi-shot control link, but control links must be single-shot.",
+                    self.info.id
+                ));
+            }
+        }
 
-//         Ok(())
-//     }
-// }
+        let out_multi_shot = terminus_link.map_or(false, |link| link.content.multi_shot);
 
-// impl Runnable for RowFilter {
-//     fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
-//         RunnableResult::empty()
-//     }
-// }
+        // if any data terminus is multi-shot, then all data spawns must be multi-shot (if it exists)
+        for link in matched_links {
+            if link.content.multi_shot != out_multi_shot {
+                errors.push(format!(
+                    "Spawn link for node {} is not multi-shot, but at least one terminus link is.",
+                    self.info.id
+                ));
+            }
+        }
+        for link in rejected_links {
+            if link.content.multi_shot != out_multi_shot {
+                errors.push(format!(
+                    "Spawn link for node {} is not multi-shot, but at least one terminus link is.",
+                    self.info.id
+                ));
+            }
+        }
+
+        if !errors.is_empty() {
+            return Err(errors);
+        }
+
+        Ok(())
+    }
+
+    fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
+        unimplemented!()
+    }
+}
+
+impl Runnable for RowFilter {
+    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+        unimplemented!()
+    }
+}
+
+impl NodeTrait for RowFilter {}

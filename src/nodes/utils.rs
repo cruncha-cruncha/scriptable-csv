@@ -50,7 +50,10 @@ impl<'a> IntoIterator for &'a Nodes {
     type Item = &'a Node;
     type IntoIter = NodesIter<'a>;
     fn into_iter(self) -> Self::IntoIter {
-        NodesIter { data: self.nodes.values().collect(), i: 0 }
+        NodesIter {
+            data: self.nodes.values().collect(),
+            i: 0,
+        }
     }
 }
 
@@ -60,7 +63,7 @@ impl NodesBuilder {
     pub fn new() -> Self {
         NodesBuilder {}
     }
-    
+
     pub fn from_values(&self, value: &serde_json::Value) -> Result<Nodes, String> {
         let nodes = value
             .get("nodes")
@@ -80,7 +83,7 @@ impl NodesBuilder {
         Ok(Nodes { nodes: typed_nodes })
     }
 
-    fn from_value(&self, value: serde_json::Value) -> Result<Node, String> {
+    pub fn from_value(&self, value: serde_json::Value) -> Result<Node, String> {
         let info = value.get("info").ok_or("Node info key is missing")?;
         let genus = info.get("genus").ok_or("Node info genus key is missing")?;
         let genus: NodeGenus = serde_json::from_value(genus.clone()).map_err(|e| e.to_string())?;
