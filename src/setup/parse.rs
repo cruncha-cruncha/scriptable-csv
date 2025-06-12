@@ -1,46 +1,32 @@
-use super::{
-    Config::Config,
-    Link::Link,
-    Node::{ Node },
+use crate::{
+    flow::graph::Graph,
+    links::utils::LinksBuilder,
+    nodes::utils::NodesBuilder,
+    setup::config::{self, Config},
 };
-use serde_json::Value;
+use std::{fs::File, io::BufReader};
 
-pub fn parse_config(v: &Value) -> Result<Config, String> {
-    let config = v.get("config").ok_or("Config not found")?;
+pub fn parse_json(path: &str) -> Result<(Config, Graph), String> {
+    let json_data = read_json(path).map_err(|e| format!("Unable to parse JSON: {}", e))?;
 
-    let typed_config: Config = serde_json::from_value(config.clone()).map_err(|e| e.to_string())?;
+    let config =
+        config::from_values(&json_data).map_err(|e| format!("Error parsing config: {}", e))?;
 
-    Ok(typed_config)
+    let nodes = NodesBuilder::new()
+        .from_values(&json_data)
+        .map_err(|e| format!("Error parsing nodes: {}", e))?;
+
+    let links = LinksBuilder::new()
+        .from_values(&json_data)
+        .map_err(|e| format!("Error parsing links: {}", e))?;
+
+    let graph = Graph::new(nodes, links);
+    Ok((config, graph))
 }
 
-pub fn parse_nodes(v: &Value) -> Result<Vec<Node>, String> {
-    let nodes = v
-        .get("nodes")
-        .ok_or("Nodes key is missing")?
-        .as_array()
-        .ok_or("Nodes must be an array")?;
-
-    let mut typed_nodes: Vec<Node> = Vec::with_capacity(nodes.len());
-    for node in nodes {
-        let typed_node = Node::new(node)?;
-        typed_nodes.push(typed_node);
-    }
-
-    Ok(typed_nodes)
-}
-
-pub fn parse_links(v: &Value) -> Result<Vec<Link>, String> {
-    let links = v
-        .get("links")
-        .ok_or("Links key is missing")?
-        .as_array()
-        .ok_or("Links must be an array")?;
-
-    let mut typed_links: Vec<Link> = Vec::with_capacity(links.len());
-    for link in links {
-        let typed_link: Link = serde_json::from_value(link.clone()).map_err(|e| e.to_string())?;
-        typed_links.push(typed_link);
-    }
-
-    Ok(typed_links)
+fn read_json(filepath: &str) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    let f = File::open(filepath)?;
+    let br = BufReader::new(f);
+    let v: serde_json::Value = serde_json::from_reader(br)?;
+    Ok(v)
 }

@@ -1,39 +1,13 @@
-use std::collections::{HashMap, HashSet};
+use crate::{flow::graph::Graph, links::link::ContentDataType, nodes::node::NodeGenus};
 
-use crate::setup::{
-    Link::{ContentDataType, Link},
-    Node::{Node, NodeGenus},
-};
-
-pub fn build_execution_sequence(nodes: &[Node], links: &[Link]) -> Vec<u32> {
-    let incoming_links = links
-        .iter()
-        .fold(HashMap::<u32, Vec<&Link>>::new(), |mut acc, link| {
-            acc.entry(link.end.node_id).or_default().push(link);
-            acc
-        });
-
-    let outgoing_links = links
-        .iter()
-        .fold(HashMap::<u32, Vec<&Link>>::new(), |mut acc, link| {
-            acc.entry(link.start.node_id).or_default().push(link);
-            acc
-        });
-
-    let mut execution_order: Vec<u32> = Vec::new();
-    let mut known_link_starts: HashSet<String> = HashSet::new();
+pub fn build_execution_sequence(graph: &Graph) -> Vec<u32> {
     let mut candidate_nodes: Vec<u32> = Vec::new();
+    let mut execution_order: Vec<u32> = Vec::new();
 
-    for node in nodes {
+    for node in graph.iter_nodes() {
         match node.genus() {
             NodeGenus::InputFile | NodeGenus::InputLiteral => {
-                execution_order.push(node.id());
-                for link in outgoing_links.get(&node.id()).unwrap_or(&Vec::new()) {
-                    if link.content.data_type == ContentDataType::Data {
-                        known_link_starts.insert(link.start.key());
-                        candidate_nodes.push(link.end.node_id);
-                    }
-                }
+                candidate_nodes.push(node.id());
             }
             _ => {}
         }
@@ -41,27 +15,21 @@ pub fn build_execution_sequence(nodes: &[Node], links: &[Link]) -> Vec<u32> {
 
     let mut next_candidate_nodes: Vec<u32> = Vec::new();
 
-    loop {
-        if candidate_nodes.is_empty() {
-            break;
-        }
-
+    while candidate_nodes.len() > 0 {
         for node_id in candidate_nodes.iter() {
-            for link in incoming_links.get(node_id).unwrap_or(&Vec::new()) {
-                if link.content.data_type == ContentDataType::Data {
-                    if !known_link_starts.contains(&link.start.key()) {
-                        continue;
-                    }
-                }
-            }
-
             execution_order.push(*node_id);
-            for link in outgoing_links.get(&node_id).unwrap_or(&Vec::new()) {
-                if link.content.data_type == ContentDataType::Data {
-                    known_link_starts.insert(link.start.key());
-                    next_candidate_nodes.push(link.end.node_id);
-                }
-            }
+
+            let outgoing_data_links = graph
+                .links_by_node(*node_id)
+                .iter()
+                .filter(|link| {
+                    link.content.data_type == ContentDataType::Data
+                        && link.start.node_id == *node_id
+                })
+                .map(|link| link.end.node_id)
+                .collect::<Vec<u32>>();
+
+            next_candidate_nodes.extend(outgoing_data_links);
         }
 
         candidate_nodes = next_candidate_nodes;

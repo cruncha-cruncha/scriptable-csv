@@ -15,10 +15,24 @@ impl Data {
         self.files.push(file);
     }
 
-    pub fn get(&self, file_name: &str) -> Option<&CSVData> {
-        for f in self.files.iter() {
-            if f.name == file_name {
-                return Some(f);
+    pub fn by_link_port(&self, key: &str) -> Option<&CSVData> {
+        for file in &self.files {
+            match file.get_link_port() {
+                Some(link_port) => {
+                    if link_port == key {
+                        return Some(file);
+                    }
+                }
+                None => {}
+            }
+        }
+        None
+    }
+
+    pub fn by_name(&self, name: &str) -> Option<&CSVData> {
+        for file in &self.files {
+            if file.get_name() == name {
+                return Some(file);
             }
         }
         None
@@ -27,14 +41,16 @@ impl Data {
 
 pub struct CSVData {
     name: String,
+    link_port: Option<String>,
     headers: csv::StringRecord,
     rows: Vec<csv::StringRecord>,
 }
 
 impl CSVData {
-    pub fn new(file_name: &str, headers: csv::StringRecord) -> Self {
+    pub fn new(name: &str, link_port: &str, headers: csv::StringRecord) -> Self {
         CSVData {
-            name: String::from(file_name),
+            name: String::from(name),
+            link_port: Some(String::from(link_port)),
             headers: headers,
             rows: Vec::new(),
         }
@@ -43,6 +59,7 @@ impl CSVData {
     pub fn clone(&self) -> Self {
         CSVData {
             name: self.name.clone(),
+            link_port: None,
             headers: self.headers.clone(),
             rows: Vec::new(),
         }
@@ -55,8 +72,10 @@ impl CSVData {
         for result in rdr.records() {
             rows.push(result?);
         }
+
         Ok(CSVData {
             name: String::from(path),
+            link_port: None,
             headers,
             rows,
         })
@@ -66,8 +85,15 @@ impl CSVData {
         return self.rows.len();
     }
 
-    pub fn get_name(&self) -> String {
-        String::from(&self.name)
+    pub fn get_name(&self) -> &str {
+        &self.name
+    }
+
+    pub fn get_link_port(&self) -> Option<&str> {
+        if self.link_port.is_some() {
+            return Some(&self.link_port.as_ref().unwrap());
+        }
+        None
     }
 
     pub fn get_headers(&self) -> csv::StringRecord {
@@ -92,11 +118,13 @@ impl CSVData {
     //     false
     // }
 
+    pub fn set_link_port(&mut self, link_port: String) {
+        self.link_port = Some(link_port);
+    }
+
     pub fn get_row(&self, i: usize) -> Option<&csv::StringRecord> {
-        if i < 0 {
-            return None; // invalid index
-        } else if self.rows.len() >= i {
-            return Some(&self.rows[i-1]);
+        if self.rows.len() >= i {
+            return Some(&self.rows[i - 1]);
         }
         None
     }
@@ -123,9 +151,6 @@ impl<'a> IntoIterator for &'a CSVData {
     type Item = &'a csv::StringRecord;
     type IntoIter = CSVDataIter<'a>;
     fn into_iter(self) -> Self::IntoIter {
-        CSVDataIter {
-            data: self,
-            i: 0,
-        }
+        CSVDataIter { data: self, i: 0 }
     }
 }

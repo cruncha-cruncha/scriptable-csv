@@ -1,40 +1,18 @@
 mod flow;
+mod links;
 mod nodes;
 mod setup;
 
-use serde_json::Value;
-use setup::validate::validate;
-use std::{fs::File, io::BufReader};
-
 fn main() {
-    // read json file
-    let json_data = read_json("./test_data.json").expect("Unable to parse JSON");
-
-    // parse json file
-    let config = match setup::parse::parse_config(&json_data) {
-        Ok(config) => config,
+    let (config, graph) = match setup::parse::parse_json("./test_data.json") {
+        Ok((config, graph)) => (config, graph),
         Err(e) => {
-            println!("{}", e);
-            return;
-        }
-    };
-    let links = match setup::parse::parse_links(&json_data) {
-        Ok(links) => links,
-        Err(e) => {
-            println!("{}", e);
-            return;
-        }
-    };
-    let nodes = match setup::parse::parse_nodes(&json_data) {
-        Ok(nodes) => nodes,
-        Err(e) => {
-            println!("{}", e);
+            println!("Error parsing JSON: {}", e);
             return;
         }
     };
 
-    // validate the parsed data
-    match validate(&nodes, &links) {
+    match setup::validate::validate(&config, &graph) {
         Ok(_) => println!("Validation successful"),
         Err(e) => {
             println!("Validation failed:");
@@ -45,35 +23,11 @@ fn main() {
         }
     }
 
-    let execution_sequence = flow::plan::build_execution_sequence(&nodes, &links);
+    let execution_sequence = flow::plan::build_execution_sequence(&graph);
 
     println!("Execution sequence: {:?}", execution_sequence);
 
     test_lua();
-
-    // let graph = flow::graph::Graph::new(&nodes, &links);
-    // let mut input_data = flow::data::Data::new();
-
-    // for node_id in execution_sequence {
-    //     let node = graph.get_node(node_id).expect("Node not found");
-    //     let result = node.exec(&config, &input_data, &graph);
-    //     match config.error_level {
-    //         _ => {
-    //             // do something
-    //         }
-    //     }
-    //     if config.dry_run {
-
-    //     }
-    //     input_data.concat(result.data);
-    // }
-}
-
-fn read_json(filepath: &str) -> Result<Value, Box<dyn std::error::Error>> {
-    let f = File::open(filepath)?;
-    let br = BufReader::new(f);
-    let v: Value = serde_json::from_reader(br)?;
-    Ok(v)
 }
 
 fn test_lua() {

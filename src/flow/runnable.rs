@@ -1,6 +1,6 @@
 use crate::{
     flow::{graph::Graph, data::Data},
-    setup::Config::Config,
+    setup::config::Config,
 };
 
 pub struct RunnableResult {

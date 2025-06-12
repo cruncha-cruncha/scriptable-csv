@@ -1,5 +1,3 @@
-pub mod parse;
-pub mod Node;
-pub mod Link;
+pub mod config;
 pub mod validate;
-pub mod Config;
+pub mod parse;
