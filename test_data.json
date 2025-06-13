@@ -65,13 +65,11 @@
       },
       "start": {
         "node_id": 0,
-        "port_type": "spawn",
-        "port_num": "0"
+        "port_num": 0
       },
       "end": {
         "node_id": 1,
-        "port_type": "terminus",
-        "port_num": "0"
+        "port_num": 0
       }
     },
     {
@@ -81,13 +79,11 @@
       },
       "start": {
         "node_id": 1,
-        "port_type": "spawn",
-        "port_num": "0"
+        "port_num": 2
       },
       "end": {
         "node_id": 2,
-        "port_type": "terminus",
-        "port_num": "0"
+        "port_num": 0
       }
     },
     {
@@ -97,13 +93,11 @@
       },
       "start": {
         "node_id": 3,
-        "port_type": "spawn",
-        "port_num": "0"
+        "port_num": 1
       },
       "end": {
         "node_id": 1,
-        "port_type": "aggregator",
-        "port_num": "0"
+        "port_num": 1
       }
     }
   ]

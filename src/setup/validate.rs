@@ -262,6 +262,7 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<String>> {
                 link.end.port_num,
                 end_port.data_type
             ));
+            continue;
         }
 
         if link.content.data_type != start_port.data_type {
@@ -272,8 +273,14 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<String>> {
                 link.start.port_num,
                 link.content.data_type
             ));
+            continue;
         }
     }
+
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
     Ok(())
 }
 
