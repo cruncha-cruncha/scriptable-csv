@@ -11,7 +11,7 @@ use crate::{
         column_synthesize::ColumnSynthesize, input_file::InputFile, input_function::InputFunction,
         input_literal::InputLiteral, output_file::OutputFile, row_append::RowAppend,
         row_filter::RowFilter, row_merge::RowMerge, row_sort::RowSort,
-        special_cross_product::SpecialCrossProduct,
+        special_cross_product::SpecialCrossProduct, special_rename::SpecialRename,
     },
     setup::{config::Config, validate::ValidateNode},
 };
@@ -29,40 +29,42 @@ pub struct NodeInfo {
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum NodeGenus {
-    InputFile,
-    InputLiteral,
-    InputFunction,
     ColumnClone,
-    ColumnReorder,
-    ColumnRename,
     ColumnDelete,
-    ColumnSynthesize,
     ColumnNumber,
-    RowSort,
+    ColumnRename,
+    ColumnReorder,
+    ColumnSynthesize,
+    InputFile,
+    InputFunction,
+    InputLiteral,
+    OutputFile,
+    RowAppend,
     RowFilter,
     RowMerge,
-    RowAppend,
+    RowSort,
     SpecialCrossProduct,
-    OutputFile,
+    SpecialRename,
 }
 
 #[derive(Debug, Clone)]
 pub enum Node {
-    InputFile(InputFile),
-    InputLiteral(InputLiteral),
-    InputFunction(InputFunction),
     ColumnClone(ColumnClone),
-    ColumnReorder(ColumnReorder),
-    ColumnRename(ColumnRename),
     ColumnDelete(ColumnDelete),
-    ColumnSynthesize(ColumnSynthesize),
     ColumnNumber(ColumnNumber),
-    RowSort(RowSort),
+    ColumnRename(ColumnRename),
+    ColumnReorder(ColumnReorder),
+    ColumnSynthesize(ColumnSynthesize),
+    InputFile(InputFile),
+    InputFunction(InputFunction),
+    InputLiteral(InputLiteral),
+    OutputFile(OutputFile),
+    RowAppend(RowAppend),
     RowFilter(RowFilter),
     RowMerge(RowMerge),
-    RowAppend(RowAppend),
+    RowSort(RowSort),
     SpecialCrossProduct(SpecialCrossProduct),
-    OutputFile(OutputFile),
+    SpecialRename(SpecialRename),
 }
 
 impl Node {
@@ -91,6 +93,7 @@ impl Node {
             Node::RowMerge(node) => node,
             Node::RowSort(node) => node,
             Node::SpecialCrossProduct(node) => node,
+            Node::SpecialRename(node) => node,
         }
     }
 }

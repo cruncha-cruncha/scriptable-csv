@@ -55,35 +55,37 @@ impl HasPorts for ColumnDelete {
 impl ValidateNode for ColumnDelete {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
         let mut errors: Vec<String> = Vec::new();
-        let terminus_0_link = graph
+        let data_link = graph
             .links_by_port(&LinkPort::new(self.info.id, 0))
             .first()
             .map(|x| *x);
-        let terminus_1_link = graph
+        let remove_link = graph
             .links_by_port(&LinkPort::new(self.info.id, 1))
             .first()
             .map(|x| *x);
         let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 2));
 
-        let terminus_0_multi = terminus_0_link.map_or(false, |link| link.content.multi_shot);
-        let terminus_1_multi = terminus_1_link.map_or(false, |link| link.content.multi_shot);
-        let out_multi_shot = terminus_0_multi || terminus_1_multi;
+        let data_multi = data_link.map_or(false, |link| link.content.multi_shot);
+        let remove_multi = remove_link.map_or(false, |link| link.content.multi_shot);
+        let out_multi_shot = data_multi || remove_multi;
 
         // only one data terminus can be multi-shot
-        if terminus_0_multi && terminus_1_multi {
-            return Err(vec![format!(
-                "Both terminus links for node {} are multi-shot.",
-                self.info.id
-            )]);
+        if data_multi && remove_multi {
+            errors.push(format!(
+                "Node {} ({:?}) can only support one incoming multi-shot data link, found two.",
+                self.info.id, self.info.genus,
+            ));
         }
 
         // if any data terminus is multi-shot, then all data spawns must be multi-shot (if it exists)
         for link in spawn_links {
             if link.content.multi_shot != out_multi_shot {
                 errors.push(format!(
-                    "Spawn link for node {} is not multi-shot, but at least one terminus link is.",
-                    self.info.id
+                    "Node {} ({:?}) has incoming multi-shot data, but outgoing data is not multi-shot.",
+                    self.info.id,
+                    self.info.genus,
                 ));
+                break;
             }
         }
 

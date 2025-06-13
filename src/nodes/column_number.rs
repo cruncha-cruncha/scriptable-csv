@@ -56,9 +56,11 @@ impl ValidateNode for ColumnNumber {
         for link in spawn_links {
             if link.content.multi_shot != out_multi_shot {
                 errors.push(format!(
-                    "Spawn link for node {} is not multi-shot, but at least one terminus link is.",
-                    self.info.id
+                    "Node {} ({:?}) has incoming multi-shot data, but outgoing data is not multi-shot.",
+                    self.info.id,
+                    self.info.genus,
                 ));
+                break;
             }
         }
 

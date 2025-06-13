@@ -67,9 +67,11 @@ impl ValidateNode for RowFilter {
         for link in control_links {
             if link.content.multi_shot {
                 errors.push(format!(
-                    "Node {} has multi-shot control link, but control links must be single-shot.",
-                    self.info.id
+                    "Node {} ({:?}) has multi-shot control link, but only single-shot is supported.",
+                    self.info.id,
+                    self.info.genus,
                 ));
+                break;
             }
         }
 
@@ -79,17 +81,21 @@ impl ValidateNode for RowFilter {
         for link in matched_links {
             if link.content.multi_shot != out_multi_shot {
                 errors.push(format!(
-                    "Spawn link for node {} is not multi-shot, but at least one terminus link is.",
-                    self.info.id
+                    "Node {} ({:?}) has incoming multi-shot data, but outgoing matched data is not multi-shot.",
+                    self.info.id,
+                    self.info.genus,
                 ));
+                break;
             }
         }
         for link in rejected_links {
             if link.content.multi_shot != out_multi_shot {
                 errors.push(format!(
-                    "Spawn link for node {} is not multi-shot, but at least one terminus link is.",
-                    self.info.id
+                    "Node {} ({:?}) has incoming multi-shot data, but outgoing rejected data is not multi-shot.",
+                    self.info.id,
+                    self.info.genus,
                 ));
+                break;
             }
         }
 

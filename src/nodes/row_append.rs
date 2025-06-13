@@ -65,8 +65,8 @@ impl ValidateNode for RowAppend {
 
             if count != 1 {
                 errors.push(format!(
-                    "Node {} has multi_file_out set to true, but does not have exactly one multi-shot data link.",
-                    self.info.id
+                    "Node {} ({:?}) has multi_file_out: true, but does not have exactly one multi-shot data link.",
+                    self.info.id, self.info.genus
                 ));
             }
         }
@@ -76,9 +76,10 @@ impl ValidateNode for RowAppend {
             for link in spawn_links {
                 if !link.content.multi_shot {
                     errors.push(format!(
-                        "Node {} has multi_file_out set to true, but has a non-multi-shot spawn link.",
-                        self.info.id
+                        "Node {} ({:?}) has multi_file_out: true, but has a non-multi-shot spawn link.",
+                        self.info.id, self.info.genus
                     ));
+                    break;
                 }
             }
         }

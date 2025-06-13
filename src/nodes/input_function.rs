@@ -13,12 +13,12 @@ use serde::Deserialize;
 #[derive(Deserialize, Debug, Clone)]
 pub struct InputFunction {
     pub info: NodeInfo,
-    data: InputFunctionData,
+    pub data: InputFunctionData,
 }
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct InputFunctionData {
-    pub exposed: String, // should this be an option?
+    pub exposed: Option<String>,
     pub code: String,
 }
 
@@ -55,9 +55,11 @@ impl ValidateNode for InputFunction {
         for link in control_links {
             if link.content.multi_shot {
                 errors.push(format!(
-                    "Node {} has multi-shot control link, but control links must be single-shot.",
-                    self.info.id
+                    "Node {} ({:?}) has multi-shot control input link, but only single-shot is supported.",
+                    self.info.id,
+                    self.info.genus,
                 ));
+                break;
             }
         }
 
@@ -65,9 +67,11 @@ impl ValidateNode for InputFunction {
         for link in spawn_links {
             if link.content.multi_shot {
                 errors.push(format!(
-                    "Node {} has multi-shot control link, but control links must be single-shot.",
-                    self.info.id
+                    "Node {} ({:?}) has multi-shot control output link, but only single-shot is supported.",
+                    self.info.id,
+                    self.info.genus,
                 ));
+                break;
             }
         }
 
@@ -79,6 +83,7 @@ impl ValidateNode for InputFunction {
     }
 
     fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
+        // if exposed is some, then it cannot be empty
         unimplemented!()
     }
 }

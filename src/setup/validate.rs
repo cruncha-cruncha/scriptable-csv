@@ -1,6 +1,7 @@
 use crate::{
     flow::graph::Graph,
     links::port::{HasPorts, PortType},
+    nodes::node::Node,
     setup::config::Config,
 };
 use std::collections::HashSet;
@@ -72,7 +73,30 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<String>> {
 }
 
 fn no_duplicate_links(graph: &Graph) -> Result<(), Vec<String>> {
-    unimplemented!()
+    let mut errors: Vec<String> = Vec::new();
+    let mut link_set: HashSet<(u32, u32, u32, u32)> = HashSet::new();
+
+    for link in graph.iter_links() {
+        let key = (
+            link.start.node_id,
+            link.start.port_num,
+            link.end.node_id,
+            link.end.port_num,
+        );
+
+        if !link_set.insert(key) {
+            errors.push(format!(
+                "Duplicate link found: {}:{} -> {}:{}",
+                link.start.node_id, link.start.port_num, link.end.node_id, link.end.port_num
+            ));
+        }
+    }
+
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    Ok(())
 }
 
 fn no_loop_links(graph: &Graph) -> Result<(), Vec<String>> {
@@ -129,7 +153,39 @@ fn no_cycles(graph: &Graph) -> Result<(), String> {
 }
 
 fn unique_input_function_names(graph: &Graph) -> Result<(), Vec<String>> {
-    unimplemented!()
+    let mut errors: Vec<String> = Vec::new();
+    let mut function_names: HashSet<String> = HashSet::new();
+
+    for node in graph.iter_nodes() {
+        let func_node = match node {
+            Node::InputFunction(ref func_node) => func_node,
+            _ => continue, // Only interested in InputFunction nodes
+        };
+
+        if func_node.data.exposed.is_none() {
+            continue;
+        }
+
+        let name = func_node
+            .data
+            .exposed
+            .as_ref()
+            .map_or(String::new(), |exposed| exposed.clone());
+
+        if !function_names.insert(name.clone()) {
+            errors.push(format!(
+                "Duplicate input function name found: {}, at node id {}",
+                name,
+                node.id()
+            ));
+        }
+    }
+
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    Ok(())
 }
 
 fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<String>> {
@@ -182,16 +238,16 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<String>> {
 
         if start_port.port_type != PortType::Spawn {
             errors.push(format!(
-                "Link start port must be a Spawn port, found: {}:{}",
-                link.start.node_id, link.start.port_num
+                "Link start port must be a spawn type, found: {:?}, at {}:{}",
+                start_port.port_type, link.start.node_id, link.start.port_num
             ));
             continue;
         }
 
         if end_port.port_type != PortType::Terminus && end_port.port_type != PortType::Aggregator {
             errors.push(format!(
-                "Link end port must be a Terminus or Aggregator port, found: {}:{}",
-                link.end.node_id, link.end.port_num
+                "Link end port must be a terminus or aggregator type, found: {:?}, at {}:{}",
+                end_port.port_type, link.end.node_id, link.end.port_num
             ));
             continue;
         }
@@ -210,10 +266,10 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<String>> {
 
         if link.content.data_type != start_port.data_type {
             errors.push(format!(
-                "Link content data type does not match start port data type: {}:{} ({:?}), content: {:?}",
+                "Link content data type does not match start port data type: {:?} ({}:{}), content: {:?}",
+                start_port.data_type,
                 link.start.node_id,
                 link.start.port_num,
-                start_port.data_type,
                 link.content.data_type
             ));
         }

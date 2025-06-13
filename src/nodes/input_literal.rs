@@ -47,9 +47,11 @@ impl ValidateNode for InputLiteral {
         for link in spawn_links {
             if link.content.multi_shot {
                 errors.push(format!(
-                    "Spawn link for node {} is multi-shot, but node is multi-shot.",
-                    self.info.id
+                    "Node {} ({:?}) has multi-shot data output, but only single-shot is supported.",
+                    self.info.id,
+                    self.info.genus,
                 ));
+                break;
             }
         }
 

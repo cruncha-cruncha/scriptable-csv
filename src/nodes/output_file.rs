@@ -56,20 +56,21 @@ impl ValidateNode for OutputFile {
     fn validate_other(&self, graph: &Graph) -> Result<(), Vec<String>> {
         let mut errors: Vec<String> = Vec::new();
         let path = path::Path::new(&self.data.path);
-        let terminus_link = graph.links_by_port(&LinkPort::new(self.info.id, 0))
+        let terminus_link = graph
+            .links_by_port(&LinkPort::new(self.info.id, 0))
             .first()
             .map(|x| *x);
 
         if self.data.path.is_empty() {
             // catch it at runtime
-            return Ok(())
+            return Ok(());
         }
 
         // file path must be relative
         if !path.is_relative() {
             errors.push(format!(
-                "OutputFile: Path '{}' must be relative.",
-                self.data.path
+                "Node {} ({:?}) path '{}' must be relative.",
+                self.info.id, self.info.genus, self.data.path
             ));
         }
 
@@ -79,13 +80,13 @@ impl ValidateNode for OutputFile {
             let is_multi_shot = terminus_link.map_or(false, |link| link.content.multi_shot);
             if is_multi_shot && !path.is_dir() {
                 errors.push(format!(
-                    "OutputFile: Path '{}' must be a directory for multi-shot output.",
-                    self.data.path
+                    "Node {} ({:?}) path '{}' must be a directory for multi-shot output.",
+                    self.info.id, self.info.genus, self.data.path
                 ));
             } else if !is_multi_shot && !path.is_file() {
                 errors.push(format!(
-                    "OutputFile: Path '{}' must be a file for single-shot output.",
-                    self.data.path
+                    "Node {} ({:?}) path '{}' must be a file for single-shot output.",
+                    self.info.id, self.info.genus, self.data.path
                 ));
             }
         }

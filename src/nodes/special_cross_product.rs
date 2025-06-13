@@ -3,7 +3,13 @@ use crate::{
         data::Data,
         graph::Graph,
         runnable::{Runnable, RunnableResult},
-    }, links::{link::{ContentDataType, LinkPort}, port::{HasPorts, PortDescription, PortType}}, nodes::node::{HasInfo, NodeInfo, NodeTrait}, setup::{config::Config, validate::ValidateNode}
+    },
+    links::{
+        link::{ContentDataType, LinkPort},
+        port::{HasPorts, PortDescription, PortType},
+    },
+    nodes::node::{HasInfo, NodeInfo, NodeTrait},
+    setup::{config::Config, validate::ValidateNode},
 };
 use serde::Deserialize;
 
@@ -29,13 +35,17 @@ impl HasInfo for SpecialCrossProduct {
     }
 }
 
-
 impl HasPorts for SpecialCrossProduct {
     fn get_ports(&self) -> Vec<PortDescription> {
         vec![
             PortDescription::new(self.info.id, 0, PortType::Terminus, ContentDataType::Data),
             PortDescription::new(self.info.id, 1, PortType::Terminus, ContentDataType::Data),
-            PortDescription::new(self.info.id, 2, PortType::Aggregator, ContentDataType::Control),
+            PortDescription::new(
+                self.info.id,
+                2,
+                PortType::Aggregator,
+                ContentDataType::Control,
+            ),
             PortDescription::new(self.info.id, 3, PortType::Spawn, ContentDataType::Data),
         ]
     }
@@ -59,9 +69,11 @@ impl ValidateNode for SpecialCrossProduct {
         for link in control_links {
             if link.content.multi_shot {
                 errors.push(format!(
-                    "Node {} has multi-shot control link, but control links must be single-shot.",
-                    self.info.id
+                    "Node {} ({:?}) has multi-shot control link, but only single-shot is supported.",
+                    self.info.id,
+                    self.info.genus,
                 ));
+                break;
             }
         }
 
@@ -71,19 +83,21 @@ impl ValidateNode for SpecialCrossProduct {
 
         // only one data terminus can be multi-shot
         if left_multi && right_multi {
-            return Err(vec![format!(
-                "Both terminus links for node {} are multi-shot.",
-                self.info.id
-            )]);
+            errors.push(format!(
+                "Node {} ({:?}) can only support one incoming multi-shot data link, found two.",
+                self.info.id, self.info.genus,
+            ));
         }
 
         // if any data terminus is multi-shot, then all data spawns must be multi-shot (if it exists)
         for link in spawn_links {
             if link.content.multi_shot != out_multi_shot {
                 errors.push(format!(
-                    "Spawn link for node {} is not multi-shot, but at least one terminus link is.",
-                    self.info.id
+                    "Node {} ({:?}) has incoming multi-shot data, but outgoing data is not multi-shot.",
+                    self.info.id,
+                    self.info.genus,
                 ));
+                break;
             }
         }
 

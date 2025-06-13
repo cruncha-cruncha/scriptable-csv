@@ -14,4 +14,5 @@ pub mod row_filter;
 pub mod row_merge;
 pub mod row_sort;
 pub mod special_cross_product;
+pub mod special_rename;
 pub mod utils;

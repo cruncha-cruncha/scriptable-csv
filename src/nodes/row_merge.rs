@@ -4,7 +4,10 @@ use crate::{
         graph::Graph,
         runnable::{Runnable, RunnableResult},
     },
-    links::{link::{ContentDataType, LinkPort}, port::{HasPorts, PortDescription, PortType}},
+    links::{
+        link::{ContentDataType, LinkPort},
+        port::{HasPorts, PortDescription, PortType},
+    },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::{config::Config, validate::ValidateNode},
 };
@@ -78,9 +81,11 @@ impl ValidateNode for RowMerge {
         for link in control_links {
             if link.content.multi_shot {
                 errors.push(format!(
-                    "Node {} has multi-shot control link, but control links must be single-shot.",
-                    self.info.id
+                    "Node {} ({:?}) has multi-shot control link, but only single-shot is supported.",
+                    self.info.id,
+                    self.info.genus,
                 ));
+                break;
             }
         }
 
@@ -91,8 +96,8 @@ impl ValidateNode for RowMerge {
         // data can be multi-shot, or unique can be multi-shot, but not both
         if data_multi_shot && unique_multi_shot {
             errors.push(format!(
-                "Node {} has both data and unique links as multi-shot, which is not allowed.",
-                self.info.id
+                "Node {} ({:?}) can only support one incoming multi-shot data link, found two.",
+                self.info.id, self.info.genus,
             ));
         }
 
@@ -100,9 +105,11 @@ impl ValidateNode for RowMerge {
         for link in spawn_links {
             if link.content.multi_shot != out_multi_shot {
                 errors.push(format!(
-                    "Spawn link for node {} is not multi-shot, but at least one terminus link is.",
-                    self.info.id
+                    "Node {} ({:?}) has incoming multi-shot data, but outgoing data is not multi-shot.",
+                    self.info.id,
+                    self.info.genus,
                 ));
+                break;
             }
         }
 

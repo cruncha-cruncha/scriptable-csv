@@ -56,9 +56,13 @@ impl ValidateNode for InputFile {
         for link in spawn_links {
             if link.content.multi_shot != self.data.multi_shot {
                 errors.push(format!(
-                    "Expected spawn link for node {} to have multi-shot: {}, since the node is.",
-                    self.info.id, self.data.multi_shot
+                    "Node {} ({:?}) has output data that with multi-shot {}, but node is multi-shot {}.",
+                    self.info.id,
+                    self.info.genus,
+                    link.content.multi_shot,
+                    self.data.multi_shot
                 ));
+                break;
             }
         }
 
