@@ -8,7 +8,7 @@ pub mod input_file;
 pub mod input_function;
 pub mod input_literal;
 pub mod node;
-pub mod output_file;
+pub mod output_directory;
 pub mod row_append;
 pub mod row_filter;
 pub mod row_merge;

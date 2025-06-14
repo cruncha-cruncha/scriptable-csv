@@ -83,8 +83,18 @@ impl ValidateNode for InputFunction {
     }
 
     fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
-        // if exposed is some, then it cannot be empty
-        unimplemented!()
+        if self.data.exposed.is_some() {
+            if self.data.exposed.as_ref() == Some(&String::new()) {
+                return Err(vec![format!(
+                    "Node {} ({:?}) has an empty 'exposed' value.",
+                    self.info.id,
+                    self.info.genus,
+                )]);
+            }
+        }
+
+        // the code can be absolutely anything, so don't worry about it
+        Ok(())
     }
 }
 

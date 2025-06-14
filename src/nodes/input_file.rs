@@ -11,6 +11,7 @@ use crate::{
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::{config::Config, validate::ValidateNode},
 };
+use core::error;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -73,37 +74,50 @@ impl ValidateNode for InputFile {
         Ok(())
     }
 
-    fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
+    fn validate_other(&self, graph: &Graph) -> Result<(), Vec<String>> {
+        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 0));
+        if spawn_links.is_empty() {
+            // nothing to do, so no validation needed
+            return Ok(());
+        }
+
         let mut errors: Vec<String> = Vec::new();
         let path = Path::new(&self.data.path);
 
         if self.data.path.is_empty() {
-            // catch it at runtime
-            return Ok(())
+            errors.push(format!(
+                "InputFile node ({}) has an empty file path",
+                self.info.id
+            ));
+            return Err(errors);
         }
 
         // file_path must be relative
         if !path.is_relative() {
             errors.push(format!(
-                "InputFile: File path '{}' is not relative",
-                self.data.path
+                "InputFile node ({}) file path '{}' must be relative",
+                self.info.id, self.data.path
             ));
         }
 
         // if multi_shot, then file_path must be a directory
         if self.data.multi_shot && !path.is_dir() {
             errors.push(format!(
-                "InputFile: Multi-shot is true, but file path '{}' does not point to a directory",
-                self.data.path
+                "InputFile node ({}) is multi-shot, but it's file path '{}' is not a directory",
+                self.info.id, self.data.path
             ));
         }
 
         // if not multi_shot, then file_path must be a file
         if !self.data.multi_shot && !path.is_file() {
             errors.push(format!(
-                "InputFile: Multi-shot is false, but file path '{}' does not point to a file",
-                self.data.path
+                "InputFile node ({}) is not multi-shot, but it's file path '{}' is not a file",
+                self.info.id, self.data.path
             ));
+        }
+
+        if !errors.is_empty() {
+            return Err(errors);
         }
 
         // more validation performed at runtime (in exec method)

@@ -92,7 +92,8 @@ impl ValidateNode for RowAppend {
     }
 
     fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
-        unimplemented!()
+        // nothing else to validate
+        Ok(())
     }
 }
 

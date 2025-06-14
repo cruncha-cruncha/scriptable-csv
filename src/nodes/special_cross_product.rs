@@ -109,7 +109,7 @@ impl ValidateNode for SpecialCrossProduct {
     }
 
     fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
-        // nothing else to validate
+        // the code will either work or it won't lol
         Ok(())
     }
 }

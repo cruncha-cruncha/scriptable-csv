@@ -9,12 +9,13 @@ use crate::nodes::{
     input_function::InputFunction,
     input_literal::InputLiteral,
     node::{Node, NodeGenus},
-    output_file::OutputFile,
+    output_directory::OutputDirectory,
     row_append::RowAppend,
     row_filter::RowFilter,
     row_merge::RowMerge,
     row_sort::RowSort,
-    special_cross_product::SpecialCrossProduct, special_rename::SpecialRename,
+    special_cross_product::SpecialCrossProduct,
+    special_rename::SpecialRename,
 };
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -132,9 +133,10 @@ impl NodesBuilder {
                     serde_json::from_value(value).map_err(|e| e.to_string())?;
                 Ok(Node::InputLiteral(node))
             }
-            NodeGenus::OutputFile => {
-                let node: OutputFile = serde_json::from_value(value).map_err(|e| e.to_string())?;
-                Ok(Node::OutputFile(node))
+            NodeGenus::OutputDirectory => {
+                let node: OutputDirectory =
+                    serde_json::from_value(value).map_err(|e| e.to_string())?;
+                Ok(Node::OutputDirectory(node))
             }
             NodeGenus::RowAppend => {
                 let node: RowAppend = serde_json::from_value(value).map_err(|e| e.to_string())?;

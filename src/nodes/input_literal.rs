@@ -63,8 +63,8 @@ impl ValidateNode for InputLiteral {
     }
 
     fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
-        // validate content
-        unimplemented!()
+        // leave the validation for runtime
+        Ok(())
     }
 }
 

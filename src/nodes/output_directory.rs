@@ -1,3 +1,4 @@
+use core::error;
 use std::path;
 
 use crate::{
@@ -16,13 +17,14 @@ use crate::{
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
-pub struct OutputFile {
+pub struct OutputDirectory {
     pub info: NodeInfo,
-    pub data: OutputFileData,
+    pub data: OutputDirectoryData,
 }
 
 #[derive(Deserialize, Debug, Clone)]
-pub struct OutputFileData {
+pub struct OutputDirectoryData {
+    pub create_if_not_exists: bool,
     pub path: String,
 }
 
@@ -31,64 +33,63 @@ pub struct OutputFileData {
 // note that for multi-shot, will overwrite existing files
 // to get the original file path of the current csv, use f("file_path")
 
-impl HasInfo for OutputFile {
+impl HasInfo for OutputDirectory {
     fn get_info(&self) -> &NodeInfo {
         &self.info
     }
 }
 
-impl HasPorts for OutputFile {
+impl HasPorts for OutputDirectory {
     fn get_ports(&self) -> Vec<PortDescription> {
         vec![PortDescription::new(
             self.info.id,
             0,
-            PortType::Terminus,
+            PortType::Aggregator,
             ContentDataType::Data,
         )]
     }
 }
 
-impl ValidateNode for OutputFile {
+impl ValidateNode for OutputDirectory {
     fn validate_link_logic(&self, _graph: &Graph) -> Result<(), Vec<String>> {
         Ok(())
     }
 
     fn validate_other(&self, graph: &Graph) -> Result<(), Vec<String>> {
+        let aggregator_links = graph.links_by_port(&LinkPort::new(self.info.id, 0));
+        if aggregator_links.is_empty() {
+            // nothing to do, so no validation needed
+            return Ok(());
+        }
+
         let mut errors: Vec<String> = Vec::new();
         let path = path::Path::new(&self.data.path);
-        let terminus_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 0))
-            .first()
-            .map(|x| *x);
 
         if self.data.path.is_empty() {
-            // catch it at runtime
-            return Ok(());
+            errors.push(format!(
+                "OutputDirectory node ({}) has an empty file path",
+                self.info.id
+            ));
+            return Err(errors);
         }
 
         // file path must be relative
         if !path.is_relative() {
             errors.push(format!(
-                "Node {} ({:?}) path '{}' must be relative.",
-                self.info.id, self.info.genus, self.data.path
+                "OutputDirectory node {} path '{}' must be relative.",
+                self.info.id, self.data.path
             ));
         }
 
-        // if input link exists and is multi-shot, then output must be a dir
-        // if input link exists and is not multi-shot, then output must be a file
-        if terminus_link.is_some() {
-            let is_multi_shot = terminus_link.map_or(false, |link| link.content.multi_shot);
-            if is_multi_shot && !path.is_dir() {
-                errors.push(format!(
-                    "Node {} ({:?}) path '{}' must be a directory for multi-shot output.",
-                    self.info.id, self.info.genus, self.data.path
-                ));
-            } else if !is_multi_shot && !path.is_file() {
-                errors.push(format!(
-                    "Node {} ({:?}) path '{}' must be a file for single-shot output.",
-                    self.info.id, self.info.genus, self.data.path
-                ));
-            }
+        if !self.data.create_if_not_exists && !path.is_dir() {
+            errors.push(format!(
+                "OutputDirectory node {} path '{}' must be a directory.",
+                self.info.id, self.data.path
+            ));
+        }
+
+        if !errors.is_empty() {
+            return Err(errors);
         }
 
         // more validation performed at runtime (in exec method)
@@ -96,10 +97,11 @@ impl ValidateNode for OutputFile {
     }
 }
 
-impl Runnable for OutputFile {
+impl Runnable for OutputDirectory {
     fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+        // may have to call std::fs::create_dir_all("/some/dir")?; if self.data.create_if_not_exists
         unimplemented!()
     }
 }
 
-impl NodeTrait for OutputFile {}
+impl NodeTrait for OutputDirectory {}

@@ -16,7 +16,7 @@
       },
       "data": {
         "multi_shot": false,
-        "path": "\"./test_data.csv\""
+        "path": "./test_data.csv"
       }
     },
     {
@@ -34,13 +34,14 @@
     {
       "info": {
         "id": 2,
-        "genus": "output_file",
+        "genus": "output_directory",
         "colour": "",
         "x": 0,
         "y": 0
       },
       "data": {
-        "path": "\"./output.csv\""
+        "create_if_not_exists": true,
+        "path": "./output/"
       }
     },
     {
@@ -52,7 +53,6 @@
         "y": 0
       },
       "data": {
-        "exposed": "",
         "code": "local huh = \"huh\""
       }
     }

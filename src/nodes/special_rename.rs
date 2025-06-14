@@ -25,7 +25,7 @@ pub struct SpecialRenameData {
 }
 
 // rename the actual file
-// expects a function name (name) -> { return new_name; }
+// expects a function file(name) -> { return new_name; }
 // the terminus 0 file name is completely ignored
 // the terminus 1 file name is used as the file name
 
@@ -98,7 +98,7 @@ impl ValidateNode for SpecialRename {
 
         // more validation is required at runtime:
         // if data_link is multi-shot, then either:
-        // - rename_link must be multi-shot, and have the same number of shots as data_link
+        // - rename_link must be multi-shot and have the same number of shots as data_link
         // - OR rename_link must be single-shot
         // if data_link is single-shot, then either:
         // - rename_link must be single-shot
@@ -108,7 +108,7 @@ impl ValidateNode for SpecialRename {
     }
 
     fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
-        // nothing else to validate
+        // the code will either work or it won't lol
         Ok(())
     }
 }
