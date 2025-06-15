@@ -135,6 +135,8 @@ impl Waterfall for InputFile {
         let mut output_data = Data::new();
         let path = Path::new(&self.data.path);
 
+        // TODO: support config.dry_run (read headers only, no rows)
+
         if self.data.multi_shot {
             let entries = match path.read_dir() {
                 Ok(entries) => entries,

@@ -1,5 +1,6 @@
 use crate::{
     flow::{
+        builder::FunctionBuilder,
         data::Data,
         graph::Graph,
         waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
@@ -8,7 +9,7 @@ use crate::{
         link::{ContentDataType, LinkPort},
         port::{HasPorts, PortDescription, PortType},
     },
-    nodes::node::{HasInfo, NodeInfo, NodeTrait},
+    nodes::node::{HasInfo, Node, NodeInfo, NodeTrait},
     setup::{config::Config, validate::ValidateNode},
 };
 use serde::Deserialize;
@@ -24,7 +25,7 @@ pub struct RowFilterData {
     pub code: String,
 }
 
-// body is a special function (f, r) => { ... return true/false; }
+// body is a special function filter(r) => { ... return true/false; }
 // it is called once for each row in the csv (is essentially Array.filter)
 // if a row returns true, it goes to the spawn 0 port csv
 // if a row returns false, it goes to the spawn 1 port csv
@@ -113,8 +114,113 @@ impl ValidateNode for RowFilter {
 }
 
 impl Waterfall for RowFilter {
-    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
-        unimplemented!()
+    fn exec_waterfall(
+        &self,
+        _config: &WaterfallConfig,
+        input_data: &Data,
+        graph: &Graph,
+    ) -> WaterfallResult {
+        // get incoming data link
+        let incoming_data_link = match graph
+            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .first()
+            .map(|x| *x)
+        {
+            Some(link) => link,
+            None => {
+                return WaterfallResult::empty();
+            }
+        };
+
+        // get data from the incoming data link upstream link port
+        let incoming_data = input_data.get_iter(&incoming_data_link.start);
+
+        // create a new FunctionBuilder
+        let mut function_builder = FunctionBuilder::new(&["r"]);
+        
+        // get all upstream InputFunctions, add them to the function builder
+        let upstream_function_nodes = graph.get_upstream_functions(self.info.id);
+        // order matters here, trust that the graph knows what it's doing
+        for node_id in upstream_function_nodes {
+            if let Some(node) = graph.get_node(node_id) {
+                match node {
+                    Node::InputFunction(input_function) => {
+                        // add the input function to the function builder
+                        function_builder
+                            .add_code(&input_function.data.code)
+                            .expect("Failed to add input function code to FunctionBuilder");
+                    }
+                    _ => {
+                        unreachable!("Expected InputFunction node, found {:?}", node);
+                    }
+                }
+            }
+        }
+
+        // add the filter code to the FunctionBuilder
+        function_builder
+            .add_code(&self.data.code)
+            .expect("Failed to add filter code to FunctionBuilder");
+
+        // add 'return filter(r)' ro the FunctionBuilder
+        function_builder
+            .add_code("return filter(r)")
+            .expect("Failed to add filter code to FunctionBuilder");
+
+        // create output_data
+        let mut output_data = Data::new();
+
+        // for each file
+        for file in incoming_data {
+            // create matched CSVData and rejected CSVData
+            // both with the same name??
+            let mut matched_csv_data = file.clone(); // or create a new CSVData with the same name
+            let mut rejected_csv_data = file.clone(); // or create a new CSVData with the same name
+
+            // for each row in the data
+            for row in file.into_iter() {
+                // convert the row to a Lua table
+                let lua_table = function_builder.row_to_arg(&file.headers(), &row);
+
+                // FunctionBuilder.call with the Lua table
+                let matched: bool = match function_builder.call(lua_table) {
+                    Ok(result) => result,
+                    Err(e) => {
+                        return WaterfallResult::with_error(&format!(
+                            "Failed to execute filter function for node {}: {}",
+                            self.info.id, e
+                        ));
+                    }
+                };
+
+                // if true -> add to matched CSVData
+                // if false -> add to rejected CSVData
+                if matched {
+                    matched_csv_data.add_row(row.clone());
+                } else {
+                    rejected_csv_data.add_row(row.clone());
+                }
+            }
+            
+            // add the matched CSVData to the matched spawn port
+            output_data.add_file(
+                &LinkPort::new(self.info.id, 2),
+                matched_csv_data,
+            );
+
+            // add the rejected CSVData to the rejected spawn port
+            output_data.add_file(
+                &LinkPort::new(self.info.id, 3),
+                rejected_csv_data,
+            );
+        }
+
+        // return
+        return WaterfallResult::new(
+            output_data,
+            vec![],
+            vec![],
+        );
     }
 }
 

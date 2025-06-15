@@ -22,7 +22,9 @@ impl FunctionBuilder {
     }
 
     pub fn create_table(&self) -> mlua::Table {
-        self.instance.create_table().expect("Failed to create Lua table")
+        self.instance
+            .create_table()
+            .expect("Failed to create Lua table")
     }
 
     pub fn add_code(&mut self, code: &str) -> Result<(), String> {
@@ -35,7 +37,10 @@ impl FunctionBuilder {
         Ok(())
     }
 
-    pub fn call<T: mlua::FromLuaMulti>(&mut self, args: impl mlua::IntoLuaMulti) -> Result<T, String> {
+    pub fn call<T: mlua::FromLuaMulti>(
+        &mut self,
+        args: impl mlua::IntoLuaMulti,
+    ) -> Result<T, String> {
         if self.func.is_none() {
             let chunk = format!(
                 "function({})\n{}\nend",
@@ -53,5 +58,23 @@ impl FunctionBuilder {
             .unwrap()
             .call::<T>(args)
             .map_err(|e| e.to_string())
+    }
+
+    pub fn row_to_arg(&self, headers: &csv::StringRecord, row: &csv::StringRecord) -> mlua::Value {
+        if headers.len() != row.len() {
+            panic!(
+                "Headers and row length mismatch: {} vs {}",
+                headers.len(),
+                row.len()
+            );
+        }
+        let table = self.create_table();
+        for (i, value) in row.iter().enumerate() {
+            let header = headers.get(i).expect("Header index out of bounds");
+            table
+                .set(header, value)
+                .expect("Failed to set value in Lua table");
+        }
+        mlua::Value::Table(table)
     }
 }

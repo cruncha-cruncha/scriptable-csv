@@ -43,6 +43,7 @@ fn main() {
             println!("Node {} execution failed with errors or warnings", node_id);
             break;
         }
+        println!("output: {:?}", &result.data);
         data.concat(result.data);
     }
 

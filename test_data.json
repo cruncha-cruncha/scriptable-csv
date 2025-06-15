@@ -28,7 +28,7 @@
         "y": 0
       },
       "data": {
-        "code": "function filter (r) return true end"
+        "code": "function filter (r) return compare(r) end"
       }
     },
     {
@@ -53,7 +53,7 @@
         "y": 0
       },
       "data": {
-        "code": "local huh = \"huh\""
+        "code": "function compare(r) return r[\"Country\"] == \"Canada\" end"
       }
     }
   ],

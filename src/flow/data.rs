@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use crate::links::link::LinkPort;
 
+#[derive(Debug)]
 pub struct Data {
     data: HashMap<String, Vec<CSVData>>,
 }
@@ -55,6 +56,7 @@ impl<'a> Iterator for DataEntryIter<'a> {
     }
 }
 
+#[derive(Debug)]
 pub struct CSVData {
     name: String,
     headers: csv::StringRecord,
@@ -97,12 +99,12 @@ impl CSVData {
         return self.rows.len();
     }
 
-    pub fn get_name(&self) -> &str {
+    pub fn name(&self) -> &str {
         &self.name
     }
 
-    pub fn get_headers(&self) -> csv::StringRecord {
-        self.headers.clone()
+    pub fn headers(&self) -> &csv::StringRecord {
+        &self.headers
     }
 
     // pub fn set_headers(&mut self, headers: csv::StringRecord) {
