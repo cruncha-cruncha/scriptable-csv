@@ -2,7 +2,7 @@ use crate::{
     flow::{
         data::Data,
         graph::Graph,
-        runnable::{Runnable, RunnableResult},
+        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
     links::{
         link::{ContentDataType, LinkPort},
@@ -126,8 +126,8 @@ impl ValidateNode for RowMerge {
     }
 }
 
-impl Runnable for RowMerge {
-    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+impl Waterfall for RowMerge {
+    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
         unimplemented!()
     }
 }

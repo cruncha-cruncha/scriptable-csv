@@ -2,10 +2,10 @@ use serde::Deserialize;
 
 #[derive(Deserialize, Clone, Debug)]
 pub struct Config {
-    title: String,
-    root_path: String,
-    error_level: ErrorLevel,
-    dry_run: bool,
+    pub title: String,
+    pub root_path: String,
+    pub error_level: ErrorLevel,
+    pub dry_run: bool,
 }
 
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -24,22 +24,6 @@ impl Config {
             error_level,
             dry_run,
         }
-    }
-
-    pub fn title(&self) -> &str {
-        &self.title
-    }
-
-    pub fn root_path(&self) -> &str {
-        &self.root_path
-    }
-
-    pub fn error_level(&self) -> ErrorLevel {
-        self.error_level
-    }
-
-    pub fn dry_run(&self) -> bool {
-        self.dry_run
     }
 }
 

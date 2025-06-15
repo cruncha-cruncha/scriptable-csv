@@ -1,3 +1,5 @@
+use crate::flow::data;
+
 mod flow;
 mod links;
 mod nodes;
@@ -26,6 +28,23 @@ fn main() {
     let execution_sequence = flow::plan::build_execution_sequence(&graph);
 
     println!("Execution sequence: {:?}", execution_sequence);
+
+    let run_config = flow::waterfall::WaterfallConfig {
+        dry_run: config.dry_run,
+    };
+    let mut data = flow::data::Data::new();
+
+    for node_id in execution_sequence {
+        let node = graph.get_node(node_id).expect("Node not found in graph");
+        let result = flow::waterfall::Waterfall::exec_waterfall(node, &run_config, &data, &graph);
+        println!("Errors in node {}: {:?}", node_id, result.errors);
+        println!("Warnings in node {}: {:?}", node_id, result.warnings);
+        if !result.errors.is_empty() || !result.warnings.is_empty() {
+            println!("Node {} execution failed with errors or warnings", node_id);
+            break;
+        }
+        data.concat(result.data);
+    }
 
     test_lua();
 }

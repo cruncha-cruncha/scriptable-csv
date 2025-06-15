@@ -2,7 +2,7 @@ use crate::{
     flow::{
         data::Data,
         graph::Graph,
-        runnable::{Runnable, RunnableResult},
+        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
     links::port::{HasPorts, PortDescription},
     nodes::{
@@ -124,12 +124,12 @@ impl ValidateNode for Node {
     }
 }
 
-impl Runnable for Node {
-    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
-        self.as_trait().exec(config, input_data, graph)
+impl Waterfall for Node {
+    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
+        self.as_trait().exec_waterfall(config, input_data, graph)
     }
 }
 
-pub trait NodeTrait: HasInfo + HasPorts + ValidateNode + Runnable {}
+pub trait NodeTrait: HasInfo + HasPorts + ValidateNode + Waterfall {}
 
 impl NodeTrait for Node {}

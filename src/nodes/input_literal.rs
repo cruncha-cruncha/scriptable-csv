@@ -2,7 +2,7 @@ use crate::{
     flow::{
         data::Data,
         graph::Graph,
-        runnable::{Runnable, RunnableResult},
+        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     }, links::{link::{ContentDataType, LinkPort}, port::{HasPorts, PortDescription, PortType}}, nodes::node::{HasInfo, NodeInfo, NodeTrait}, setup::{config::Config, validate::ValidateNode}
 };
 use serde::Deserialize;
@@ -68,8 +68,8 @@ impl ValidateNode for InputLiteral {
     }
 }
 
-impl Runnable for InputLiteral {
-    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+impl Waterfall for InputLiteral {
+    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
         unimplemented!()
     }
 }

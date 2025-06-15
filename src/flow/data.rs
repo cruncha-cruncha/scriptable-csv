@@ -1,56 +1,70 @@
+use std::collections::HashMap;
+
+use crate::links::link::LinkPort;
+
 pub struct Data {
-    files: Vec<CSVData>,
+    data: HashMap<String, Vec<CSVData>>,
 }
 
 impl Data {
     pub fn new() -> Self {
-        Data { files: Vec::new() }
+        Data {
+            data: HashMap::new(),
+        }
     }
 
     pub fn concat(&mut self, other: Data) {
-        self.files.extend(other.files);
+        self.data.extend(other.data);
     }
 
-    pub fn add(&mut self, file: CSVData) {
-        self.files.push(file);
+    pub fn add_file(&mut self, link_port: &LinkPort, file: CSVData) {
+        self.data
+            .entry(link_port.key())
+            .or_insert_with(Vec::new)
+            .push(file);
     }
 
-    pub fn by_link_port(&self, key: &str) -> Option<&CSVData> {
-        for file in &self.files {
-            match file.get_link_port() {
-                Some(link_port) => {
-                    if link_port == key {
-                        return Some(file);
-                    }
-                }
-                None => {}
-            }
+    pub fn has_entry(&self, link_port: &LinkPort) -> bool {
+        self.data.contains_key(&link_port.key())
+    }
+
+    pub fn get_iter<'a>(&'a self, link_port: &LinkPort) -> DataEntryIter<'a> {
+        let data = self
+            .data
+            .get(&link_port.key())
+            .map(|v| v.as_slice())
+            .unwrap_or(&[]);
+        DataEntryIter { data, i: 0 }
+    }
+}
+
+pub struct DataEntryIter<'a> {
+    data: &'a [CSVData],
+    i: usize,
+}
+
+impl<'a> Iterator for DataEntryIter<'a> {
+    type Item = &'a CSVData;
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.i >= self.data.len() {
+            None
+        } else {
+            self.i += 1;
+            Some(&self.data[self.i - 1])
         }
-        None
-    }
-
-    pub fn by_name(&self, name: &str) -> Option<&CSVData> {
-        for file in &self.files {
-            if file.get_name() == name {
-                return Some(file);
-            }
-        }
-        None
     }
 }
 
 pub struct CSVData {
     name: String,
-    link_port: Option<String>,
     headers: csv::StringRecord,
     rows: Vec<csv::StringRecord>,
 }
 
 impl CSVData {
-    pub fn new(name: &str, link_port: &str, headers: csv::StringRecord) -> Self {
+    pub fn new(name: &str, headers: csv::StringRecord) -> Self {
         CSVData {
             name: String::from(name),
-            link_port: Some(String::from(link_port)),
             headers: headers,
             rows: Vec::new(),
         }
@@ -59,7 +73,6 @@ impl CSVData {
     pub fn clone(&self) -> Self {
         CSVData {
             name: self.name.clone(),
-            link_port: None,
             headers: self.headers.clone(),
             rows: Vec::new(),
         }
@@ -75,7 +88,6 @@ impl CSVData {
 
         Ok(CSVData {
             name: String::from(path),
-            link_port: None,
             headers,
             rows,
         })
@@ -87,13 +99,6 @@ impl CSVData {
 
     pub fn get_name(&self) -> &str {
         &self.name
-    }
-
-    pub fn get_link_port(&self) -> Option<&str> {
-        if self.link_port.is_some() {
-            return Some(&self.link_port.as_ref().unwrap());
-        }
-        None
     }
 
     pub fn get_headers(&self) -> csv::StringRecord {
@@ -117,10 +122,6 @@ impl CSVData {
     //     }
     //     false
     // }
-
-    pub fn set_link_port(&mut self, link_port: String) {
-        self.link_port = Some(link_port);
-    }
 
     pub fn get_row(&self, i: usize) -> Option<&csv::StringRecord> {
         if self.rows.len() >= i {

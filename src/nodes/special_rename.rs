@@ -2,14 +2,14 @@ use crate::{
     flow::{
         data::Data,
         graph::Graph,
-        runnable::{Runnable, RunnableResult},
+        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
     links::{
         link::{ContentDataType, LinkPort},
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::{config::Config, validate::ValidateNode},
+    setup::validate::ValidateNode,
 };
 use serde::Deserialize;
 
@@ -56,10 +56,6 @@ impl ValidateNode for SpecialRename {
         let mut errors: Vec<String> = Vec::new();
         let original_link = graph
             .links_by_port(&LinkPort::new(self.info.id, 0))
-            .first()
-            .map(|x| *x);
-        let rename_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 1))
             .first()
             .map(|x| *x);
         let control_links = graph.links_by_port(&LinkPort::new(self.info.id, 2));
@@ -113,8 +109,13 @@ impl ValidateNode for SpecialRename {
     }
 }
 
-impl Runnable for SpecialRename {
-    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+impl Waterfall for SpecialRename {
+    fn exec_waterfall(
+        &self,
+        config: &WaterfallConfig,
+        input_data: &Data,
+        graph: &Graph,
+    ) -> WaterfallResult {
         unimplemented!()
     }
 }

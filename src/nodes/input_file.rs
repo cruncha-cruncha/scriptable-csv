@@ -1,17 +1,16 @@
 use crate::{
     flow::{
-        data::Data,
+        data::{CSVData, Data},
         graph::Graph,
-        runnable::{Runnable, RunnableResult},
+        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
     links::{
         link::{ContentDataType, LinkPort},
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::{config::Config, validate::ValidateNode},
+    setup::validate::ValidateNode,
 };
-use core::error;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -125,9 +124,76 @@ impl ValidateNode for InputFile {
     }
 }
 
-impl Runnable for InputFile {
-    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
-        unimplemented!()
+impl Waterfall for InputFile {
+    fn exec_waterfall(
+        &self,
+        _config: &WaterfallConfig,
+        _input_data: &Data,
+        _graph: &Graph,
+    ) -> WaterfallResult {
+        let link_port_out = LinkPort::new(self.info.id, 0);
+        let mut output_data = Data::new();
+        let path = Path::new(&self.data.path);
+
+        if self.data.multi_shot {
+            let entries = match path.read_dir() {
+                Ok(entries) => entries,
+                Err(e) => {
+                    return WaterfallResult::with_error(&format!(
+                        "Failed to read directory: {}: {}",
+                        path.display(),
+                        e
+                    ))
+                }
+            };
+
+            for entry in entries {
+                let entry = match entry {
+                    Ok(entry) => entry,
+                    Err(e) => {
+                        return WaterfallResult::with_error(&format!(
+                            "Failed to read directory entry: {}: {}",
+                            path.display(),
+                            e
+                        ))
+                    }
+                };
+
+                let entry_path = entry.path();
+                if entry_path.is_file() && entry_path.extension().map_or(false, |ext| ext == "csv")
+                {
+                    let path_str = entry_path.to_str().unwrap_or("");
+                    match CSVData::from_path(path_str) {
+                        Ok(data) => output_data.add_file(&link_port_out, data),
+                        Err(e) => {
+                            return WaterfallResult::with_error(&format!(
+                                "Failed to read CSV file '{}': {}",
+                                path_str, e
+                            ));
+                        }
+                    }
+                }
+            }
+        } else {
+            if path.is_file() && path.extension().map_or(false, |ext| ext == "csv") {
+                let path_str = path.to_str().unwrap_or("");
+                match CSVData::from_path(path_str) {
+                    Ok(data) => output_data.add_file(&link_port_out, data),
+                    Err(e) => {
+                        return WaterfallResult::with_error(&format!(
+                            "Failed to read CSV file '{}': {}",
+                            path_str, e
+                        ));
+                    }
+                }
+            }
+        }
+
+        WaterfallResult {
+            data: output_data,
+            warnings: Vec::new(),
+            errors: Vec::new(),
+        }
     }
 }
 

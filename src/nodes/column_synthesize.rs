@@ -2,7 +2,7 @@ use crate::{
     flow::{
         data::Data,
         graph::Graph,
-        runnable::{Runnable, RunnableResult},
+        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     }, links::{link::{ContentDataType, LinkPort}, port::{HasPorts, PortDescription, PortType}}, nodes::node::{HasInfo, NodeInfo, NodeTrait}, setup::{config::Config, validate::ValidateNode}
 };
 use serde::Deserialize;
@@ -98,8 +98,8 @@ impl ValidateNode for ColumnSynthesize {
     }
 }
 
-impl Runnable for ColumnSynthesize {
-    fn exec(&self, config: &Config, input_data: &Data, graph: &Graph) -> RunnableResult {
+impl Waterfall for ColumnSynthesize {
+    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
         unimplemented!()
     }
 }
