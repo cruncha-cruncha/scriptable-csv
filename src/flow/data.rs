@@ -107,29 +107,25 @@ impl CSVData {
         &self.headers
     }
 
-    // pub fn set_headers(&mut self, headers: csv::StringRecord) {
-    //     self.headers = headers;
-    // }
-
     pub fn add_row(&mut self, row: csv::StringRecord) {
         self.rows.push(row);
     }
-
-    // pub fn replace_row(&mut self, i: usize, row: csv::StringRecord) -> bool {
-    //     if i < 0 {
-    //         return false; // invalid index
-    //     } else if self.rows.len() >= i {
-    //         self.rows[i-1] = row;
-    //         return true;
-    //     }
-    //     false
-    // }
 
     pub fn get_row(&self, i: usize) -> Option<&csv::StringRecord> {
         if self.rows.len() >= i {
             return Some(&self.rows[i - 1]);
         }
         None
+    }
+
+    pub fn write_to_path(&self, path: &str) -> Result<(), csv::Error> {
+        let mut wtr = csv::Writer::from_path(path)?;
+        wtr.write_record(&self.headers)?;
+        for row in &self.rows {
+            wtr.write_record(row)?;
+        }
+        wtr.flush()?;
+        Ok(())
     }
 }
 

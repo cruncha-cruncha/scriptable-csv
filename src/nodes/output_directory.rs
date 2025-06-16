@@ -24,7 +24,8 @@ pub struct OutputDirectory {
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct OutputDirectoryData {
-    pub create_if_not_exists: bool,
+    pub overwrite: bool,
+    pub create: bool,
     pub path: String,
 }
 
@@ -81,7 +82,7 @@ impl ValidateNode for OutputDirectory {
             ));
         }
 
-        if !self.data.create_if_not_exists && !path.is_dir() {
+        if !self.data.create && !path.is_dir() {
             errors.push(format!(
                 "OutputDirectory node {} path '{}' must be a directory.",
                 self.info.id, self.data.path
@@ -98,9 +99,85 @@ impl ValidateNode for OutputDirectory {
 }
 
 impl Waterfall for OutputDirectory {
-    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
-        // may have to call std::fs::create_dir_all("/some/dir")?; if self.data.create_if_not_exists
-        unimplemented!()
+    fn exec_waterfall(
+        &self,
+        _config: &WaterfallConfig,
+        input_data: &Data,
+        graph: &Graph,
+    ) -> WaterfallResult {
+        // get incoming data link
+        let incoming_data_link = match graph
+            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .first()
+            .map(|x| *x)
+        {
+            Some(link) => link,
+            None => {
+                return WaterfallResult::empty();
+            }
+        };
+
+        // get data from the incoming data link upstream link port
+        let incoming_data = input_data.get_iter(&incoming_data_link.start);
+
+        // define path
+        let path = path::Path::new(&self.data.path);
+
+        // create directory if it does not exist
+        if !path.exists() {
+            if self.data.create {
+                match std::fs::create_dir_all(path) {
+                    Ok(_) => {
+                        // directory created successfully
+                    }
+                    Err(e) => {
+                        return WaterfallResult::with_error(&format!(
+                            "Failed to create output directory '{}': {}",
+                            self.data.path, e
+                        ));
+                    }
+                }
+            } else {
+                return WaterfallResult::with_error(&format!(
+                    "Output directory '{}' does not exist and create is false.",
+                    self.data.path
+                ));
+            }
+        }
+
+        for file in incoming_data {
+            let file_path = path.join(file.name());
+            if file_path.exists() && !self.data.overwrite {
+                return WaterfallResult::with_error(&format!(
+                    "File '{}' already exists and overwrite is false.",
+                    file_path.display()
+                ));
+            }
+
+            // parse file path to a string
+            let file_path = match file_path.to_str() {
+                Some(path_str) => path_str,
+                None => {
+                    return WaterfallResult::with_error(&format!(
+                        "Invalid file path '{}': contains invalid UTF-8 characters.",
+                        file_path.display()
+                    ));
+                }
+            };
+
+            // write the file to the output directory
+            match file.write_to_path(file_path) {
+                Ok(_) => {}
+                Err(e) => {
+                    return WaterfallResult::with_error(&format!(
+                        "Failed to write file '{}': {}",
+                        file_path, e
+                    ));
+                }
+            }
+        }
+
+        WaterfallResult::empty()
     }
 }
 
