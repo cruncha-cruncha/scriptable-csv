@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 pub struct FunctionBuilder {
     instance: mlua::Lua,
     params: Vec<String>,
@@ -69,8 +71,14 @@ impl FunctionBuilder {
             );
         }
         let table = self.create_table();
+        let mut already_seen: HashSet<String> = HashSet::new();
         for (i, value) in row.iter().enumerate() {
             let header = headers.get(i).expect("Header index out of bounds");
+            if already_seen.contains(header) {
+                continue;
+            } else {
+                already_seen.insert(header.to_string());
+            }
             table
                 .set(header, value)
                 .expect("Failed to set value in Lua table");

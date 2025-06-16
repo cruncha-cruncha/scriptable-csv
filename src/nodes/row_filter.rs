@@ -10,7 +10,7 @@ use crate::{
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, Node, NodeInfo, NodeTrait},
-    setup::{config::Config, validate::ValidateNode},
+    setup::validate::ValidateNode,
 };
 use serde::Deserialize;
 
@@ -120,6 +120,9 @@ impl Waterfall for RowFilter {
         input_data: &Data,
         graph: &Graph,
     ) -> WaterfallResult {
+        // set up warnings
+        let mut warnings: Vec<String> = Vec::new();
+
         // get incoming data link
         let incoming_data_link = match graph
             .links_by_port(&LinkPort::new(self.info.id, 0))
@@ -128,6 +131,7 @@ impl Waterfall for RowFilter {
         {
             Some(link) => link,
             None => {
+                // this should never happen, but just in case
                 return WaterfallResult::empty();
             }
         };
@@ -137,7 +141,7 @@ impl Waterfall for RowFilter {
 
         // create a new FunctionBuilder
         let mut function_builder = FunctionBuilder::new(&["r"]);
-        
+
         // get all upstream InputFunctions, add them to the function builder
         let upstream_function_nodes = graph.get_upstream_functions(self.info.id);
         // order matters here, trust that the graph knows what it's doing
@@ -183,8 +187,16 @@ impl Waterfall for RowFilter {
                 let lua_table = function_builder.row_to_arg(&file.headers(), &row);
 
                 // FunctionBuilder.call with the Lua table
-                let matched: bool = match function_builder.call(lua_table) {
-                    Ok(result) => result,
+                let matched = match function_builder.call::<Option<bool>>(lua_table) {
+                    Ok(result) => {
+                        if result.is_none() {
+                            warnings.push(format!(
+                                "Node {} ({:?}) returned no result for row: {:?}. Assuming false.",
+                                self.info.id, self.info.genus, row
+                            ));
+                        }
+                        result.unwrap_or(false)
+                    }
                     Err(e) => {
                         return WaterfallResult::with_error(&format!(
                             "Failed to execute filter function for node {}: {}",
@@ -201,26 +213,16 @@ impl Waterfall for RowFilter {
                     rejected_csv_data.add_row(row.clone());
                 }
             }
-            
+
             // add the matched CSVData to the matched spawn port
-            output_data.add_file(
-                &LinkPort::new(self.info.id, 2),
-                matched_csv_data,
-            );
+            output_data.add_file(&LinkPort::new(self.info.id, 2), matched_csv_data);
 
             // add the rejected CSVData to the rejected spawn port
-            output_data.add_file(
-                &LinkPort::new(self.info.id, 3),
-                rejected_csv_data,
-            );
+            output_data.add_file(&LinkPort::new(self.info.id, 3), rejected_csv_data);
         }
 
         // return
-        return WaterfallResult::new(
-            output_data,
-            vec![],
-            vec![],
-        );
+        return WaterfallResult::new(output_data, vec![], vec![]);
     }
 }
 

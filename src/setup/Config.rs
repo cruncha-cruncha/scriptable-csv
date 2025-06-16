@@ -16,17 +16,6 @@ pub enum ErrorLevel {
     Fail,
 }
 
-impl Config {
-    pub fn new(title: String, root_path: String, error_level: ErrorLevel, dry_run: bool) -> Self {
-        Config {
-            title,
-            root_path,
-            error_level,
-            dry_run,
-        }
-    }
-}
-
 pub fn from_value(v: &serde_json::Value) -> Result<Config, String> {
     let config = v.get("config").ok_or("Config not found")?;
 

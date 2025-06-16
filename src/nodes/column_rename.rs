@@ -1,6 +1,7 @@
 use crate::{
     flow::{
-        data::Data,
+        builder::FunctionBuilder,
+        data::{CSVData, Data},
         graph::Graph,
         waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
@@ -8,10 +9,11 @@ use crate::{
         link::{ContentDataType, LinkPort},
         port::{HasPorts, PortDescription, PortType},
     },
-    nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::{config::Config, validate::ValidateNode},
+    nodes::node::{HasInfo, Node, NodeInfo, NodeTrait},
+    setup::validate::ValidateNode,
 };
 use serde::Deserialize;
+use std::collections::HashSet;
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct ColumnRename {
@@ -101,8 +103,116 @@ impl ValidateNode for ColumnRename {
 }
 
 impl Waterfall for ColumnRename {
-    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
-        unimplemented!()
+    fn exec_waterfall(
+        &self,
+        _config: &WaterfallConfig,
+        input_data: &Data,
+        graph: &Graph,
+    ) -> WaterfallResult {
+        // set up warnings
+        let mut warnings: Vec<String> = Vec::new();
+
+        // get incoming data link
+        let incoming_data_link = match graph
+            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .first()
+            .map(|x| *x)
+        {
+            Some(link) => link,
+            None => {
+                return WaterfallResult::empty();
+            }
+        };
+
+        // get data from the incoming data link upstream link port
+        let incoming_data = input_data.get_iter(&incoming_data_link.start);
+
+        // create a new FunctionBuilder
+        let mut function_builder = FunctionBuilder::new(&["name"]);
+
+        // get all upstream InputFunctions, add them to the function builder
+        let upstream_function_nodes = graph.get_upstream_functions(self.info.id);
+        // order matters here, trust that the graph knows what it's doing
+        for node_id in upstream_function_nodes {
+            if let Some(node) = graph.get_node(node_id) {
+                match node {
+                    Node::InputFunction(input_function) => {
+                        // add the input function to the function builder
+                        function_builder
+                            .add_code(&input_function.data.code)
+                            .expect("Failed to add input function code to FunctionBuilder");
+                    }
+                    _ => {
+                        unreachable!("Expected InputFunction node, found {:?}", node);
+                    }
+                }
+            }
+        }
+
+        // add the filter code to the FunctionBuilder
+        function_builder
+            .add_code(&self.data.code)
+            .expect("Failed to add filter code to FunctionBuilder");
+
+        // add 'return column(name)' ro the FunctionBuilder
+        function_builder
+            .add_code("return column(name)")
+            .expect("Failed to add rename code to FunctionBuilder");
+
+        // create output_data
+        let mut output_data = Data::new();
+        let output_link_port = LinkPort::new(self.info.id, 2);
+
+        // for each file
+        for file in incoming_data {
+            // set up header names
+            let original_headers = file.headers();
+            let mut seen_headers: HashSet<String> = HashSet::new();
+            let mut new_headers: Vec<String> = Vec::new();
+
+            // for each key in the hashset, call the function with the column name, and set it as the hashmap value
+            for name in original_headers.iter() {
+                if !seen_headers.insert(name.to_string()) {
+                    // if we've already seen this header, skip it
+                    new_headers.push(name.to_string());
+                    continue;
+                }
+
+                let new_name = match function_builder.call::<Option<String>>(name) {
+                    Ok(value) => {
+                        if value.is_none() {
+                            warnings.push(format!(
+                                "Column '{}' was not renamed by the function.",
+                                name
+                            ));
+                        }
+                        value.unwrap_or_else(|| name.to_string())
+                    }
+                    Err(e) => {
+                        return WaterfallResult::with_error(&format!(
+                            "Failed to call function for column '{}': {}",
+                            name, e
+                        ));
+                    }
+                };
+
+                new_headers.push(new_name);
+            }
+
+            let mut new_csv_data = CSVData::new(file.name(), csv::StringRecord::from(new_headers));
+
+            for row in file.into_iter() {
+                new_csv_data.add_row(row.clone());
+            }
+
+            output_data.add_file(&output_link_port, new_csv_data);
+        }
+
+        WaterfallResult {
+            data: output_data,
+            warnings,
+            errors: vec![],
+        }
     }
 }
 
