@@ -1,6 +1,7 @@
 {
   "config": {
     "title": "Test Flow",
+    "exec": "waterfall",
     "root_path": "./",
     "error_level": "warn",
     "dry_run": false
@@ -16,7 +17,7 @@
       },
       "data": {
         "multi_shot": false,
-        "path": "./test_data.csv"
+        "path": "./data.csv"
       }
     },
     {

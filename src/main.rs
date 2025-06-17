@@ -4,7 +4,7 @@ mod nodes;
 mod setup;
 
 fn main() {
-    let (config, graph) = match setup::parse::parse_json("./test_data.json") {
+    let (config, graph) = match setup::parse::parse_json("./csv-spec.json") {
         Ok((config, graph)) => (config, graph),
         Err(e) => {
             println!("Error parsing JSON: {}", e);
