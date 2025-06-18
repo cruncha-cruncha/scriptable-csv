@@ -2,7 +2,7 @@ use crate::{
     flow::{
         data::{CSVData, Data},
         graph::Graph,
-        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
+        waterfall::{Waterfall, WaterfallConfig, WaterfallResponse, WaterfallResult},
     },
     links::{
         link::{ContentDataType, LinkPort},
@@ -11,6 +11,7 @@ use crate::{
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
 };
+use anyhow::anyhow;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -141,7 +142,7 @@ impl Waterfall for InputFile {
             let entries = match path.read_dir() {
                 Ok(entries) => entries,
                 Err(e) => {
-                    return WaterfallResult::with_error(&format!(
+                    return Err(anyhow!(
                         "Failed to read directory: {}: {}",
                         path.display(),
                         e
@@ -153,7 +154,7 @@ impl Waterfall for InputFile {
                 let entry = match entry {
                     Ok(entry) => entry,
                     Err(e) => {
-                        return WaterfallResult::with_error(&format!(
+                        return Err(anyhow!(
                             "Failed to read directory entry: {}: {}",
                             path.display(),
                             e
@@ -168,10 +169,7 @@ impl Waterfall for InputFile {
                     match CSVData::from_path(path_str) {
                         Ok(data) => output_data.add_file(&link_port_out, data),
                         Err(e) => {
-                            return WaterfallResult::with_error(&format!(
-                                "Failed to read CSV file '{}': {}",
-                                path_str, e
-                            ));
+                            return Err(anyhow!("Failed to read CSV file '{}': {}", path_str, e));
                         }
                     }
                 }
@@ -182,20 +180,13 @@ impl Waterfall for InputFile {
                 match CSVData::from_path(path_str) {
                     Ok(data) => output_data.add_file(&link_port_out, data),
                     Err(e) => {
-                        return WaterfallResult::with_error(&format!(
-                            "Failed to read CSV file '{}': {}",
-                            path_str, e
-                        ));
+                        return Err(anyhow!("Failed to read CSV file '{}': {}", path_str, e));
                     }
                 }
             }
         }
 
-        WaterfallResult {
-            data: output_data,
-            warnings: Vec::new(),
-            errors: Vec::new(),
-        }
+        Ok(WaterfallResponse::new(output_data))
     }
 }
 

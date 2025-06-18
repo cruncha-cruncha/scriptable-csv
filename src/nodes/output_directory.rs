@@ -2,7 +2,7 @@ use crate::{
     flow::{
         data::Data,
         graph::Graph,
-        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
+        waterfall::{Waterfall, WaterfallConfig, WaterfallResponse, WaterfallResult},
     },
     links::{
         link::{ContentDataType, LinkPort},
@@ -11,6 +11,7 @@ use crate::{
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
 };
+use anyhow::anyhow;
 use serde::Deserialize;
 use std::path;
 
@@ -111,7 +112,7 @@ impl Waterfall for OutputDirectory {
         {
             Some(link) => link,
             None => {
-                return WaterfallResult::empty();
+                return Ok(WaterfallResponse::empty());
             }
         };
 
@@ -129,14 +130,15 @@ impl Waterfall for OutputDirectory {
                         // directory created successfully
                     }
                     Err(e) => {
-                        return WaterfallResult::with_error(&format!(
+                        return Err(anyhow!(
                             "Failed to create output directory '{}': {}",
-                            self.data.path, e
+                            self.data.path,
+                            e
                         ));
                     }
                 }
             } else {
-                return WaterfallResult::with_error(&format!(
+                return Err(anyhow!(
                     "Output directory '{}' does not exist and create is false.",
                     self.data.path
                 ));
@@ -146,7 +148,7 @@ impl Waterfall for OutputDirectory {
         for file in incoming_data {
             let file_path = path.join(file.name());
             if file_path.exists() && !self.data.overwrite {
-                return WaterfallResult::with_error(&format!(
+                return Err(anyhow!(
                     "File '{}' already exists and overwrite is false.",
                     file_path.display()
                 ));
@@ -156,7 +158,7 @@ impl Waterfall for OutputDirectory {
             let file_path = match file_path.to_str() {
                 Some(path_str) => path_str,
                 None => {
-                    return WaterfallResult::with_error(&format!(
+                    return Err(anyhow!(
                         "Invalid file path '{}': contains invalid UTF-8 characters.",
                         file_path.display()
                     ));
@@ -167,15 +169,12 @@ impl Waterfall for OutputDirectory {
             match file.write_to_path(file_path) {
                 Ok(_) => {}
                 Err(e) => {
-                    return WaterfallResult::with_error(&format!(
-                        "Failed to write file '{}': {}",
-                        file_path, e
-                    ));
+                    return Err(anyhow!("Failed to write file '{}': {}", file_path, e));
                 }
             }
         }
 
-        WaterfallResult::empty()
+        Ok(WaterfallResponse::empty())
     }
 }
 

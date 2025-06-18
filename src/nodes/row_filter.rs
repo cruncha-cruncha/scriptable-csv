@@ -3,7 +3,7 @@ use crate::{
         builder::FunctionBuilder,
         data::Data,
         graph::Graph,
-        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
+        waterfall::{Waterfall, WaterfallConfig, WaterfallResponse, WaterfallResult},
     },
     links::{
         link::{ContentDataType, LinkPort},
@@ -12,6 +12,7 @@ use crate::{
     nodes::node::{HasInfo, Node, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
 };
+use anyhow::anyhow;
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
@@ -132,7 +133,7 @@ impl Waterfall for RowFilter {
             Some(link) => link,
             None => {
                 // this should never happen, but just in case
-                return WaterfallResult::empty();
+                return Ok(WaterfallResponse::empty());
             }
         };
 
@@ -198,9 +199,10 @@ impl Waterfall for RowFilter {
                         result.unwrap_or(false)
                     }
                     Err(e) => {
-                        return WaterfallResult::with_error(&format!(
+                        return Err(anyhow!(
                             "Failed to execute filter function for node {}: {}",
-                            self.info.id, e
+                            self.info.id,
+                            e
                         ));
                     }
                 };
@@ -222,7 +224,7 @@ impl Waterfall for RowFilter {
         }
 
         // return
-        return WaterfallResult::new(output_data, vec![], vec![]);
+        Ok(WaterfallResponse::new(output_data))
     }
 }
 

@@ -27,23 +27,23 @@ fn main() {
 
     println!("Execution sequence: {:?}", execution_sequence);
 
-    let run_config = flow::waterfall::WaterfallConfig {
-        dry_run: config.dry_run,
-    };
+    let run_config = flow::waterfall::WaterfallConfig::new();
     let mut data = flow::data::Data::new();
 
     for node_id in execution_sequence {
         let node = graph.get_node(node_id).expect("Node not found in graph");
-        let result = flow::waterfall::Waterfall::exec_waterfall(node, &run_config, &data, &graph);
-        println!("Errors in node {}: {:?}", node_id, result.errors);
-        println!("Warnings in node {}: {:?}", node_id, result.warnings);
-        if !result.errors.is_empty() || !result.warnings.is_empty() {
-            println!("Node {} execution failed with errors or warnings", node_id);
-            break;
+        match flow::waterfall::Waterfall::exec_waterfall(node, &run_config, &data, &graph) {
+            Ok(result) => {
+                data.concat(result.data);
+            }
+            Err(e) => {
+                println!("Node {} execution failed: {:?}", node_id, e);
+                break; // Skip to the next node
+            }
         }
-        println!("output: {:?}", &result.data);
-        data.concat(result.data);
     }
+
+    // TODO: use env_logger crate
 
     test_lua();
 }

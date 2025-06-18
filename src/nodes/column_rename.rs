@@ -3,7 +3,7 @@ use crate::{
         builder::FunctionBuilder,
         data::{CSVData, Data},
         graph::Graph,
-        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
+        waterfall::{Waterfall, WaterfallConfig, WaterfallResponse, WaterfallResult},
     },
     links::{
         link::{ContentDataType, LinkPort},
@@ -12,6 +12,7 @@ use crate::{
     nodes::node::{HasInfo, Node, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
 };
+use anyhow::anyhow;
 use serde::Deserialize;
 use std::collections::HashSet;
 
@@ -120,7 +121,7 @@ impl Waterfall for ColumnRename {
         {
             Some(link) => link,
             None => {
-                return WaterfallResult::empty();
+                return Ok(WaterfallResponse::empty());
             }
         };
 
@@ -189,9 +190,10 @@ impl Waterfall for ColumnRename {
                         value.unwrap_or_else(|| name.to_string())
                     }
                     Err(e) => {
-                        return WaterfallResult::with_error(&format!(
+                        return Err(anyhow!(
                             "Failed to call function for column '{}': {}",
-                            name, e
+                            name,
+                            e
                         ));
                     }
                 };
@@ -208,11 +210,7 @@ impl Waterfall for ColumnRename {
             output_data.add_file(&output_link_port, new_csv_data);
         }
 
-        WaterfallResult {
-            data: output_data,
-            warnings,
-            errors: vec![],
-        }
+        Ok(WaterfallResponse::new(output_data))
     }
 }
 

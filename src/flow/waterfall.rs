@@ -2,14 +2,18 @@ use crate::{
     flow::{graph::Graph, data::Data},
 };
 
-pub struct WaterfallConfig {
-    pub dry_run: bool,
+pub struct WaterfallConfig {}
+
+impl WaterfallConfig {
+    pub fn new() -> Self {
+        WaterfallConfig {  }
+    }
 }
 
-pub struct WaterfallResult {
+pub type WaterfallResult = Result<WaterfallResponse, anyhow::Error>;
+
+pub struct WaterfallResponse {
     pub data: Data,
-    pub warnings: Vec<String>,
-    pub errors: Vec<String>,
 }
 
 pub trait Waterfall {
@@ -21,24 +25,14 @@ pub trait Waterfall {
     ) -> WaterfallResult;
 }
 
-impl WaterfallResult {
-    pub fn new(data: Data, warnings: Vec<String>, errors: Vec<String>) -> Self {
-        WaterfallResult { data, warnings, errors }
+impl WaterfallResponse {
+    pub fn new(data: Data) -> Self {
+        WaterfallResponse { data }
     }
 
     pub fn empty() -> Self {
-        WaterfallResult {
+        WaterfallResponse {
             data: Data::new(),
-            warnings: Vec::new(),
-            errors: Vec::new(),
-        }
-    }
-
-    pub fn with_error(msg: &str) -> Self {
-        WaterfallResult {
-            data: Data::new(),
-            warnings: Vec::new(),
-            errors: vec![String::from(msg)],
         }
     }
 }
