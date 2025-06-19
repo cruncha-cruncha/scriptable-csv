@@ -1,11 +1,16 @@
 use std::process::ExitCode;
 
+use log::{info, debug};
+
 mod flow;
 mod links;
 mod nodes;
 mod setup;
 
 fn main() -> ExitCode {
+    env_logger::init();
+    info!("Starting CSV Flow");
+    
     let (config, graph) = match setup::parse::parse_json("./csv-spec.json") {
         Ok((config, graph)) => (config, graph),
         Err(e) => {
@@ -13,6 +18,7 @@ fn main() -> ExitCode {
             return 1.into();
         }
     };
+    info!("JSON csv spec parsed successfully");
 
     match setup::validate::validate(&config, &graph) {
         Ok(_) => println!("Validation successful"),
@@ -24,10 +30,10 @@ fn main() -> ExitCode {
             return 2.into();
         }
     }
+    info!("JSON csv spec parsed successfully");
 
     let execution_sequence = flow::plan::build_execution_sequence(&graph);
-
-    println!("Execution sequence: {:?}", execution_sequence);
+    debug!("Execution sequence: {:?}", execution_sequence);
 
     let run_config = flow::waterfall::WaterfallConfig::new();
     let mut data = flow::data::Data::new();
@@ -44,10 +50,6 @@ fn main() -> ExitCode {
             }
         }
     }
-
-    // TODO: use env_logger crate
-
-    test_lua();
 
     return 0.into();
 }

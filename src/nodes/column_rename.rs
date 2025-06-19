@@ -12,6 +12,7 @@ use crate::{
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
 };
+use log::info;
 use serde::Deserialize;
 use std::collections::HashSet;
 
@@ -122,6 +123,8 @@ impl Waterfall for ColumnRename {
         input_data: &Data,
         graph: &Graph,
     ) -> WaterfallResult {
+        info!("Executing ColumnRename node: {}", self.info.id);
+
         // get incoming data link
         let incoming_data_link = match graph.links_by_port(&self.must_get_link_port(0)).first() {
             Some(link) => *link,

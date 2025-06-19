@@ -12,6 +12,7 @@ use crate::{
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
 };
+use log::{info, trace};
 use serde::Deserialize;
 
 #[derive(Deserialize, Debug, Clone)]
@@ -134,6 +135,8 @@ impl Waterfall for RowFilter {
         input_data: &Data,
         graph: &Graph,
     ) -> WaterfallResult {
+        info!("Executing RowFilter node: {}", self.info.id);
+
         // get incoming data link
         let incoming_data_link = match graph
             .links_by_port(&self.must_get_link_port(0))
@@ -184,8 +187,10 @@ impl Waterfall for RowFilter {
                 // if true -> add to matched CSVData
                 // if false -> add to rejected CSVData
                 if matched {
+                    trace!("Row matched for node {}: {:?}", self.info.id, row);
                     matched_csv_data.add_row(row.clone());
                 } else {
+                    trace!("Row rejected for node {}: {:?}", self.info.id, row);
                     rejected_csv_data.add_row(row.clone());
                 }
             }

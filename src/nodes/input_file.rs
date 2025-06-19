@@ -11,6 +11,7 @@ use crate::{
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
 };
+use log::info;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -131,6 +132,8 @@ impl Waterfall for InputFile {
         _input_data: &Data,
         _graph: &Graph,
     ) -> WaterfallResult {
+        info!("Executing InputFile node: {}", self.info.id);
+
         let link_port_out = self.must_get_link_port(0);
         let mut output_data = Data::new();
         let path = Path::new(&self.data.path);

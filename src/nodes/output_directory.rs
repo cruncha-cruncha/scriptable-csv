@@ -11,6 +11,7 @@ use crate::{
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
 };
+use log::info;
 use serde::Deserialize;
 use std::path;
 
@@ -104,6 +105,8 @@ impl Waterfall for OutputDirectory {
         input_data: &Data,
         graph: &Graph,
     ) -> WaterfallResult {
+        info!("Executing OutputDirectory node: {}", self.info.id);
+
         // get incoming data link
         let incoming_data_link = match graph
             .links_by_port(&self.must_get_link_port(0))
