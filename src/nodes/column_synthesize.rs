@@ -1,5 +1,6 @@
 use crate::{
     flow::{
+        code_block::{CanCreateCodeBlock, HasScriptFn},
         data::Data,
         graph::Graph,
         waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
@@ -9,10 +10,7 @@ use crate::{
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::{
-        code_block::{CanCreateCodeBlock, HasScriptFn},
-        validate::ValidateNode,
-    },
+    setup::validate::ValidateNode,
 };
 use serde::Deserialize;
 

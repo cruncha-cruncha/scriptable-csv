@@ -1,18 +1,16 @@
 use crate::{
     flow::{
+        code_block::{create_code_block, CanCreateCodeBlock, HasScriptFn},
         data::{CSVData, Data},
         graph::Graph,
         waterfall::{Waterfall, WaterfallConfig, WaterfallResponse, WaterfallResult},
     },
     links::{
-        link::{ContentDataType},
+        link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::{
-        code_block::{create_code_block, CanCreateCodeBlock, HasScriptFn},
-        validate::ValidateNode,
-    },
+    setup::validate::ValidateNode,
 };
 use serde::Deserialize;
 use std::collections::HashSet;
