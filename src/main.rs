@@ -1,14 +1,16 @@
+use std::process::ExitCode;
+
 mod flow;
 mod links;
 mod nodes;
 mod setup;
 
-fn main() {
+fn main() -> ExitCode {
     let (config, graph) = match setup::parse::parse_json("./csv-spec.json") {
         Ok((config, graph)) => (config, graph),
         Err(e) => {
             eprintln!("Error parsing JSON: {}", e);
-            return;
+            return 1.into();
         }
     };
 
@@ -19,7 +21,7 @@ fn main() {
             for error in e {
                 eprintln!("  - {}", error);
             }
-            return;
+            return 2.into();
         }
     }
 
@@ -38,7 +40,7 @@ fn main() {
             }
             Err(e) => {
                 eprintln!("Node {} execution failed: {:?}", node_id, e);
-                break; // Skip to the next node
+                return 3.into();
             }
         }
     }
@@ -46,6 +48,8 @@ fn main() {
     // TODO: use env_logger crate
 
     test_lua();
+
+    return 0.into();
 }
 
 fn test_lua() {
