@@ -5,11 +5,11 @@ use crate::{
         waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
     links::{
-        link::{ContentDataType, LinkPort},
+        link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::{config::Config, validate::ValidateNode},
+    setup::validate::ValidateNode,
 };
 use serde::Deserialize;
 
@@ -26,14 +26,13 @@ struct ColumnDeleteData {
 
 // terminus 0 is the eventual output csv
 // terminus 1 is the columns to delete
-// if `everything_but` is true, then terminus 1 is the columns to keep
+// if `invert` is true, then terminus 1 is the columns to keep
 // column order is maintained
 // so if termins 0 has headers A, B, C, D
 // and terminus 1 has headers A, B, E
-// and "everything_but" is false,
-// and the global error level is below "fail"
+// and "invert" is false,
 // then the output csv will have headers C, D
-// if `everything_but` is true,
+// if `invert` is true,
 // then the output csv will have headers A, B
 
 impl HasInfo for ColumnDelete {
@@ -56,14 +55,14 @@ impl ValidateNode for ColumnDelete {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
         let mut errors: Vec<String> = Vec::new();
         let data_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .links_by_port(&self.must_get_link_port(0))
             .first()
             .map(|x| *x);
         let remove_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 1))
+            .links_by_port(&self.must_get_link_port(1))
             .first()
             .map(|x| *x);
-        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 2));
+        let spawn_links = graph.links_by_port(&self.must_get_link_port(2));
 
         let data_multi = data_link.map_or(false, |link| link.content.multi_shot);
         let remove_multi = remove_link.map_or(false, |link| link.content.multi_shot);
@@ -103,7 +102,12 @@ impl ValidateNode for ColumnDelete {
 }
 
 impl Waterfall for ColumnDelete {
-    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
+    fn exec_waterfall(
+        &self,
+        config: &WaterfallConfig,
+        input_data: &Data,
+        graph: &Graph,
+    ) -> WaterfallResult {
         unimplemented!()
     }
 }

@@ -5,13 +5,12 @@ use crate::{
         waterfall::{Waterfall, WaterfallConfig, WaterfallResponse, WaterfallResult},
     },
     links::{
-        link::{ContentDataType, LinkPort},
+        link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
 };
-use anyhow::anyhow;
 use serde::Deserialize;
 use std::path;
 
@@ -28,10 +27,11 @@ pub struct OutputDirectoryData {
     pub path: String,
 }
 
-// file_path = the full file path, including name and extension
-// is always relative to some global directory
-// note that for multi-shot, will overwrite existing files
-// to get the original file path of the current csv, use f("file_path")
+// path is always a directory, and must be relative
+// if create is true, then the directory will be created if it does not exist
+// if create is false and directory does not exist, error is returned and no files written
+// if overwrite is true, then files will be overwritten if they already exist
+// if overwrite is false and file already exists, error is returned (but some files may already have been written)
 
 impl HasInfo for OutputDirectory {
     fn get_info(&self) -> &NodeInfo {
@@ -56,7 +56,7 @@ impl ValidateNode for OutputDirectory {
     }
 
     fn validate_other(&self, graph: &Graph) -> Result<(), Vec<String>> {
-        let aggregator_links = graph.links_by_port(&LinkPort::new(self.info.id, 0));
+        let aggregator_links = graph.links_by_port(&self.must_get_link_port(0));
         if aggregator_links.is_empty() {
             // nothing to do, so no validation needed
             return Ok(());
@@ -106,7 +106,7 @@ impl Waterfall for OutputDirectory {
     ) -> WaterfallResult {
         // get incoming data link
         let incoming_data_link = match graph
-            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .links_by_port(&self.must_get_link_port(0))
             .first()
             .map(|x| *x)
         {
@@ -130,38 +130,38 @@ impl Waterfall for OutputDirectory {
                         // directory created successfully
                     }
                     Err(e) => {
-                        return Err(anyhow!(
+                        anyhow::bail!(
                             "Failed to create output directory '{}': {}",
                             self.data.path,
                             e
-                        ));
+                        );
                     }
                 }
             } else {
-                return Err(anyhow!(
+                anyhow::bail!(
                     "Output directory '{}' does not exist and create is false.",
                     self.data.path
-                ));
+                );
             }
         }
 
         for file in incoming_data {
             let file_path = path.join(file.name());
             if file_path.exists() && !self.data.overwrite {
-                return Err(anyhow!(
+                anyhow::bail!(
                     "File '{}' already exists and overwrite is false.",
                     file_path.display()
-                ));
+                );
             }
 
             // parse file path to a string
             let file_path = match file_path.to_str() {
                 Some(path_str) => path_str,
                 None => {
-                    return Err(anyhow!(
+                    anyhow::bail!(
                         "Invalid file path '{}': contains invalid UTF-8 characters.",
                         file_path.display()
-                    ));
+                    );
                 }
             };
 
@@ -169,7 +169,7 @@ impl Waterfall for OutputDirectory {
             match file.write_to_path(file_path) {
                 Ok(_) => {}
                 Err(e) => {
-                    return Err(anyhow!("Failed to write file '{}': {}", file_path, e));
+                    anyhow::bail!("Failed to write file '{}': {}", file_path, e);
                 }
             }
         }

@@ -5,11 +5,11 @@ use crate::{
         waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
     links::{
-        link::{ContentDataType, LinkPort},
+        link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::{config::Config, validate::ValidateNode},
+    setup::validate::ValidateNode,
 };
 use serde::Deserialize;
 
@@ -53,8 +53,8 @@ impl HasPorts for RowAppend {
 impl ValidateNode for RowAppend {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
         let mut errors: Vec<String> = Vec::new();
-        let aggregator_links = graph.links_by_port(&LinkPort::new(self.info.id, 0));
-        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 1));
+        let aggregator_links = graph.links_by_port(&self.must_get_link_port(0));
+        let spawn_links = graph.links_by_port(&self.must_get_link_port(1));
 
         // if multi_file_out is true, then there must be exactly one multi-shot incoming data link
         if self.data.multi_file_out {
@@ -98,7 +98,12 @@ impl ValidateNode for RowAppend {
 }
 
 impl Waterfall for RowAppend {
-    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
+    fn exec_waterfall(
+        &self,
+        config: &WaterfallConfig,
+        input_data: &Data,
+        graph: &Graph,
+    ) -> WaterfallResult {
         unimplemented!()
     }
 }

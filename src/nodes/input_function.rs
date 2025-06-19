@@ -4,9 +4,12 @@ use crate::{
         graph::Graph,
         waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
-    links::{link::{ContentDataType, LinkPort}, port::{HasPorts, PortDescription, PortType}},
+    links::{
+        link::ContentDataType,
+        port::{HasPorts, PortDescription, PortType},
+    },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::{config::Config, validate::ValidateNode},
+    setup::validate::ValidateNode,
 };
 use serde::Deserialize;
 
@@ -48,8 +51,8 @@ impl HasPorts for InputFunction {
 impl ValidateNode for InputFunction {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
         let mut errors: Vec<String> = Vec::new();
-        let control_links = graph.links_by_port(&LinkPort::new(self.info.id, 0));
-        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 1));
+        let control_links = graph.links_by_port(&self.must_get_link_port(0));
+        let spawn_links = graph.links_by_port(&self.must_get_link_port(1));
 
         // no control links can be multi-shot
         for link in control_links {
@@ -87,8 +90,7 @@ impl ValidateNode for InputFunction {
             if self.data.exposed.as_ref() == Some(&String::new()) {
                 return Err(vec![format!(
                     "Node {} ({:?}) has an empty 'exposed' value.",
-                    self.info.id,
-                    self.info.genus,
+                    self.info.id, self.info.genus,
                 )]);
             }
         }
@@ -99,7 +101,12 @@ impl ValidateNode for InputFunction {
 }
 
 impl Waterfall for InputFunction {
-    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
+    fn exec_waterfall(
+        &self,
+        config: &WaterfallConfig,
+        input_data: &Data,
+        graph: &Graph,
+    ) -> WaterfallResult {
         unimplemented!()
     }
 }

@@ -3,7 +3,16 @@ use crate::{
         data::Data,
         graph::Graph,
         waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
-    }, links::{link::{ContentDataType, LinkPort}, port::{HasPorts, PortDescription, PortType}}, nodes::node::{HasInfo, NodeInfo, NodeTrait}, setup::{config::Config, validate::ValidateNode}
+    },
+    links::{
+        link::ContentDataType,
+        port::{HasPorts, PortDescription, PortType},
+    },
+    nodes::node::{HasInfo, NodeInfo, NodeTrait},
+    setup::{
+        code_block::{CanCreateCodeBlock, HasScriptFn},
+        validate::ValidateNode,
+    },
 };
 use serde::Deserialize;
 
@@ -20,18 +29,30 @@ pub struct ColumnSynthesizeData {
 }
 
 // name = new column name
-// body = a special function (f, r) => { ... return some_value; }
-// where f is the special function that can be used to access controls
-// and r is the row data
+// code = a special function synth(row) => { ... return some_value; }
+// where row is a lua table with all the data from each row
 // this function is called for each row in the csv
 // the new column is always added to the beginning of the csv
-// if no body, always error
 
 impl HasInfo for ColumnSynthesize {
     fn get_info(&self) -> &NodeInfo {
         &self.info
     }
 }
+
+impl HasScriptFn for ColumnSynthesize {
+    fn get_fn_name(&self) -> String {
+        "synth".to_string()
+    }
+    fn get_fn_params(&self) -> Vec<String> {
+        vec!["row".to_string()]
+    }
+    fn get_code(&self) -> String {
+        self.data.code.clone()
+    }
+}
+
+impl CanCreateCodeBlock for ColumnSynthesize {}
 
 impl HasPorts for ColumnSynthesize {
     fn get_ports(&self) -> Vec<PortDescription> {
@@ -52,11 +73,11 @@ impl ValidateNode for ColumnSynthesize {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
         let mut errors: Vec<String> = Vec::new();
         let terminus_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .links_by_port(&self.must_get_link_port(0))
             .first()
             .map(|x| *x);
-        let control_links = graph.links_by_port(&LinkPort::new(self.info.id, 1));
-        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 2));
+        let control_links = graph.links_by_port(&self.must_get_link_port(1));
+        let spawn_links = graph.links_by_port(&self.must_get_link_port(2));
 
         // no control links can be multi-shot
         for link in control_links {
@@ -99,7 +120,12 @@ impl ValidateNode for ColumnSynthesize {
 }
 
 impl Waterfall for ColumnSynthesize {
-    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
+    fn exec_waterfall(
+        &self,
+        config: &WaterfallConfig,
+        input_data: &Data,
+        graph: &Graph,
+    ) -> WaterfallResult {
         unimplemented!()
     }
 }

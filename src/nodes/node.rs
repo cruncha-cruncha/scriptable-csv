@@ -13,7 +13,7 @@ use crate::{
         row_filter::RowFilter, row_merge::RowMerge, row_sort::RowSort,
         special_cross_product::SpecialCrossProduct, special_rename::SpecialRename,
     },
-    setup::{config::Config, validate::ValidateNode},
+    setup::validate::ValidateNode,
 };
 use serde::Deserialize;
 
@@ -125,7 +125,12 @@ impl ValidateNode for Node {
 }
 
 impl Waterfall for Node {
-    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
+    fn exec_waterfall(
+        &self,
+        config: &WaterfallConfig,
+        input_data: &Data,
+        graph: &Graph,
+    ) -> WaterfallResult {
         self.as_trait().exec_waterfall(config, input_data, graph)
     }
 }

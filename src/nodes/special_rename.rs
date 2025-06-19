@@ -5,11 +5,14 @@ use crate::{
         waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
     links::{
-        link::{ContentDataType, LinkPort},
+        link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::validate::ValidateNode,
+    setup::{
+        code_block::{CanCreateCodeBlock, HasScriptFn},
+        validate::ValidateNode,
+    },
 };
 use serde::Deserialize;
 
@@ -35,6 +38,20 @@ impl HasInfo for SpecialRename {
     }
 }
 
+impl HasScriptFn for SpecialRename {
+    fn get_fn_name(&self) -> String {
+        "file".to_string()
+    }
+    fn get_fn_params(&self) -> Vec<String> {
+        vec!["name".to_string()]
+    }
+    fn get_code(&self) -> String {
+        self.data.code.clone()
+    }
+}
+
+impl CanCreateCodeBlock for SpecialRename {}
+
 impl HasPorts for SpecialRename {
     fn get_ports(&self) -> Vec<PortDescription> {
         vec![
@@ -55,11 +72,12 @@ impl ValidateNode for SpecialRename {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
         let mut errors: Vec<String> = Vec::new();
         let original_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .links_by_port(&self.must_get_link_port(0))
             .first()
             .map(|x| *x);
-        let control_links = graph.links_by_port(&LinkPort::new(self.info.id, 2));
-        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 3));
+        // rename_link is omitted here but validated at runtime
+        let control_links = graph.links_by_port(&self.must_get_link_port(2));
+        let spawn_links = graph.links_by_port(&self.must_get_link_port(3));
 
         // no control links can be multi-shot
         for link in control_links {

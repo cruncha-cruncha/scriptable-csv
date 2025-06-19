@@ -5,11 +5,14 @@ use crate::{
         waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
     links::{
-        link::{ContentDataType, LinkPort},
+        link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::{config::Config, validate::ValidateNode},
+    setup::{
+        code_block::{CanCreateCodeBlock, HasScriptFn},
+        validate::ValidateNode,
+    },
 };
 use serde::Deserialize;
 
@@ -35,6 +38,20 @@ impl HasInfo for SpecialCrossProduct {
     }
 }
 
+impl HasScriptFn for SpecialCrossProduct {
+    fn get_fn_name(&self) -> String {
+        "product".to_string()
+    }
+    fn get_fn_params(&self) -> Vec<String> {
+        vec!["r1".to_string(), "r2".to_string()]
+    }
+    fn get_code(&self) -> String {
+        self.data.code.clone()
+    }
+}
+
+impl CanCreateCodeBlock for SpecialCrossProduct {}
+
 impl HasPorts for SpecialCrossProduct {
     fn get_ports(&self) -> Vec<PortDescription> {
         vec![
@@ -55,15 +72,15 @@ impl ValidateNode for SpecialCrossProduct {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
         let mut errors: Vec<String> = Vec::new();
         let left_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .links_by_port(&self.must_get_link_port(0))
             .first()
             .map(|x| *x);
         let right_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 1))
+            .links_by_port(&self.must_get_link_port(1))
             .first()
             .map(|x| *x);
-        let control_links = graph.links_by_port(&LinkPort::new(self.info.id, 2));
-        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 3));
+        let control_links = graph.links_by_port(&self.must_get_link_port(2));
+        let spawn_links = graph.links_by_port(&self.must_get_link_port(3));
 
         // no control links can be multi-shot
         for link in control_links {
@@ -115,7 +132,12 @@ impl ValidateNode for SpecialCrossProduct {
 }
 
 impl Waterfall for SpecialCrossProduct {
-    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
+    fn exec_waterfall(
+        &self,
+        config: &WaterfallConfig,
+        input_data: &Data,
+        graph: &Graph,
+    ) -> WaterfallResult {
         unimplemented!()
     }
 }

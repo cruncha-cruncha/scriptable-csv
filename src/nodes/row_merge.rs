@@ -5,11 +5,14 @@ use crate::{
         waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
     links::{
-        link::{ContentDataType, LinkPort},
+        link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::{config::Config, validate::ValidateNode},
+    setup::{
+        code_block::{CanCreateCodeBlock, HasScriptFn},
+        validate::ValidateNode,
+    },
 };
 use serde::Deserialize;
 
@@ -24,19 +27,7 @@ pub struct RowMergeData {
     pub code: String,
 }
 
-// terminus 0 is the eventual output csv
-// terminus 1 specifies unique columns: if none provided, no columns are unique, so there will be at most one output row
-// body is the special function (f, r, m) => { ... }
-// unlike other functions, return does nothing.
-// unlike other functions, r is an object and must use r["column"] notation. It represents the output row.
-// cannot have a known column in both r[] AND terminus 1, or at least that doesn't make sense; it's 'merge' value will be effectively discarded.
-// m is a function, and can be used to access an array of other rows. You are not limited to r["col_x"] = m("col_x")...; is perfectly legal to do r["col_x"] = m("col_y")...
-// m("unique_col") is legal, but will be an array of only one element
-// if error_level is "fail" then, cannot have an unknown column in r[], m(), or unique column terminus. Otherwise, unknowns will simply be discarded.
-// AN EXAMPLE: summing values in the "point" column might look like: r["point"] = m("point").reduce((a, b) => a + b);
-
-// OR
-// could be a special function (name, vals) => { return something;}
+// a special function (name, vals) => { return something;}
 // where name is the name of a column, and vals is an array of all values in that column (grouped by a unique set of columns)
 // so this function will get called once per header (aka column, aka name) that is not in terminus 1
 // YES - do this one
@@ -46,6 +37,20 @@ impl HasInfo for RowMerge {
         &self.info
     }
 }
+
+impl HasScriptFn for RowMerge {
+    fn get_fn_name(&self) -> String {
+        "merge".to_string()
+    }
+    fn get_fn_params(&self) -> Vec<String> {
+        vec!["name".to_string(), "vals".to_string()]
+    }
+    fn get_code(&self) -> String {
+        self.data.code.clone()
+    }
+}
+
+impl CanCreateCodeBlock for RowMerge {}
 
 impl HasPorts for RowMerge {
     fn get_ports(&self) -> Vec<PortDescription> {
@@ -67,15 +72,15 @@ impl ValidateNode for RowMerge {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
         let mut errors: Vec<String> = Vec::new();
         let data_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .links_by_port(&self.must_get_link_port(0))
             .first()
             .map(|x| *x);
         let unique_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 1))
+            .links_by_port(&self.must_get_link_port(1))
             .first()
             .map(|x| *x);
-        let control_links = graph.links_by_port(&LinkPort::new(self.info.id, 2));
-        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 3));
+        let control_links = graph.links_by_port(&self.must_get_link_port(2));
+        let spawn_links = graph.links_by_port(&self.must_get_link_port(3));
 
         // no control links can be multi-shot
         for link in control_links {
@@ -127,7 +132,12 @@ impl ValidateNode for RowMerge {
 }
 
 impl Waterfall for RowMerge {
-    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
+    fn exec_waterfall(
+        &self,
+        config: &WaterfallConfig,
+        input_data: &Data,
+        graph: &Graph,
+    ) -> WaterfallResult {
         unimplemented!()
     }
 }

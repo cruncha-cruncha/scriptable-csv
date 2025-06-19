@@ -5,7 +5,7 @@ use crate::{
         waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
     links::{
-        link::{ContentDataType, LinkPort},
+        link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::{
@@ -27,7 +27,6 @@ pub struct ColumnClone {
 // cloned headers will be suffixed with "_clone", maintain sort order, but exist before all original headers
 // so if termins 0 has headers A, B, C
 // and terminus 1 has headers A, B, D
-// and the global error level is below "fail"
 // then the output csv will have headers A_clone, B_clone, A, B, C,
 
 impl HasInfo for ColumnClone {
@@ -50,14 +49,14 @@ impl ValidateNode for ColumnClone {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
         let mut errors: Vec<String> = Vec::new();
         let data_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .links_by_port(&self.must_get_link_port(0))
             .first()
             .map(|x| *x);
         let clone_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 1))
+            .links_by_port(&self.must_get_link_port(1))
             .first()
             .map(|x| *x);
-        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 2));
+        let spawn_links = graph.links_by_port(&self.must_get_link_port(2));
 
         let data_multi = data_link.map_or(false, |link| link.content.multi_shot);
         let clone_multi = clone_link.map_or(false, |link| link.content.multi_shot);

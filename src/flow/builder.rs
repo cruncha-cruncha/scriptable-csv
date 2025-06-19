@@ -29,20 +29,26 @@ impl FunctionBuilder {
             .expect("Failed to create Lua table")
     }
 
-    pub fn add_code(&mut self, code: &str) -> Result<(), String> {
+    pub fn add_code(&mut self, code: &str) -> Result<(), anyhow::Error> {
         if self.func.is_some() {
-            return Err(String::from(
-                "Cannot add code after function has already been compiled",
-            ));
+            anyhow::bail!("Cannot add code after function has already been compiled",);
         }
         self.code.push(code.to_string());
         Ok(())
     }
 
+    pub fn lua_to_anyhow(e: mlua::Error) -> anyhow::Error {
+        match e {
+            mlua::Error::RuntimeError(msg) => anyhow::anyhow!(msg),
+            mlua::Error::SyntaxError { message, .. } => anyhow::anyhow!(message),
+            _ => anyhow::anyhow!("Lua error: {}", e),
+        }
+    }
+
     pub fn call<T: mlua::FromLuaMulti>(
         &mut self,
         args: impl mlua::IntoLuaMulti,
-    ) -> Result<T, String> {
+    ) -> Result<T, anyhow::Error> {
         if self.func.is_none() {
             let chunk = format!(
                 "function({})\n{}\nend",
@@ -51,7 +57,7 @@ impl FunctionBuilder {
             );
             self.func = match self.instance.load(&chunk).eval() {
                 Ok(func) => Some(func),
-                Err(e) => return Err(e.to_string()),
+                Err(e) => return Err(Self::lua_to_anyhow(e)),
             };
         }
 
@@ -59,7 +65,7 @@ impl FunctionBuilder {
             .as_mut()
             .unwrap()
             .call::<T>(args)
-            .map_err(|e| e.to_string())
+            .map_err(|e| Self::lua_to_anyhow(e))
     }
 
     pub fn row_to_arg(&self, headers: &csv::StringRecord, row: &csv::StringRecord) -> mlua::Value {

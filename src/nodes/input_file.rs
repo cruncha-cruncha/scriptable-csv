@@ -5,13 +5,12 @@ use crate::{
         waterfall::{Waterfall, WaterfallConfig, WaterfallResponse, WaterfallResult},
     },
     links::{
-        link::{ContentDataType, LinkPort},
+        link::{ContentDataType},
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
 };
-use anyhow::anyhow;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -27,9 +26,9 @@ pub struct InputFileData {
     pub path: String,
 }
 
-// if multi_shot is false, then file_path must specify a single csv file
-// if multi_shot is true, then file_path must specify a directory, and all csv files in that directory will be fed through the flow, one at a time
-// the file_path is always relative to some global directory
+// if multi_shot is false, then path must specify a single csv file
+// if multi_shot is true, then path must specify a directory, and all csv files in that directory will be fed through the flow
+// the path is always relative
 
 impl HasInfo for InputFile {
     fn get_info(&self) -> &NodeInfo {
@@ -51,7 +50,7 @@ impl HasPorts for InputFile {
 impl ValidateNode for InputFile {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
         let mut errors: Vec<String> = Vec::new();
-        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 0));
+        let spawn_links = graph.links_by_port(&self.must_get_link_port(0));
 
         // if multi_shot, then all spawn links must be multi-shot
         for link in spawn_links {
@@ -75,7 +74,7 @@ impl ValidateNode for InputFile {
     }
 
     fn validate_other(&self, graph: &Graph) -> Result<(), Vec<String>> {
-        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 0));
+        let spawn_links = graph.links_by_port(&self.must_get_link_port(0));
         if spawn_links.is_empty() {
             // nothing to do, so no validation needed
             return Ok(());
@@ -132,21 +131,15 @@ impl Waterfall for InputFile {
         _input_data: &Data,
         _graph: &Graph,
     ) -> WaterfallResult {
-        let link_port_out = LinkPort::new(self.info.id, 0);
+        let link_port_out = self.must_get_link_port(0);
         let mut output_data = Data::new();
         let path = Path::new(&self.data.path);
-
-        // TODO: support config.dry_run (read headers only, no rows)
 
         if self.data.multi_shot {
             let entries = match path.read_dir() {
                 Ok(entries) => entries,
                 Err(e) => {
-                    return Err(anyhow!(
-                        "Failed to read directory: {}: {}",
-                        path.display(),
-                        e
-                    ))
+                    anyhow::bail!("Failed to read directory: {}: {}", path.display(), e);
                 }
             };
 
@@ -154,11 +147,7 @@ impl Waterfall for InputFile {
                 let entry = match entry {
                     Ok(entry) => entry,
                     Err(e) => {
-                        return Err(anyhow!(
-                            "Failed to read directory entry: {}: {}",
-                            path.display(),
-                            e
-                        ))
+                        anyhow::bail!("Failed to read directory entry: {}: {}", path.display(), e)
                     }
                 };
 
@@ -169,7 +158,7 @@ impl Waterfall for InputFile {
                     match CSVData::from_path(path_str) {
                         Ok(data) => output_data.add_file(&link_port_out, data),
                         Err(e) => {
-                            return Err(anyhow!("Failed to read CSV file '{}': {}", path_str, e));
+                            anyhow::bail!("Failed to read CSV file '{}': {}", path_str, e);
                         }
                     }
                 }
@@ -180,7 +169,7 @@ impl Waterfall for InputFile {
                 match CSVData::from_path(path_str) {
                     Ok(data) => output_data.add_file(&link_port_out, data),
                     Err(e) => {
-                        return Err(anyhow!("Failed to read CSV file '{}': {}", path_str, e));
+                        anyhow::bail!("Failed to read CSV file '{}': {}", path_str, e);
                     }
                 }
             }

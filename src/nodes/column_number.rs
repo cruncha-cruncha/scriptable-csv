@@ -5,14 +5,14 @@ use crate::{
         waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
     },
     links::{
-        link::{ContentDataType, LinkPort},
+        link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::{
         node::{HasInfo, NodeInfo, NodeTrait},
         utils::EmptyStruct,
     },
-    setup::{config::Config, validate::ValidateNode},
+    setup::validate::ValidateNode,
 };
 use serde::Deserialize;
 
@@ -45,10 +45,10 @@ impl ValidateNode for ColumnNumber {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
         let mut errors: Vec<String> = Vec::new();
         let terminus_link = graph
-            .links_by_port(&LinkPort::new(self.info.id, 0))
+            .links_by_port(&self.must_get_link_port(0))
             .first()
             .map(|x| *x);
-        let spawn_links = graph.links_by_port(&LinkPort::new(self.info.id, 1));
+        let spawn_links = graph.links_by_port(&self.must_get_link_port(1));
 
         let out_multi_shot = terminus_link.map_or(false, |link| link.content.multi_shot);
 
@@ -78,7 +78,12 @@ impl ValidateNode for ColumnNumber {
 }
 
 impl Waterfall for ColumnNumber {
-    fn exec_waterfall(&self, config: &WaterfallConfig, input_data: &Data, graph: &Graph) -> WaterfallResult {
+    fn exec_waterfall(
+        &self,
+        config: &WaterfallConfig,
+        input_data: &Data,
+        graph: &Graph,
+    ) -> WaterfallResult {
         unimplemented!()
     }
 }

@@ -33,11 +33,27 @@ impl PortDescription {
     }
 }
 
+impl Into<LinkPort> for PortDescription {
+    fn into(self) -> LinkPort {
+        LinkPort {
+            node_id: self.node_id,
+            port_num: self.port_num,
+        }
+    }
+}
+
 pub trait HasPorts {
     fn get_ports(&self) -> Vec<PortDescription>;
     fn get_port(&self, link_port: &LinkPort) -> Option<PortDescription> {
         self.get_ports()
             .into_iter()
             .find(|port| port.node_id == link_port.node_id && port.port_num == link_port.port_num)
+    }
+    fn must_get_link_port(&self, port_num: u32) -> LinkPort {
+        self.get_ports()
+            .into_iter()
+            .find(|port| port.port_num == port_num)
+            .map(|port| port.into())
+            .expect(&format!("Port {} not found", port_num,))
     }
 }
