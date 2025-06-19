@@ -10,16 +10,15 @@ fn minimal_success() {
     // delete the output directory if it exists
     let output_path = root_test_path.join("output");
     if output_path.exists() {
-        std::fs::remove_dir_all(output_path).unwrap();
+        std::fs::remove_dir_all(&output_path).unwrap();
     }
 
-    // run the small-data command in the success directory
+    // run small-data command in the root_test_path
     let mut cmd = Command::cargo_bin("small-data").unwrap();
     cmd.current_dir(root_test_path);
     let _output = cmd.output().unwrap();
 
-    // assert that a new file data.csv was created in ./data/success/output?
-    // assert!(root_test_path.join("output").join("data.csv").exists());
+    // assert that a new file was created, and it matches the expected output
     assert_eq!(
         compare_csvs(
             root_test_path.join("output").join("data.csv"),
@@ -28,4 +27,7 @@ fn minimal_success() {
         true,
         "CSV files do not match"
     );
+
+    // clean up the output directory
+    std::fs::remove_dir_all(&output_path).unwrap();
 }

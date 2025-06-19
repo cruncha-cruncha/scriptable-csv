@@ -7,7 +7,7 @@ fn main() {
     let (config, graph) = match setup::parse::parse_json("./csv-spec.json") {
         Ok((config, graph)) => (config, graph),
         Err(e) => {
-            println!("Error parsing JSON: {}", e);
+            eprintln!("Error parsing JSON: {}", e);
             return;
         }
     };
@@ -15,9 +15,9 @@ fn main() {
     match setup::validate::validate(&config, &graph) {
         Ok(_) => println!("Validation successful"),
         Err(e) => {
-            println!("Validation failed:");
+            eprintln!("Validation failed:");
             for error in e {
-                println!("  - {}", error);
+                eprintln!("  - {}", error);
             }
             return;
         }
@@ -37,7 +37,7 @@ fn main() {
                 data.concat(result.data);
             }
             Err(e) => {
-                println!("Node {} execution failed: {:?}", node_id, e);
+                eprintln!("Node {} execution failed: {:?}", node_id, e);
                 break; // Skip to the next node
             }
         }
