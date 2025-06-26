@@ -103,7 +103,7 @@ impl ValidateNode for InputFile {
         // if multi_shot, then file_path must be a directory
         if self.data.multi_shot && !path.is_dir() {
             errors.push(format!(
-                "InputFile node ({}) is multi-shot, but it's file path '{}' is not a directory",
+                "InputFile node ({}) is multi-shot and it's file path '{}' is not a directory (or can't be found)",
                 self.info.id, self.data.path
             ));
         }
@@ -111,7 +111,7 @@ impl ValidateNode for InputFile {
         // if not multi_shot, then file_path must be a file
         if !self.data.multi_shot && !path.is_file() {
             errors.push(format!(
-                "InputFile node ({}) is not multi-shot, but it's file path '{}' is not a file",
+                "InputFile node ({}) is not multi-shot and it's file path '{}' is not a file (or can't be found)",
                 self.info.id, self.data.path
             ));
         }

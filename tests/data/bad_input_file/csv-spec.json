@@ -1,0 +1,50 @@
+{
+  "config": {
+    "title": "Test Flow",
+    "exec_strat": "waterfall",
+    "root_path": "./"
+  },
+  "nodes": [
+    {
+      "info": {
+        "id": 0,
+        "genus": "input_file",
+        "colour": "",
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "multi_shot": false,
+        "path": "./data/"
+      }
+    },
+    {
+      "info": {
+        "id": 1,
+        "genus": "row_filter",
+        "colour": "",
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "code": ""
+      }
+    }
+  ],
+  "links": [
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 0,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 1,
+        "port_num": 0
+      }
+    }
+  ]
+}

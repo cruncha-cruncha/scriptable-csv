@@ -1,0 +1,9 @@
+{
+  "config": {
+    "title": "Test Flow",
+    "exec_strat": "waterfall",
+    "root_path": "./"
+  },
+  "nodes": [],
+  "links": []
+}

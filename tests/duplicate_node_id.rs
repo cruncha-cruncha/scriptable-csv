@@ -1,4 +1,3 @@
-use crate::common::compare_csvs::compare_csvs;
 use assert_cmd::Command;
 mod common;
 
@@ -11,8 +10,6 @@ fn duplicate_node_id() {
     let mut cmd = Command::cargo_bin("small-data").unwrap();
     cmd.current_dir(root_test_path);
     let output = cmd.output().unwrap();
-
-    println!("Command output: {:?}", output);
 
     assert_eq!(output.status.code(), Some(1));
 

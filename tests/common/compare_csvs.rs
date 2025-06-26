@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+#[allow(dead_code)]
 pub fn compare_csvs(f1: PathBuf, f2: PathBuf) -> bool {
     // try to read the first file
     let mut rdr1 = match csv::Reader::from_path(f1) {

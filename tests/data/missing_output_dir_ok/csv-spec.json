@@ -1,0 +1,24 @@
+{
+  "config": {
+    "title": "Test Flow",
+    "exec_strat": "waterfall",
+    "root_path": "./"
+  },
+  "nodes": [
+    {
+      "info": {
+        "id": 1,
+        "genus": "output_directory",
+        "colour": "",
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "overwrite": false,
+        "create": false,
+        "path": "./output/"
+      }
+    }
+  ],
+  "links": []
+}

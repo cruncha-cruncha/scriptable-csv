@@ -84,7 +84,7 @@ impl ValidateNode for OutputDirectory {
 
         if !self.data.create && !path.is_dir() {
             errors.push(format!(
-                "OutputDirectory node {} path '{}' must be a directory.",
+                "OutputDirectory node {} path '{}' could not be found.",
                 self.info.id, self.data.path
             ));
         }

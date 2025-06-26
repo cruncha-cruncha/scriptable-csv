@@ -120,6 +120,11 @@ fn no_loop_links(graph: &Graph) -> Result<(), Vec<String>> {
 
 fn no_cycles(graph: &Graph) -> Result<(), String> {
     let node_ids: HashSet<u32> = graph.iter_nodes().map(|node| node.id()).collect();
+
+    if node_ids.is_empty() {
+        return Ok(());
+    }
+
     let start_nodes: Vec<u32> = node_ids
         .difference(&graph.iter_links().map(|link| link.end.node_id).collect())
         .cloned()
