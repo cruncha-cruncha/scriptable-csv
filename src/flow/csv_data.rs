@@ -24,14 +24,17 @@ impl CsvData {
         self.rows.push(row);
     }
 
+    #[allow(dead_code)]
     pub fn header_index(&self, col: &str) -> Option<usize> {
         self.headers.iter().position(|h| h == col)
     }
 
+    #[allow(dead_code)]
     pub fn len(&self) -> usize {
         self.rows.len()
     }
 
+    #[allow(dead_code)]
     // get value by row index and column name
     pub fn get_value(&self, row: usize, col: &str) -> Option<&String> {
         let col_index = self.header_index(col)?;

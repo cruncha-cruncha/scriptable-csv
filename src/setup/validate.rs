@@ -1,10 +1,10 @@
 use crate::{
     flow::graph::Graph,
     links::{
-        link::{ContentDataType, LinkPort},
+        link::{ContentDataType},
         port::{HasPorts, PortType},
     },
-    nodes::node::{HasInfo, Node},
+    nodes::node::{ Node},
     setup::config::Config,
 };
 use std::collections::HashSet;
@@ -75,15 +75,6 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<String>> {
             errors.extend(e);
         }
     }
-
-    // all downstream nodes must be vertically below their upstream nodes
-    // TODO: I don't think this is actually necessary?
-    // match ordered_vertically(graph) {
-    //     Ok(_) => {}
-    //     Err(e) => {
-    //         errors.extend(e);
-    //     }
-    // }
 
     if !errors.is_empty() {
         return Err(errors);
@@ -384,46 +375,6 @@ fn single_shot_control_links(graph: &Graph) -> Result<(), Vec<String>> {
                 link.start.node_id, link.start.port_num
             ));
         }
-    }
-
-    if !errors.is_empty() {
-        return Err(errors);
-    }
-
-    Ok(())
-}
-
-fn ordered_vertically(graph: &Graph) -> Result<(), Vec<String>> {
-    let mut errors: Vec<String> = Vec::new();
-
-    for node in graph.iter_nodes() {
-        let this_y = node.get_info().y;
-        
-        let spawn_ports = node
-            .get_ports()
-            .iter()
-            .filter(|port| port.port_type == PortType::Spawn)
-            .map(|port| port.into())
-            .collect::<Vec<LinkPort>>();
-
-        let downstream_nodes = spawn_ports
-            .iter()
-            .flat_map(|port| graph.links_by_port(port))
-            .map(|link| link.end.node_id)
-            .collect::<HashSet<_>>();
-
-        for down_node in downstream_nodes {
-            let down_node = match graph.get_node(down_node) {
-                Some(n) => n,
-                None => continue, // Skip if node not found
-            };
-            let other_y = down_node.get_info().y;
-            if other_y <= this_y {
-                errors.push(format!("Downstream node {} is above node {} (not vertically ordered)", down_node.id(), node.id()));
-            }
-        }
-
-        
     }
 
     if !errors.is_empty() {

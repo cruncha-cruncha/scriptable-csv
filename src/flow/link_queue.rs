@@ -34,6 +34,7 @@ impl<T> LinkQueue<T> {
         }
     }
 
+    #[allow(dead_code)]
     pub fn len(&self) -> usize {
         self.files.len()
     }
@@ -58,9 +59,7 @@ impl<T> LinkQueue<T> {
         }
 
         let pointer = pointer.unwrap();
-        if *pointer < 0 {
-            panic!("Pointer for port {:?} is negative: {}", key, pointer);
-        } else if *pointer == 0 {
+        if *pointer == 0 {
             return None;
         }
 

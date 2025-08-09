@@ -26,10 +26,12 @@ impl ExecutionQueue {
         self.nodes.push_back(node_id);
     }
 
+    #[allow(dead_code)]
     pub fn contains(&self, node_id: u32) -> bool {
         self.nodes.contains(&node_id)
     }
 
+    #[allow(dead_code)]
     pub fn pop_count(&self) -> u32 {
         self.pops
     }

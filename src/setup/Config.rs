@@ -1,5 +1,6 @@
 use serde::Deserialize;
 
+#[allow(dead_code)]
 #[derive(Deserialize, Clone, Debug)]
 pub struct Config {
     pub title: String,
