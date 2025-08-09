@@ -42,6 +42,15 @@ impl Into<LinkPort> for PortDescription {
     }
 }
 
+impl Into<LinkPort> for &PortDescription {
+    fn into(self) -> LinkPort {
+        LinkPort {
+            node_id: self.node_id,
+            port_num: self.port_num,
+        }
+    }
+}
+
 pub trait HasPorts {
     fn get_ports(&self) -> Vec<PortDescription>;
     fn get_port(&self, link_port: &LinkPort) -> Option<PortDescription> {

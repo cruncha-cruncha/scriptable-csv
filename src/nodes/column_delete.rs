@@ -1,12 +1,8 @@
 use crate::{
-    flow::{
-        data::Data,
-        graph::Graph,
-        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
-    },
+    flow::graph::Graph,
     links::{
         link::ContentDataType,
-        port::{HasPorts, PortDescription, PortType},
+        port::{HasPorts, PortDescription, PortType}, utils::LinkHelpers,
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
@@ -52,63 +48,15 @@ impl HasPorts for ColumnDelete {
 }
 
 impl ValidateNode for ColumnDelete {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
-        let mut errors: Vec<String> = Vec::new();
-        let data_link = graph
-            .links_by_port(&self.must_get_link_port(0))
-            .first()
-            .map(|x| *x);
-        let remove_link = graph
-            .links_by_port(&self.must_get_link_port(1))
-            .first()
-            .map(|x| *x);
-        let spawn_links = graph.links_by_port(&self.must_get_link_port(2));
-
-        let data_multi = data_link.map_or(false, |link| link.content.multi_shot);
-        let remove_multi = remove_link.map_or(false, |link| link.content.multi_shot);
-        let out_multi_shot = data_multi || remove_multi;
-
-        // only one data terminus can be multi-shot
-        if data_multi && remove_multi {
-            errors.push(format!(
-                "Node {} ({:?}) can only support one incoming multi-shot data link, found two.",
-                self.info.id, self.info.genus,
-            ));
-        }
-
-        // if any data terminus is multi-shot, then all data spawns must be multi-shot (if it exists)
-        for link in spawn_links {
-            if link.content.multi_shot != out_multi_shot {
-                errors.push(format!(
-                    "Node {} ({:?}) has incoming multi-shot data, but outgoing data is not multi-shot.",
-                    self.info.id,
-                    self.info.genus,
-                ));
-                break;
-            }
-        }
-
-        if !errors.is_empty() {
-            return Err(errors);
-        }
-
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
+        LinkHelpers::max_one_multi_shot_data_input(self, graph)?;
+        LinkHelpers::multi_out_iff_in(self, graph)?;
         Ok(())
     }
 
-    fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
-        // nothing else to validate
+    fn validate_other(&self, _graph: &Graph) -> Result<(), String> {
+        // nothing else to validate right now
         Ok(())
-    }
-}
-
-impl Waterfall for ColumnDelete {
-    fn exec_waterfall(
-        &self,
-        config: &WaterfallConfig,
-        input_data: &Data,
-        graph: &Graph,
-    ) -> WaterfallResult {
-        unimplemented!()
     }
 }
 

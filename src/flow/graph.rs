@@ -36,8 +36,14 @@ impl Graph {
     pub fn iter_nodes(&self) -> impl Iterator<Item = &Node> {
         self.nodes.into_iter()
     }
+}
 
-    pub fn get_upstream_functions(&self, node_id: u32) -> Vec<u32> {
+pub struct GraphHelpers {}
+
+impl GraphHelpers {
+    // returns a list of node_ids that are function nodes, linked to this node
+    // the list is ordered from closest to furthest upstream (i.e. the first item is the closest function node upstream)
+    pub fn get_upstream_function_nodes(graph: &Graph, node_id: u32) -> Vec<u32> {
         let mut already_visited: HashSet<u32> = HashSet::new();
         let mut upstream_functions: Vec<u32> = Vec::new();
         let mut candidate_nodes: Vec<u32> = vec![node_id];
@@ -46,7 +52,7 @@ impl Graph {
             let mut next_candidate_nodes: Vec<u32> = Vec::new();
 
             for node_id in candidate_nodes.iter() {
-                let incoming_control_links = self
+                let incoming_control_links = graph
                     .links_by_node(*node_id)
                     .iter()
                     .filter(|link| {
@@ -70,7 +76,7 @@ impl Graph {
             candidate_nodes = next_candidate_nodes;
         }
 
-        upstream_functions.reverse();
+        // upstream_functions.reverse();
         upstream_functions
     }
 }

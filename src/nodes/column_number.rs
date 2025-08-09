@@ -1,12 +1,8 @@
 use crate::{
-    flow::{
-        data::Data,
-        graph::Graph,
-        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
-    },
+    flow::graph::Graph,
     links::{
         link::ContentDataType,
-        port::{HasPorts, PortDescription, PortType},
+        port::{HasPorts, PortDescription, PortType}, utils::LinkHelpers,
     },
     nodes::{
         node::{HasInfo, NodeInfo, NodeTrait},
@@ -42,49 +38,16 @@ impl HasPorts for ColumnNumber {
 }
 
 impl ValidateNode for ColumnNumber {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
-        let mut errors: Vec<String> = Vec::new();
-        let terminus_link = graph
-            .links_by_port(&self.must_get_link_port(0))
-            .first()
-            .map(|x| *x);
-        let spawn_links = graph.links_by_port(&self.must_get_link_port(1));
-
-        let out_multi_shot = terminus_link.map_or(false, |link| link.content.multi_shot);
-
-        // if any data terminus is multi-shot, then all data spawns must be multi-shot (if it exists)
-        for link in spawn_links {
-            if link.content.multi_shot != out_multi_shot {
-                errors.push(format!(
-                    "Node {} ({:?}) has incoming multi-shot data, but outgoing data is not multi-shot.",
-                    self.info.id,
-                    self.info.genus,
-                ));
-                break;
-            }
-        }
-
-        if !errors.is_empty() {
-            return Err(errors);
-        }
-
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
+        // don't need this, as only one data input port!
+        // Helpers::max_one_multi_shot_data_input(self, graph)?;
+        LinkHelpers::multi_out_iff_in(self, graph)?;
         Ok(())
     }
 
-    fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
-        // nothing else to validate
+    fn validate_other(&self, _graph: &Graph) -> Result<(), String> {
+        // nothing else to validate right now
         Ok(())
-    }
-}
-
-impl Waterfall for ColumnNumber {
-    fn exec_waterfall(
-        &self,
-        config: &WaterfallConfig,
-        input_data: &Data,
-        graph: &Graph,
-    ) -> WaterfallResult {
-        unimplemented!()
     }
 }
 

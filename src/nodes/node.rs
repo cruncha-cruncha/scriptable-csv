@@ -1,8 +1,6 @@
 use crate::{
     flow::{
-        data::Data,
-        graph::Graph,
-        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
+        execution::Executable, graph::Graph, state::DataState
     },
     links::port::{HasPorts, PortDescription},
     nodes::{
@@ -115,26 +113,32 @@ impl HasPorts for Node {
 }
 
 impl ValidateNode for Node {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
         self.as_trait().validate_link_logic(graph)
     }
 
-    fn validate_other(&self, graph: &Graph) -> Result<(), Vec<String>> {
+    fn validate_other(&self, graph: &Graph) -> Result<(), String> {
         self.as_trait().validate_other(graph)
     }
 }
 
-impl Waterfall for Node {
-    fn exec_waterfall(
-        &self,
-        config: &WaterfallConfig,
-        input_data: &Data,
-        graph: &Graph,
-    ) -> WaterfallResult {
-        self.as_trait().exec_waterfall(config, input_data, graph)
+impl Executable for Node {
+    // TODO: this is just a placeholder while we implement the nodes
+    fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        match self {
+            Node::InputFile(input_file) => {
+                input_file.exec(state) 
+            }
+            Node::OutputDirectory(output_directory) => {
+                output_directory.exec(state)
+            }
+            _ => {
+                Err(format!("Node type not implemented: {:?}", self))
+            }
+        }
     }
 }
 
-pub trait NodeTrait: HasInfo + HasPorts + ValidateNode + Waterfall {}
+pub trait NodeTrait: HasInfo + HasPorts + ValidateNode {}
 
 impl NodeTrait for Node {}

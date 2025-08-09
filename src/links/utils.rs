@@ -1,4 +1,11 @@
-use crate::links::link::{Link, LinkPort};
+use crate::{
+    flow::graph::Graph,
+    links::{
+        link::{ContentDataType, Link, LinkPort},
+        port::PortType,
+    },
+    nodes::node::NodeTrait,
+};
 
 pub struct Links {
     links: Vec<Link>,
@@ -67,5 +74,81 @@ impl LinksBuilder {
         }
 
         Ok(Links { links: typed_links })
+    }
+}
+
+pub struct LinkHelpers {}
+
+impl LinkHelpers {
+    // at most one data input port can be multi-shot
+    pub fn max_one_multi_shot_data_input(
+        node: &dyn NodeTrait,
+        graph: &Graph,
+    ) -> Result<(), String> {
+        let num_multi = node
+            .get_ports()
+            .iter()
+            .filter(|p| {
+                return (p.port_type == PortType::Terminus || p.port_type == PortType::Aggregator)
+                    && p.data_type == ContentDataType::Data;
+            })
+            .flat_map(|p| graph.links_by_port(&p.into()))
+            .map(|l| l.content.multi_shot)
+            .filter(|multi| *multi)
+            .count();
+
+        if num_multi > 1 {
+            return Err(format!(
+                "Node {} ({:?}) can only support one incoming multi-shot data link, found {}.",
+                node.get_info().id,
+                node.get_info().genus,
+                num_multi,
+            ));
+        }
+
+        Ok(())
+    }
+
+    // all data output ports must be multi-shot if any data input port is multi-shot
+    // all data output ports must be single-shot if no data input port is multi-shot
+    pub fn multi_out_iff_in(node: &dyn NodeTrait, graph: &Graph) -> Result<(), String> {
+        let some_multi_in = node
+            .get_ports()
+            .iter()
+            .filter(|p| {
+                return (p.port_type == PortType::Terminus || p.port_type == PortType::Aggregator)
+                    && p.data_type == ContentDataType::Data;
+            })
+            .flat_map(|p| graph.links_by_port(&p.into()))
+            .map(|l| l.content.multi_shot)
+            .any(|multi| multi);
+
+        let bad = node
+            .get_ports()
+            .iter()
+            .filter(|p| {
+                return p.port_type == PortType::Spawn && p.data_type == ContentDataType::Data;
+            })
+            .flat_map(|p| graph.links_by_port(&p.into()))
+            .filter(|l| l.content.multi_shot != some_multi_in)
+            .count();
+
+        if bad > 0 {
+            if some_multi_in {
+                return Err(format!(
+                "Node {} ({:?}) has some incoming multi-shot data, but some outgoing data is not.",
+                node.get_info().id,
+                node.get_info().genus,
+            ));
+            } else {
+                return Err(format!(
+                "Node {} ({:?}) has only single-shot data incoming, but some outgoing data is multi-shot.",
+                node.get_info().id,
+                node.get_info().genus,
+            ));
+            }
+        }
+
+        Ok(())
     }
 }

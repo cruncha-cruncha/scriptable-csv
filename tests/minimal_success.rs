@@ -16,7 +16,8 @@ fn minimal_success() {
     // run small-data command in the root_test_path
     let mut cmd = Command::cargo_bin("small-data").unwrap();
     cmd.current_dir(root_test_path);
-    let _output = cmd.output().unwrap();
+    let output = cmd.output().unwrap();
+    assert_eq!(output.status.code(), Some(0));
 
     // assert that a new file was created, and it matches the expected output
     assert_eq!(

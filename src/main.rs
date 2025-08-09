@@ -1,6 +1,9 @@
+use core::panic;
 use std::process::ExitCode;
 
-use log::{info, debug};
+use log::{error, info};
+
+use crate::flow::execution::{self, Executable};
 
 mod flow;
 mod links;
@@ -9,68 +12,96 @@ mod setup;
 
 fn main() -> ExitCode {
     env_logger::init();
-    info!("Starting CSV Flow");
-    
+    info!("Starting Small Data Flow");
+
     let (config, graph) = match setup::parse::parse_json("./csv-spec.json") {
         Ok((config, graph)) => (config, graph),
         Err(e) => {
-            eprintln!("Error parsing JSON: {}", e);
+            error!("Error parsing JSON: {}", e);
             return 1.into();
         }
     };
     info!("JSON csv spec parsed successfully");
 
     match setup::validate::validate(&config, &graph) {
-        Ok(_) => println!("Validation successful"),
         Err(e) => {
-            eprintln!("Validation failed:");
+            error!("Validation failed:");
             for error in e {
-                eprintln!("  - {}", error);
+                error!("  - {}", error);
             }
             return 2.into();
         }
+        _ => {}
     }
-    info!("JSON csv spec parsed successfully");
+    info!("JSON csv spec validated successfully");
 
-    let execution_sequence = flow::plan::build_execution_sequence(&graph);
-    debug!("Execution sequence: {:?}", execution_sequence);
+    let mut execution_queue = execution::ExecutionQueue::build(&graph);
+    info!("Execution queue built successfully");
 
-    let run_config = flow::waterfall::WaterfallConfig::new();
-    let mut data = flow::data::Data::new();
+    let mut data_state = flow::state::DataState::new(&graph);
+    info!("Data state initialized successfully");
 
-    for node_id in execution_sequence {
-        let node = graph.get_node(node_id).expect("Node not found in graph");
-        match flow::waterfall::Waterfall::exec_waterfall(node, &run_config, &data, &graph) {
-            Ok(result) => {
-                data.concat(result.data);
+    let safety_count = 0;
+    while execution_queue.len() > 0 && safety_count < 100 {
+        let node_id = match execution_queue.pop() {
+            Some(id) => id,
+            None => {
+                info!("Execution queue is empty, exiting.");
+                break;
+            }
+        };
+
+        let node = match graph.get_node(node_id) {
+            Some(n) => n,
+            None => {
+                panic!("Node not found in graph: {}", node_id);
+            }
+        };
+
+        info!("Executing node: {}", node_id);
+        match node.exec(&mut data_state) {
+            Ok(true) => {
+                info!(
+                    "Node {} execution completed successfully, re-adding to queue",
+                    node_id
+                );
+                execution_queue.push(node_id);
+            }
+            Ok(false) => {
+                info!("Node {} execution completed successfully", node_id);
             }
             Err(e) => {
-                eprintln!("Node {} execution failed: {:?}", node_id, e);
+                error!("Error executing node {}: {}", node_id, e);
                 return 3.into();
             }
         }
     }
 
+    // TODO: remove this later, and put in better safety checks
+    if safety_count >= 100 {
+        error!("Execution queue processing exceeded safety limit, exiting.");
+        return 4.into();
+    }
+
     return 0.into();
 }
 
-fn test_lua() {
-    let mut builder = flow::builder::FunctionBuilder::new(&vec!["t"]);
-    builder
-        .add_code(r#"return t["a"] + t["b"]"#)
-        .expect("Failed to add code");
+// fn test_lua() {
+//     let mut builder = flow::scripting::ScriptBuilder::new(&vec!["t"]);
+//     builder
+//         .add_code(r#"return t["a"] + t["b"]"#);
 
-    let lua_table = builder.create_table();
-    lua_table
-        .set("a", 1)
-        .expect("Failed to set Lua table value");
-    lua_table
-        .set("b", 2)
-        .expect("Failed to set Lua table value");
+//     let lua_table = builder.create_table();
+//     lua_table
+//         .set("a", 1)
+//         .expect("Failed to set Lua table value");
+//     lua_table
+//         .set("b", 2)
+//         .expect("Failed to set Lua table value");
 
-    let result: i32 = builder.call(lua_table).expect("Failed to call function");
-    println!("Result of Lua function: {}", result);
-}
+//     let result: i32 = builder.call(lua_table).expect("Failed to call function");
+//     println!("Result of Lua function: {}", result);
+// }
 
 // need to know: what nodes to run in what order
 // for each node: what input files to use, and what output file names

@@ -1,9 +1,5 @@
 use crate::{
-    flow::{
-        data::Data,
-        graph::Graph,
-        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
-    },
+    flow::graph::Graph,
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
@@ -49,65 +45,24 @@ impl HasPorts for InputFunction {
 }
 
 impl ValidateNode for InputFunction {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
-        let mut errors: Vec<String> = Vec::new();
-        let control_links = graph.links_by_port(&self.must_get_link_port(0));
-        let spawn_links = graph.links_by_port(&self.must_get_link_port(1));
-
-        // no control links can be multi-shot
-        for link in control_links {
-            if link.content.multi_shot {
-                errors.push(format!(
-                    "Node {} ({:?}) has multi-shot control input link, but only single-shot is supported.",
-                    self.info.id,
-                    self.info.genus,
-                ));
-                break;
-            }
-        }
-
-        // no spawn control links can be multi-shot
-        for link in spawn_links {
-            if link.content.multi_shot {
-                errors.push(format!(
-                    "Node {} ({:?}) has multi-shot control output link, but only single-shot is supported.",
-                    self.info.id,
-                    self.info.genus,
-                ));
-                break;
-            }
-        }
-
-        if !errors.is_empty() {
-            return Err(errors);
-        }
-
+    fn validate_link_logic(&self, _graph: &Graph) -> Result<(), String> {
+        // the only thing to validate here would be that all links are single-shot
+        // but since all control links must be single-shot, it's easier to validate that elsewhere
         Ok(())
     }
 
-    fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
+    fn validate_other(&self, _graph: &Graph) -> Result<(), String> {
         if self.data.exposed.is_some() {
             if self.data.exposed.as_ref() == Some(&String::new()) {
-                return Err(vec![format!(
+                return Err(format!(
                     "Node {} ({:?}) has an empty 'exposed' value.",
                     self.info.id, self.info.genus,
-                )]);
+                ));
             }
         }
 
         // the code can be absolutely anything, so don't worry about it
         Ok(())
-    }
-}
-
-impl Waterfall for InputFunction {
-    fn exec_waterfall(
-        &self,
-        config: &WaterfallConfig,
-        input_data: &Data,
-        graph: &Graph,
-    ) -> WaterfallResult {
-        unimplemented!()
     }
 }
 

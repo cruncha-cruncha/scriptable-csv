@@ -1,9 +1,5 @@
 use crate::{
-    flow::{
-        data::Data,
-        graph::Graph,
-        waterfall::{Waterfall, WaterfallConfig, WaterfallResponse, WaterfallResult},
-    },
+    flow::{execution::Executable, graph::Graph, state::DataState},
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
@@ -11,9 +7,8 @@ use crate::{
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
 };
-use log::info;
 use serde::Deserialize;
-use std::path;
+use std::path::{self, Path};
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct OutputDirectory {
@@ -52,45 +47,40 @@ impl HasPorts for OutputDirectory {
 }
 
 impl ValidateNode for OutputDirectory {
-    fn validate_link_logic(&self, _graph: &Graph) -> Result<(), Vec<String>> {
+    fn validate_link_logic(&self, _graph: &Graph) -> Result<(), String> {
+        // can accept any number of single-shot and/or multi-shot data links
         Ok(())
     }
 
-    fn validate_other(&self, graph: &Graph) -> Result<(), Vec<String>> {
+    fn validate_other(&self, graph: &Graph) -> Result<(), String> {
         let aggregator_links = graph.links_by_port(&self.must_get_link_port(0));
         if aggregator_links.is_empty() {
             // nothing to do, so no validation needed
             return Ok(());
         }
 
-        let mut errors: Vec<String> = Vec::new();
         let path = path::Path::new(&self.data.path);
 
         if self.data.path.is_empty() {
-            errors.push(format!(
+            return Err(format!(
                 "OutputDirectory node ({}) has an empty file path",
                 self.info.id
             ));
-            return Err(errors);
         }
 
         // file path must be relative
         if !path.is_relative() {
-            errors.push(format!(
+            return Err(format!(
                 "OutputDirectory node {} path '{}' must be relative.",
                 self.info.id, self.data.path
             ));
         }
 
         if !self.data.create && !path.is_dir() {
-            errors.push(format!(
+            return Err(format!(
                 "OutputDirectory node {} path '{}' could not be found.",
                 self.info.id, self.data.path
             ));
-        }
-
-        if !errors.is_empty() {
-            return Err(errors);
         }
 
         // more validation performed at runtime (in exec method)
@@ -98,87 +88,44 @@ impl ValidateNode for OutputDirectory {
     }
 }
 
-impl Waterfall for OutputDirectory {
-    fn exec_waterfall(
-        &self,
-        _config: &WaterfallConfig,
-        input_data: &Data,
-        graph: &Graph,
-    ) -> WaterfallResult {
-        info!("Executing OutputDirectory node: {}", self.info.id);
+impl NodeTrait for OutputDirectory {}
 
-        // get incoming data link
-        let incoming_data_link = match graph
-            .links_by_port(&self.must_get_link_port(0))
-            .first()
-            .map(|x| *x)
-        {
-            Some(link) => link,
-            None => {
-                return Ok(WaterfallResponse::empty());
-            }
-        };
-
-        // get data from the incoming data link upstream link port
-        let incoming_data = input_data.get_iter(&incoming_data_link.start);
-
-        // define path
-        let path = path::Path::new(&self.data.path);
-
-        // create directory if it does not exist
-        if !path.exists() {
-            if self.data.create {
-                match std::fs::create_dir_all(path) {
-                    Ok(_) => {
-                        // directory created successfully
-                    }
-                    Err(e) => {
-                        anyhow::bail!(
-                            "Failed to create output directory '{}': {}",
-                            self.data.path,
-                            e
-                        );
-                    }
-                }
-            } else {
-                anyhow::bail!(
-                    "Output directory '{}' does not exist and create is false.",
-                    self.data.path
-                );
-            }
+impl Executable for OutputDirectory {
+    fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        let path = Path::new(&self.data.path);
+        if self.data.create {
+            std::fs::create_dir_all(path).map_err(|e| {
+                format!(
+                    "OutputDirectory node {}: failed to create directory '{}': {}",
+                    self.info.id, self.data.path, e
+                )
+            })?;
         }
 
-        for file in incoming_data {
-            let file_path = path.join(file.name());
-            if file_path.exists() && !self.data.overwrite {
-                anyhow::bail!(
-                    "File '{}' already exists and overwrite is false.",
-                    file_path.display()
-                );
+        let files = state.get_next_csv_data(&self.must_get_link_port(0));
+        for file in files.iter() {
+            let file = *file;
+
+            let file_path = path.join(&file.name);
+            if !self.data.overwrite && file_path.exists() {
+                return Err(format!(
+                    "OutputDirectory node {}: file '{}' already exists and overwrite is false.",
+                    self.info.id, file.name
+                ));
             }
 
-            // parse file path to a string
-            let file_path = match file_path.to_str() {
-                Some(path_str) => path_str,
-                None => {
-                    anyhow::bail!(
-                        "Invalid file path '{}': contains invalid UTF-8 characters.",
-                        file_path.display()
-                    );
-                }
-            };
-
-            // write the file to the output directory
-            match file.write_to_path(file_path) {
-                Ok(_) => {}
-                Err(e) => {
-                    anyhow::bail!("Failed to write file '{}': {}", file_path, e);
-                }
-            }
+            file.write_to_path(&file_path).map_err(|e| {
+                format!(
+                    "OutputDirectory node {}: failed to write file '{}': {}",
+                    self.info.id, file.name, e
+                )
+            })?;
         }
 
-        Ok(WaterfallResponse::empty())
+        if files.is_empty() && state.all_queues_closed(&self.must_get_link_port(0)) {
+            return Ok(false);
+        }
+
+        Ok(false)
     }
 }
-
-impl NodeTrait for OutputDirectory {}

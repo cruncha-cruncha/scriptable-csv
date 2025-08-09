@@ -1,13 +1,8 @@
 use crate::{
-    flow::{
-        code_block::{CanCreateCodeBlock, HasScriptFn},
-        data::Data,
-        graph::Graph,
-        waterfall::{Waterfall, WaterfallConfig, WaterfallResult},
-    },
+    flow::graph::Graph,
     links::{
         link::ContentDataType,
-        port::{HasPorts, PortDescription, PortType},
+        port::{HasPorts, PortDescription, PortType}, utils::LinkHelpers,
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
@@ -38,19 +33,17 @@ impl HasInfo for ColumnSynthesize {
     }
 }
 
-impl HasScriptFn for ColumnSynthesize {
-    fn get_fn_name(&self) -> String {
-        "synth".to_string()
-    }
-    fn get_fn_params(&self) -> Vec<String> {
-        vec!["row".to_string()]
-    }
-    fn get_code(&self) -> String {
-        self.data.code.clone()
-    }
-}
-
-impl CanCreateCodeBlock for ColumnSynthesize {}
+// impl HasScriptFn for ColumnSynthesize {
+//     fn get_fn_name(&self) -> String {
+//         "synth".to_string()
+//     }
+//     fn get_fn_params(&self) -> Vec<String> {
+//         vec!["row".to_string()]
+//     }
+//     fn get_code(&self) -> String {
+//         self.data.code.clone()
+//     }
+// }
 
 impl HasPorts for ColumnSynthesize {
     fn get_ports(&self) -> Vec<PortDescription> {
@@ -68,63 +61,17 @@ impl HasPorts for ColumnSynthesize {
 }
 
 impl ValidateNode for ColumnSynthesize {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
-        let mut errors: Vec<String> = Vec::new();
-        let terminus_link = graph
-            .links_by_port(&self.must_get_link_port(0))
-            .first()
-            .map(|x| *x);
-        let control_links = graph.links_by_port(&self.must_get_link_port(1));
-        let spawn_links = graph.links_by_port(&self.must_get_link_port(2));
-
-        // no control links can be multi-shot
-        for link in control_links {
-            if link.content.multi_shot {
-                errors.push(format!(
-                    "Node {} ({:?}) has multi-shot control link, but only single-shot is supported.",
-                    self.info.id,
-                    self.info.genus,
-                ));
-                break;
-            }
-        }
-
-        let out_multi_shot = terminus_link.map_or(false, |link| link.content.multi_shot);
-
-        // if any data terminus is multi-shot, then all data spawns must be multi-shot (if it exists)
-        for link in spawn_links {
-            if link.content.multi_shot != out_multi_shot {
-                errors.push(format!(
-                    "Node {} ({:?}) has incoming multi-shot data, but outgoing data is not multi-shot.",
-                    self.info.id,
-                    self.info.genus,
-                ));
-                break;
-            }
-        }
-
-        if !errors.is_empty() {
-            return Err(errors);
-        }
-
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
+        // don't need this, as only one data input port!
+        // Helpers::max_one_multi_shot_data_input(self, graph)?;
+        LinkHelpers::multi_out_iff_in(self, graph)?;
         Ok(())
     }
 
-    fn validate_other(&self, _graph: &Graph) -> Result<(), Vec<String>> {
-        // empty string is a valid name, if a little bit unusual
-        // the code will either work or it won't lol
+    fn validate_other(&self, _graph: &Graph) -> Result<(), String> {
+        // any string is a valid column name (including an empty string)
+        // no other validation needed right now
         Ok(())
-    }
-}
-
-impl Waterfall for ColumnSynthesize {
-    fn exec_waterfall(
-        &self,
-        config: &WaterfallConfig,
-        input_data: &Data,
-        graph: &Graph,
-    ) -> WaterfallResult {
-        unimplemented!()
     }
 }
 

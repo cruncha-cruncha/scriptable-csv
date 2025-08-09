@@ -1,7 +1,10 @@
 use crate::{
     flow::graph::Graph,
-    links::port::{HasPorts, PortType},
-    nodes::node::Node,
+    links::{
+        link::{ContentDataType, LinkPort},
+        port::{HasPorts, PortType},
+    },
+    nodes::node::{HasInfo, Node},
     setup::config::Config,
 };
 use std::collections::HashSet;
@@ -25,24 +28,8 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<String>> {
         }
     }
 
-    // ports exist, spawn -> terminus/aggregator, and content types must match
+    // ports exist, spawn -> terminus/aggregator, and content types match
     match valid_link_start_end(graph) {
-        Ok(_) => {}
-        Err(e) => {
-            errors.extend(e);
-        }
-    }
-
-    // graph must not have any cycles
-    match no_cycles(graph) {
-        Ok(_) => {}
-        Err(e) => {
-            errors.push(e);
-        }
-    }
-
-    // every input function must have a unique name
-    match unique_input_function_names(graph) {
         Ok(_) => {}
         Err(e) => {
             errors.extend(e);
@@ -57,8 +44,40 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<String>> {
         }
     }
 
+    // all control links must be single-shot
+    match single_shot_control_links(graph) {
+        Ok(_) => {}
+        Err(e) => {
+            errors.extend(e);
+        }
+    }
+
+    // graph must not have any cycles
+    match no_cycles(graph) {
+        Ok(_) => {}
+        Err(e) => {
+            errors.push(e);
+        }
+    }
+
+    // every input function must have a unique name (if set)
+    match unique_input_function_names(graph) {
+        Ok(_) => {}
+        Err(e) => {
+            errors.extend(e);
+        }
+    }
+
     // see ValidateNode trait for details
     match validate_nodes(graph) {
+        Ok(_) => {}
+        Err(e) => {
+            errors.extend(e);
+        }
+    }
+
+    // all downstream nodes must be vertically below their upstream nodes
+    match ordered_vertically(graph) {
         Ok(_) => {}
         Err(e) => {
             errors.extend(e);
@@ -335,14 +354,14 @@ fn validate_nodes(graph: &Graph) -> Result<(), Vec<String>> {
         match node.validate_link_logic(graph) {
             Ok(_) => {}
             Err(e) => {
-                errors.extend(e);
+                errors.push(e);
             }
         }
 
         match node.validate_other(graph) {
             Ok(_) => {}
             Err(e) => {
-                errors.extend(e);
+                errors.push(e);
             }
         }
     }
@@ -354,7 +373,66 @@ fn validate_nodes(graph: &Graph) -> Result<(), Vec<String>> {
     Ok(())
 }
 
+fn single_shot_control_links(graph: &Graph) -> Result<(), Vec<String>> {
+    let mut errors: Vec<String> = Vec::new();
+
+    for link in graph.iter_links() {
+        if link.content.data_type == ContentDataType::Control && !link.content.multi_shot {
+            errors.push(format!(
+                "Control links must be single-shot, found multi-shot at {}:{}",
+                link.start.node_id, link.start.port_num
+            ));
+        }
+    }
+
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    Ok(())
+}
+
+fn ordered_vertically(graph: &Graph) -> Result<(), Vec<String>> {
+    let mut errors: Vec<String> = Vec::new();
+
+    for node in graph.iter_nodes() {
+        let this_y = node.get_info().y;
+        
+        let spawn_ports = node
+            .get_ports()
+            .iter()
+            .filter(|port| port.port_type == PortType::Spawn)
+            .map(|port| port.into())
+            .collect::<Vec<LinkPort>>();
+
+        let downstream_nodes = spawn_ports
+            .iter()
+            .flat_map(|port| graph.links_by_port(port))
+            .map(|link| link.end.node_id)
+            .collect::<HashSet<_>>();
+
+        for down_node in downstream_nodes {
+            let down_node = match graph.get_node(down_node) {
+                Some(n) => n,
+                None => continue, // Skip if node not found
+            };
+            let other_y = down_node.get_info().y;
+            if other_y <= this_y {
+                errors.push(format!("Downstream node {} is above node {} (not vertically ordered)", down_node.id(), node.id()));
+            }
+        }
+
+        
+    }
+
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    Ok(())
+}
+
 pub trait ValidateNode {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>>;
-    fn validate_other(&self, graph: &Graph) -> Result<(), Vec<String>>;
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), String>;
+    fn validate_other(&self, graph: &Graph) -> Result<(), String>;
 }

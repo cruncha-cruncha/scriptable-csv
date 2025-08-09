@@ -1,19 +1,14 @@
 use crate::{
-    flow::{
-        data::{CSVData, Data},
-        graph::Graph,
-        waterfall::{Waterfall, WaterfallConfig, WaterfallResponse, WaterfallResult},
-    },
+    flow::{ execution::Executable, graph::Graph, state::DataState, csv_data::CsvData },
     links::{
-        link::{ContentDataType},
+        link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::ValidateNode,
 };
-use log::info;
 use serde::Deserialize;
-use std::path::Path;
+use std::{fs, path::Path};
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct InputFile {
@@ -49,52 +44,51 @@ impl HasPorts for InputFile {
 }
 
 impl ValidateNode for InputFile {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), Vec<String>> {
-        let mut errors: Vec<String> = Vec::new();
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
         let spawn_links = graph.links_by_port(&self.must_get_link_port(0));
 
         // if multi_shot, then all spawn links must be multi-shot
+        // if not multi_shot, then all spawn links must be single-shot
         for link in spawn_links {
             if link.content.multi_shot != self.data.multi_shot {
-                errors.push(format!(
-                    "Node {} ({:?}) has output data that with multi-shot {}, but node is multi-shot {}.",
-                    self.info.id,
-                    self.info.genus,
-                    link.content.multi_shot,
-                    self.data.multi_shot
-                ));
-                break;
+                if self.data.multi_shot {
+                    return Err(format!(
+                        "Node {} ({:?}) is multi-shot, but some outgoing links are not.",
+                        self.info.id,
+                        self.info.genus,
+                    ));
+                } else {
+                    return Err(format!(
+                        "Node {} ({:?}) is single-shot, but some outgoing links are multi-shot.",
+                        self.info.id,
+                        self.info.genus,
+                    ));
+                }
             }
-        }
-
-        if !errors.is_empty() {
-            return Err(errors);
         }
 
         Ok(())
     }
 
-    fn validate_other(&self, graph: &Graph) -> Result<(), Vec<String>> {
+    fn validate_other(&self, graph: &Graph) -> Result<(), String> {
         let spawn_links = graph.links_by_port(&self.must_get_link_port(0));
         if spawn_links.is_empty() {
             // nothing to do, so no validation needed
             return Ok(());
         }
 
-        let mut errors: Vec<String> = Vec::new();
-        let path = Path::new(&self.data.path);
-
         if self.data.path.is_empty() {
-            errors.push(format!(
+            return Err(format!(
                 "InputFile node ({}) has an empty file path",
                 self.info.id
             ));
-            return Err(errors);
         }
+
+        let path: &Path = Path::new(&self.data.path);
 
         // file_path must be relative
         if !path.is_relative() {
-            errors.push(format!(
+            return Err(format!(
                 "InputFile node ({}) file path '{}' must be relative",
                 self.info.id, self.data.path
             ));
@@ -102,7 +96,7 @@ impl ValidateNode for InputFile {
 
         // if multi_shot, then file_path must be a directory
         if self.data.multi_shot && !path.is_dir() {
-            errors.push(format!(
+            return Err(format!(
                 "InputFile node ({}) is multi-shot and it's file path '{}' is not a directory (or can't be found)",
                 self.info.id, self.data.path
             ));
@@ -110,14 +104,10 @@ impl ValidateNode for InputFile {
 
         // if not multi_shot, then file_path must be a file
         if !self.data.multi_shot && !path.is_file() {
-            errors.push(format!(
+            return Err(format!(
                 "InputFile node ({}) is not multi-shot and it's file path '{}' is not a file (or can't be found)",
                 self.info.id, self.data.path
             ));
-        }
-
-        if !errors.is_empty() {
-            return Err(errors);
         }
 
         // more validation performed at runtime (in exec method)
@@ -125,61 +115,57 @@ impl ValidateNode for InputFile {
     }
 }
 
-impl Waterfall for InputFile {
-    fn exec_waterfall(
-        &self,
-        _config: &WaterfallConfig,
-        _input_data: &Data,
-        _graph: &Graph,
-    ) -> WaterfallResult {
-        info!("Executing InputFile node: {}", self.info.id);
+impl NodeTrait for InputFile {}
 
-        let link_port_out = self.must_get_link_port(0);
-        let mut output_data = Data::new();
+impl Executable for InputFile {
+    fn exec(&self, state: &mut DataState) -> Result<bool, String> {
         let path = Path::new(&self.data.path);
-
-        if self.data.multi_shot {
-            let entries = match path.read_dir() {
-                Ok(entries) => entries,
-                Err(e) => {
-                    anyhow::bail!("Failed to read directory: {}: {}", path.display(), e);
-                }
+        if !self.data.multi_shot {
+            let file = match CsvData::read_from_path(path) {
+                Ok(file) => file,
+                Err(e) => return Err(format!("Failed to read file '{:?}': {}", path, e)),
             };
 
-            for entry in entries {
-                let entry = match entry {
-                    Ok(entry) => entry,
-                    Err(e) => {
-                        anyhow::bail!("Failed to read directory entry: {}: {}", path.display(), e)
-                    }
-                };
-
-                let entry_path = entry.path();
-                if entry_path.is_file() && entry_path.extension().map_or(false, |ext| ext == "csv")
-                {
-                    let path_str = entry_path.to_str().unwrap_or("");
-                    match CSVData::from_path(path_str) {
-                        Ok(data) => output_data.add_file(&link_port_out, data),
-                        Err(e) => {
-                            anyhow::bail!("Failed to read CSV file '{}': {}", path_str, e);
-                        }
-                    }
-                }
-            }
-        } else {
-            if path.is_file() && path.extension().map_or(false, |ext| ext == "csv") {
-                let path_str = path.to_str().unwrap_or("");
-                match CSVData::from_path(path_str) {
-                    Ok(data) => output_data.add_file(&link_port_out, data),
-                    Err(e) => {
-                        anyhow::bail!("Failed to read CSV file '{}': {}", path_str, e);
-                    }
-                }
-            }
+            state.add_csv_data(&self.must_get_link_port(0), file);
+            return Ok(false);
         }
 
-        Ok(WaterfallResponse::new(output_data))
+        let already_read = state.get_file_names(&self.must_get_link_port(0));
+
+        let paths = fs::read_dir(path).unwrap();
+        for dir_entry in paths {
+            if dir_entry.is_err() {
+                return Err(format!(
+                    "Failed to read directory '{}': {}",
+                    self.data.path,
+                    dir_entry.unwrap_err()
+                ));
+            }
+            let path = dir_entry.unwrap().path();
+
+            if !path.is_file() {
+                continue; // skip non-file entries
+            } else if !path.extension().map_or(false, |ext| ext == "csv") {
+                continue; // skip non-CSV files
+            }
+
+            let file_name = CsvData::file_name_from_path(&path)?;
+            if already_read
+                .map_or(false, |names| names.contains(&file_name))
+            {
+                // already read this file, skip it
+                continue;
+            }
+
+            let file = match CsvData::read_from_path(&path) {
+                Ok(file) => file,
+                Err(e) => return Err(format!("Failed to read file '{:?}': {}", path, e)),
+            };
+
+            state.add_csv_data(&self.must_get_link_port(0), file);
+            return Ok(true);
+        }
+
+        Ok(false)
     }
 }
-
-impl NodeTrait for InputFile {}
