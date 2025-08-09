@@ -1,5 +1,5 @@
 use crate::{
-    flow::graph::Graph,
+    flow::{graph::Graph, scripting::CanBuildScript},
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType}, utils::LinkHelpers,
@@ -20,9 +20,12 @@ pub struct RowSortData {
     pub code: String,
 }
 
-// aka the body in Array.sort((r1, r2) => { ... }), but also has access to f
-// so is more like a special function (f, r1, r2) => { ... return 1/0/-1; }
-// sort is stable
+// aka the body in Array.sort((r1, r2) => { ... })
+// expects an integer to be returned:
+// A negative value indicates that r1 should come before r2.
+// A positive value indicates that r1 should come after r2.
+// Zero or NaN indicates that r1 and r2 are considered equal.
+// sort is stable (I hope?)
 
 impl HasInfo for RowSort {
     fn get_info(&self) -> &NodeInfo {
@@ -30,17 +33,17 @@ impl HasInfo for RowSort {
     }
 }
 
-// impl HasScriptFn for RowSort {
-//     fn get_fn_name(&self) -> String {
-//         "sort".to_string()
-//     }
-//     fn get_fn_params(&self) -> Vec<String> {
-//         vec!["r1".to_string(), "r2".to_string()]
-//     }
-//     fn get_code(&self) -> String {
-//         self.data.code.clone()
-//     }
-// }
+impl CanBuildScript for RowSort {
+    fn fn_name(&self) -> String {
+        "sort".to_string()
+    }
+    fn fn_params(&self) -> Vec<String> {
+        vec!["row_1".to_string(), "row_2".to_string()]
+    }
+    fn fn_code(&self) -> String {
+        self.data.code.clone()
+    }
+}
 
 impl HasPorts for RowSort {
     fn get_ports(&self) -> Vec<PortDescription> {

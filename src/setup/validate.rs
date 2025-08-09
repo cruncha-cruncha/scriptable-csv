@@ -77,12 +77,13 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<String>> {
     }
 
     // all downstream nodes must be vertically below their upstream nodes
-    match ordered_vertically(graph) {
-        Ok(_) => {}
-        Err(e) => {
-            errors.extend(e);
-        }
-    }
+    // TODO: I don't think this is actually necessary?
+    // match ordered_vertically(graph) {
+    //     Ok(_) => {}
+    //     Err(e) => {
+    //         errors.extend(e);
+    //     }
+    // }
 
     if !errors.is_empty() {
         return Err(errors);
@@ -377,7 +378,7 @@ fn single_shot_control_links(graph: &Graph) -> Result<(), Vec<String>> {
     let mut errors: Vec<String> = Vec::new();
 
     for link in graph.iter_links() {
-        if link.content.data_type == ContentDataType::Control && !link.content.multi_shot {
+        if link.content.data_type == ContentDataType::Control && link.content.multi_shot {
             errors.push(format!(
                 "Control links must be single-shot, found multi-shot at {}:{}",
                 link.start.node_id, link.start.port_num

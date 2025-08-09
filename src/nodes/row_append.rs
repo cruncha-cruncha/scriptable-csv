@@ -19,22 +19,17 @@ pub struct RowAppend {
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct RowAppendData {
+    pub name: String,
     pub multi_file_out: bool,
 }
 
-// multi_file_out can only be true if both conditions are met:
-// - exactly one multi_shot input data link input
-// - at least one non-multi_shot input data link input
-// otherwise, multi_file_out is false and disabled
+// multi_file_out can only be true iff there is no more than one multi_shot input data link input
 // if multi_file_out is true, then all non-multi_shot input data is appended to every file of the multi_shot input
 // if multi_file_out is false, the all data is collapsed into a single file
-// rows are appended in alphabetical order of their original file name
-// the output file does not have a name
-// if the global error level is "fail", then all input data files must have exactly the same headers
-// otherwise, the output file will add headers as necessary. headers are added to the front; the last appended file will have the first headers
-
-// this node is going to abuse the data holder: save files to a LinkPort that doesn't exist
-// so we can wait to release the file until all data is appended
+// rows are appended in effectively random order
+// all files must have the same headers: it's a runtime error if they don't
+// name is the file name of the output file if multi_file_out is false
+// if multi_file_out is true, then name is ignored, and output files get the same name as the multi_shot input
 
 impl HasInfo for RowAppend {
     fn get_info(&self) -> &NodeInfo {
@@ -63,7 +58,7 @@ impl ValidateNode for RowAppend {
                 .filter(|link| link.content.multi_shot)
                 .count();
 
-            if count != 1 {
+            if count > 1 {
                 return Err(format!(
                     "Node {} ({:?}) has multi_file_out: true, but does not have exactly one multi-shot data link.",
                     self.info.id, self.info.genus

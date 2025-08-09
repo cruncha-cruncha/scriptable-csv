@@ -1,5 +1,9 @@
 use std::collections::HashSet;
 
+use log::debug;
+
+use crate::flow::state::DataState;
+
 pub struct ScriptBuilder {
     instance: mlua::Lua,
     name: String,
@@ -45,10 +49,12 @@ impl ScriptBuilder {
             self.code.join("\n"),
         );
 
+        debug!("Compiling Lua function:\n{}", chunk);
+
         self.func = self
             .instance
             .load(&chunk)
-            .into_function()
+            .eval()
             .map(|f| Some(f))?;
 
         Ok(())
@@ -68,7 +74,7 @@ impl ScriptBuilder {
             .call::<T>(args)
     }
 
-    pub fn row_to_table(&self, headers: &Vec<String>, row: &Vec<String>) -> mlua::Table {
+    pub fn row_as_table(&self, headers: &Vec<String>, row: &Vec<String>) -> mlua::Table {
         if headers.len() != row.len() {
             panic!(
                 "Headers and row length mismatch: {} vs {}",
@@ -90,5 +96,12 @@ impl ScriptBuilder {
         }
 
         table
+    }
+
+    pub fn add_all_upstream_code(&mut self, node_id: u32, state: &DataState) {
+        let upstream_code = state.get_all_func_code(node_id);
+        for code in upstream_code {
+            self.add_code(code);
+        }
     }
 }

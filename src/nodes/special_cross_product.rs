@@ -1,5 +1,5 @@
 use crate::{
-    flow::graph::Graph,
+    flow::{graph::Graph, scripting::CanBuildScript},
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType}, utils::LinkHelpers,
@@ -20,7 +20,7 @@ pub struct SpecialCrossProductData {
     pub code: String,
 }
 
-// output csv always has headers from both csvs
+// output csv always has headers from both csvs; all headers from terminus 0 then all from terminus 1
 // all rows from terminus 0 are always included in the output, can filter out non-matches later if desired
 // special func (f, r1, r2) => { ... return true/false; }, and r2 will only be included if true
 // instead of using r("column") to get values for this row, use r1("column") and r2("column")
@@ -31,17 +31,17 @@ impl HasInfo for SpecialCrossProduct {
     }
 }
 
-// impl HasScriptFn for SpecialCrossProduct {
-//     fn get_fn_name(&self) -> String {
-//         "product".to_string()
-//     }
-//     fn get_fn_params(&self) -> Vec<String> {
-//         vec!["r1".to_string(), "r2".to_string()]
-//     }
-//     fn get_code(&self) -> String {
-//         self.data.code.clone()
-//     }
-// }
+impl CanBuildScript for SpecialCrossProduct {
+    fn fn_name(&self) -> String {
+        "product".to_string()
+    }
+    fn fn_params(&self) -> Vec<String> {
+        vec!["row_1".to_string(), "row_2".to_string()]
+    }
+    fn fn_code(&self) -> String {
+        self.data.code.clone()
+    }
+}
 
 impl HasPorts for SpecialCrossProduct {
     fn get_ports(&self) -> Vec<PortDescription> {

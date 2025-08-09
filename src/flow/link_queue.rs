@@ -1,5 +1,7 @@
 use std::collections::{HashMap, VecDeque};
 
+use log::debug;
+
 use crate::links::link::LinkPort;
 
 pub struct LinkQueue<T> {
@@ -12,10 +14,6 @@ pub struct LinkQueue<T> {
 
 impl<T> LinkQueue<T> {
     pub fn new(pointers: Vec<LinkPort>) -> Self {
-        if pointers.is_empty() {
-            panic!("LinkQueue must be initialized with at least one pointer");
-        }
-
         LinkQueue {
             closed: false,
             files: VecDeque::new(),
@@ -43,6 +41,9 @@ impl<T> LinkQueue<T> {
     pub fn insert(&mut self, val: T) {
         if self.closed {
             panic!("Cannot insert into a closed LinkQueue");
+        } else if self.pointers.is_empty() {
+            debug!("Dropping data inserted into a LinkQueue with no pointers");
+            return;
         }
         self.files.push_front(val);
         self.pointers.iter_mut().for_each(|(_, pointer)| {

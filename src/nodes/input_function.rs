@@ -1,5 +1,5 @@
 use crate::{
-    flow::graph::Graph,
+    flow::{execution::Executable, graph::Graph, state::DataState},
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
@@ -21,7 +21,7 @@ pub struct InputFunctionData {
     pub code: String,
 }
 
-// exposes = when this flow is exported, anything with an 'exposed' value will show up as a field in the node
+// exposed = when this flow is exported, anything with an 'exposed' value will show up as a field in the node
 // code = any code; anything at all
 
 impl HasInfo for InputFunction {
@@ -67,3 +67,10 @@ impl ValidateNode for InputFunction {
 }
 
 impl NodeTrait for InputFunction {}
+
+impl Executable for InputFunction {
+    fn exec(&self, _state: &mut DataState) -> Result<bool, String> {
+        // nothing to do here, function will be pulled in when needed
+        Ok(true)
+    }
+}

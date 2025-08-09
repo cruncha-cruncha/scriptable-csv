@@ -1,5 +1,5 @@
 use crate::{
-    flow::graph::Graph,
+    flow::{csv_data::CsvData, execution::Executable, graph::Graph, state::DataState},
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
@@ -17,14 +17,17 @@ pub struct InputLiteral {
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct InputLiteralData {
+    pub name: String,
+    pub exposed: bool,
     pub content: String,
 }
 
+// name = name of the file
+// exposed = whether or not this will be exposed as a port when this flow is exported
 // content = actual text representation of a csv, with newline characters and double quote encoding
-// for example:
-// "col1","col2","col3"
-// "data1.1","data1.2","data1.3"
-// "data2.1","data2.2","data2.3"
+// for example: "col1","col2","col3"\n"data1.1","data1.2","data1.3"\n"data2.1","data2.2","data2.3"
+
+// TODO: make sure that name is unique within the script (if exposed to upper level)
 
 impl HasInfo for InputLiteral {
     fn get_info(&self) -> &NodeInfo {
@@ -67,3 +70,14 @@ impl ValidateNode for InputLiteral {
 }
 
 impl NodeTrait for InputLiteral {}
+
+impl Executable for InputLiteral {
+    fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        let data = CsvData::read_from_str(&self.data.name, &self.data.content)
+            .map_err(|e| format!("Error reading CSV data: {}", e))?;
+        let output_port = self.must_get_link_port(0);
+        state.add_csv_data(&output_port, data);
+        state.close_queue(&output_port);
+        Ok(true)
+    }
+}

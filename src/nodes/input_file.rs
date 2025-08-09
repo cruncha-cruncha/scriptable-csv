@@ -127,7 +127,8 @@ impl Executable for InputFile {
             };
 
             state.add_csv_data(&self.must_get_link_port(0), file);
-            return Ok(false);
+            state.close_queue(&self.must_get_link_port(0));
+            return Ok(true);
         }
 
         let already_read = state.get_file_names(&self.must_get_link_port(0));
@@ -163,9 +164,10 @@ impl Executable for InputFile {
             };
 
             state.add_csv_data(&self.must_get_link_port(0), file);
-            return Ok(true);
+            return Ok(false);
         }
 
-        Ok(false)
+        state.close_queue(&self.must_get_link_port(0));
+        Ok(true)
     }
 }

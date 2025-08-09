@@ -20,14 +20,15 @@ pub struct ColumnClone {
 
 // terminus 0 = the output csv
 // terminus 1 = the csv with header columns that will be cloned
-// cloned headers will be suffixed with "_clone", maintain sort order, but exist before all original headers
-// so if termins 0 has headers A, B, C
+// cloned headers will be suffixed with "_clone", appear in sort order of original headers, and be appended to the back
+// so if terminus 0 has headers A, B, C
 // and terminus 1 has headers B, D, A
-// then the output csv will have headers B_clone, A_clone, A, B, C,
+// then the output csv will have headers A, B, C, A_clone, B_clone
 // duplicates are respected, but will clone the first instance of the header
 // so if terminus 0 has headers A(00), A(01)
 // and terminus 1 has headers A(10), A(11)
-// then the output csv will have headers A(00)_clone, A(00)_clone, A(00), A(01)
+// then the output csv will have headers A(00), A(01), A(00)_clone, A(00)_clone
+// -> the column A(01) is not cloned
 
 impl HasInfo for ColumnClone {
     fn get_info(&self) -> &NodeInfo {

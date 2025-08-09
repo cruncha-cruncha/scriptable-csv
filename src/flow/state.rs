@@ -1,8 +1,4 @@
-use core::panic;
-use std::{
-    collections::{HashMap, HashSet},
-    hash::Hash,
-};
+use std::{collections::{HashMap, HashSet}, rc::Rc};
 
 use crate::{
     flow::{
@@ -17,7 +13,7 @@ pub struct DataState<'a> {
     // graph is needed to find links when given a link port, and to find upstream function code
     graph: &'a Graph,
     // key = link port (assumed to be the start of a link), value = queue of files
-    files: HashMap<LinkPort, LinkQueue<CsvData>>,
+    files: HashMap<LinkPort, LinkQueue<Rc<CsvData>>>,
     // We need to know what files have been read, and CsvData might get dropped / not exist in the first place
     file_names: HashMap<LinkPort, HashSet<String>>,
 }
@@ -63,7 +59,7 @@ impl<'a> DataState<'a> {
             .insert(data.name.clone());
 
         if let Some(queue) = self.files.get_mut(key) {
-            queue.insert(data);
+            queue.insert(data.into());
         } else {
             let pointers = self
                 .graph
@@ -73,19 +69,17 @@ impl<'a> DataState<'a> {
                 .map(|link| link.end.clone())
                 .collect::<Vec<_>>();
 
-            if pointers.is_empty() {
-                // fail silently if there are no outgoing links from this port: the data will never be used
-                return;
-            }
+            // a queue with no pointers is valid and useful for tracking open/close
+            // but data inserted into it will be silently dropped
 
-            let mut queue: LinkQueue<CsvData> = LinkQueue::new(pointers);
-            queue.insert(data);
+            let mut queue: LinkQueue<Rc<CsvData>> = LinkQueue::new(pointers);
+            queue.insert(data.into());
             self.files.insert(key.clone(), queue);
         }
     }
 
     // key is assumed to be the end of one or more links
-    pub fn get_next_csv_data(&mut self, key: &LinkPort) -> Vec<&CsvData> {
+    pub fn get_next_csv_data(&mut self, key: &LinkPort) -> Vec<Rc<CsvData>> {
         let link_starts = self
             .graph
             .links_by_port(key)
@@ -94,13 +88,13 @@ impl<'a> DataState<'a> {
             .map(|link| link.start.clone())
             .collect::<Vec<_>>();
 
-        let mut out: Vec<&CsvData> = Vec::new();
+        let mut out: Vec<Rc<CsvData>> = Vec::new();
         for (port, queue) in self.files.iter_mut() {
             if !link_starts.contains(port) {
                 continue;
             }
             if let Some(data) = queue.get_next(key) {
-                out.push(data);
+                out.push(data.clone());
             }
         }
 

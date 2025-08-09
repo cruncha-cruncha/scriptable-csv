@@ -104,8 +104,6 @@ impl Executable for OutputDirectory {
 
         let files = state.get_next_csv_data(&self.must_get_link_port(0));
         for file in files.iter() {
-            let file = *file;
-
             let file_path = path.join(&file.name);
             if !self.data.overwrite && file_path.exists() {
                 return Err(format!(
@@ -123,7 +121,7 @@ impl Executable for OutputDirectory {
         }
 
         if files.is_empty() && state.all_queues_closed(&self.must_get_link_port(0)) {
-            return Ok(false);
+            return Ok(true);
         }
 
         Ok(false)

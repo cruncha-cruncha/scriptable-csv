@@ -21,6 +21,9 @@ pub struct ColumnNumber {
 // adds a new column called "number" to the csv
 // it is always the leftmost column
 // it's values are 1 for the first row, 2 for the second row, etc.
+// so if input file has headers A, B, C
+// output will have headers number, A, B, C
+// if input is number, A, B, C then output is number, number, A, B, C
 
 impl HasInfo for ColumnNumber {
     fn get_info(&self) -> &NodeInfo {
@@ -40,7 +43,7 @@ impl HasPorts for ColumnNumber {
 impl ValidateNode for ColumnNumber {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
         // don't need this, as only one data input port!
-        // Helpers::max_one_multi_shot_data_input(self, graph)?;
+        // LinkHelpers::max_one_multi_shot_data_input(self, graph)?;
         LinkHelpers::multi_out_iff_in(self, graph)?;
         Ok(())
     }

@@ -1,9 +1,6 @@
-use core::panic;
-use std::process::ExitCode;
-
-use log::{error, info};
-
 use crate::flow::execution::{self, Executable};
+use log::{error, info};
+use std::process::ExitCode;
 
 mod flow;
 mod links;
@@ -36,13 +33,16 @@ fn main() -> ExitCode {
     info!("JSON csv spec validated successfully");
 
     let mut execution_queue = execution::ExecutionQueue::build(&graph);
+    let total_nodes = execution_queue.len();
     info!("Execution queue built successfully");
 
     let mut data_state = flow::state::DataState::new(&graph);
     info!("Data state initialized successfully");
 
-    let safety_count = 0;
-    while execution_queue.len() > 0 && safety_count < 100 {
+    let mut iter_count = 0;
+    while execution_queue.len() > 0 && iter_count < 100 {
+        iter_count += 1;
+
         let node_id = match execution_queue.pop() {
             Some(id) => id,
             None => {
@@ -62,23 +62,27 @@ fn main() -> ExitCode {
         match node.exec(&mut data_state) {
             Ok(true) => {
                 info!(
-                    "Node {} execution completed successfully, re-adding to queue",
+                    "Node {} execution completed successfully, all done and removing from queue",
                     node_id
                 );
-                execution_queue.push(node_id);
             }
             Ok(false) => {
-                info!("Node {} execution completed successfully", node_id);
+                info!("Node {} execution completed successfully, re-adding to queue", node_id);
+                execution_queue.push(node_id);
             }
             Err(e) => {
                 error!("Error executing node {}: {}", node_id, e);
                 return 3.into();
             }
         }
+
+        if iter_count % total_nodes == 0 {
+            data_state.clean_queues();
+        }
     }
 
     // TODO: remove this later, and put in better safety checks
-    if safety_count >= 100 {
+    if iter_count >= 100 {
         error!("Execution queue processing exceeded safety limit, exiting.");
         return 4.into();
     }

@@ -15,7 +15,6 @@ use crate::nodes::{
     row_merge::RowMerge,
     row_sort::RowSort,
     special_cross_product::SpecialCrossProduct,
-    special_rename::SpecialRename,
 };
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -158,11 +157,6 @@ impl NodesBuilder {
                 let node: SpecialCrossProduct =
                     serde_json::from_value(value).map_err(|e| e.to_string())?;
                 Ok(Node::SpecialCrossProduct(node))
-            }
-            NodeGenus::SpecialRename => {
-                let node: SpecialRename =
-                    serde_json::from_value(value).map_err(|e| e.to_string())?;
-                Ok(Node::SpecialRename(node))
             }
         }
     }

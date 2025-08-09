@@ -1,6 +1,6 @@
-use core::panic;
 use std::path::Path;
 
+#[derive(Debug, Clone)]
 pub struct CsvData {
     pub name: String,
     pub headers: Vec<String>,
@@ -46,7 +46,12 @@ impl CsvData {
 
         let name = match name.to_str() {
             Some(name) => name,
-            None => return Err(format!("Path does not have a valid UTF-8 file name: {:?}", path)),
+            None => {
+                return Err(format!(
+                    "Path does not have a valid UTF-8 file name: {:?}",
+                    path
+                ))
+            }
         };
 
         Ok(name.to_string())
@@ -72,6 +77,27 @@ impl CsvData {
             headers,
             rows,
         })
+    }
+
+    pub fn read_from_str(name: &str, content: &str) -> Result<Self, anyhow::Error> {
+        let mut rdr = csv::Reader::from_reader(content.as_bytes());
+
+        let headers: Vec<String> = match rdr.headers() {
+            Ok(headers) => headers.iter().map(|s| s.to_string()).collect(),
+            Err(e) => return Err(anyhow::anyhow!(e)),
+        };
+
+        let mut out = CsvData::new(name, headers);
+
+        for result in rdr.records() {
+            let record = match result {
+                Ok(r) => r,
+                Err(e) => return Err(anyhow::anyhow!(format!("Error reading CSV record: {}", e))),
+            };
+            out.add_row(record.iter().map(|s| s.to_string()).collect());
+        }
+
+        Ok(out)
     }
 
     pub fn write_to_path(&self, path: &Path) -> Result<(), anyhow::Error> {

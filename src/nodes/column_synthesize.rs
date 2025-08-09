@@ -1,5 +1,5 @@
 use crate::{
-    flow::graph::Graph,
+    flow::{graph::Graph, scripting::CanBuildScript},
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType}, utils::LinkHelpers,
@@ -17,11 +17,11 @@ pub struct ColumnSynthesize {
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct ColumnSynthesizeData {
-    pub name: String,
+    pub new_header: String,
     pub code: String,
 }
 
-// name = new column name
+// new_header = new column header
 // code = a special function synth(row) => { ... return some_value; }
 // where row is a lua table with all the data from each row
 // this function is called for each row in the csv
@@ -33,17 +33,17 @@ impl HasInfo for ColumnSynthesize {
     }
 }
 
-// impl HasScriptFn for ColumnSynthesize {
-//     fn get_fn_name(&self) -> String {
-//         "synth".to_string()
-//     }
-//     fn get_fn_params(&self) -> Vec<String> {
-//         vec!["row".to_string()]
-//     }
-//     fn get_code(&self) -> String {
-//         self.data.code.clone()
-//     }
-// }
+impl CanBuildScript for ColumnSynthesize {
+    fn fn_name(&self) -> String {
+        "synth".to_string()
+    }
+    fn fn_params(&self) -> Vec<String> {
+        vec!["row".to_string()]
+    }
+    fn fn_code(&self) -> String {
+        self.data.code.clone()
+    }
+}
 
 impl HasPorts for ColumnSynthesize {
     fn get_ports(&self) -> Vec<PortDescription> {
@@ -63,7 +63,7 @@ impl HasPorts for ColumnSynthesize {
 impl ValidateNode for ColumnSynthesize {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
         // don't need this, as only one data input port!
-        // Helpers::max_one_multi_shot_data_input(self, graph)?;
+        // LinkHelpers::max_one_multi_shot_data_input(self, graph)?;
         LinkHelpers::multi_out_iff_in(self, graph)?;
         Ok(())
     }

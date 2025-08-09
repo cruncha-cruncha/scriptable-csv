@@ -33,18 +33,6 @@
     {
       "info": {
         "id": 2,
-        "genus": "column_rename",
-        "colour": "",
-        "x": 0,
-        "y": 0
-      },
-      "data": {
-        "code": "function column (name) return string.lower(name) end"
-      }
-    },
-    {
-      "info": {
-        "id": 3,
         "genus": "output_directory",
         "colour": "",
         "x": 0,
@@ -58,7 +46,7 @@
     },
     {
       "info": {
-        "id": 4,
+        "id": 3,
         "genus": "input_function",
         "colour": "",
         "x": 0,
@@ -100,25 +88,11 @@
     },
     {
       "content": {
-        "data_type": "data",
-        "multi_shot": false
-      },
-      "start": {
-        "node_id": 2,
-        "port_num": 2
-      },
-      "end": {
-        "node_id": 3,
-        "port_num": 0
-      }
-    },
-    {
-      "content": {
         "data_type": "control",
         "multi_shot": false
       },
       "start": {
-        "node_id": 4,
+        "node_id": 3,
         "port_num": 1
       },
       "end": {

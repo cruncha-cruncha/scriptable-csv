@@ -16,7 +16,7 @@ pub struct ColumnDelete {
 }
 
 #[derive(Deserialize, Debug, Clone)]
-struct ColumnDeleteData {
+pub struct ColumnDeleteData {
     pub invert: bool,
 }
 
@@ -25,11 +25,14 @@ struct ColumnDeleteData {
 // if `invert` is true, then terminus 1 is the columns to keep
 // column order is maintained
 // so if termins 0 has headers A, B, C, D
-// and terminus 1 has headers A, B, E
+// and terminus 1 has headers B, A, E
 // and "invert" is false,
 // then the output csv will have headers C, D
 // if `invert` is true,
 // then the output csv will have headers A, B
+// the first duplicate is deleted
+// so if input is A, A, B, C and to delete is A, B then output is A, C
+// if input is A, A, B, C and to delete is A, A then output is B, C
 
 impl HasInfo for ColumnDelete {
     fn get_info(&self) -> &NodeInfo {

@@ -1,7 +1,5 @@
 use crate::{
-    flow::{
-        execution::Executable, graph::Graph, state::DataState
-    },
+    flow::{execution::Executable, graph::Graph, state::DataState},
     links::port::{HasPorts, PortDescription},
     nodes::{
         column_clone::ColumnClone, column_delete::ColumnDelete, column_number::ColumnNumber,
@@ -9,7 +7,7 @@ use crate::{
         column_synthesize::ColumnSynthesize, input_file::InputFile, input_function::InputFunction,
         input_literal::InputLiteral, output_directory::OutputDirectory, row_append::RowAppend,
         row_filter::RowFilter, row_merge::RowMerge, row_sort::RowSort,
-        special_cross_product::SpecialCrossProduct, special_rename::SpecialRename,
+        special_cross_product::SpecialCrossProduct,
     },
     setup::validate::ValidateNode,
 };
@@ -42,7 +40,6 @@ pub enum NodeGenus {
     RowMerge,
     RowSort,
     SpecialCrossProduct,
-    SpecialRename,
 }
 
 #[derive(Debug, Clone)]
@@ -62,7 +59,6 @@ pub enum Node {
     RowMerge(RowMerge),
     RowSort(RowSort),
     SpecialCrossProduct(SpecialCrossProduct),
-    SpecialRename(SpecialRename),
 }
 
 impl Node {
@@ -91,7 +87,6 @@ impl Node {
             Node::RowMerge(node) => node,
             Node::RowSort(node) => node,
             Node::SpecialCrossProduct(node) => node,
-            Node::SpecialRename(node) => node,
         }
     }
 }
@@ -126,15 +121,12 @@ impl Executable for Node {
     // TODO: this is just a placeholder while we implement the nodes
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
         match self {
-            Node::InputFile(input_file) => {
-                input_file.exec(state) 
-            }
-            Node::OutputDirectory(output_directory) => {
-                output_directory.exec(state)
-            }
-            _ => {
-                Err(format!("Node type not implemented: {:?}", self))
-            }
+            Node::InputFile(n) => n.exec(state),
+            Node::InputLiteral(n) => n.exec(state),
+            Node::OutputDirectory(n) => n.exec(state),
+            Node::RowFilter(n) => n.exec(state),
+            Node::InputFunction(n) => n.exec(state),
+            _ => Err(format!("Node type not implemented: {:?}", self)),
         }
     }
 }

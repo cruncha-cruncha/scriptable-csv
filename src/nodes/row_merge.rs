@@ -1,5 +1,5 @@
 use crate::{
-    flow::graph::Graph,
+    flow::{graph::Graph, scripting::CanBuildScript},
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
@@ -21,9 +21,9 @@ pub struct RowMergeData {
     pub code: String,
 }
 
-// a special function (name, vals) => { return something;}
-// where name is the name of a column, and vals is an array of all values in that column (grouped by a unique set of columns)
-// so this function will get called once per header (aka column, aka name) that is not in terminus 1
+// a special function (header, vals) => { return something;}
+// where header is a column header, and vals is an array of all values in that column (grouped by a unique set of columns)
+// so this function will get called at least once per header (aka column, aka name) that is not in terminus 1
 
 impl HasInfo for RowMerge {
     fn get_info(&self) -> &NodeInfo {
@@ -31,17 +31,17 @@ impl HasInfo for RowMerge {
     }
 }
 
-// impl HasScriptFn for RowMerge {
-//     fn get_fn_name(&self) -> String {
-//         "merge".to_string()
-//     }
-//     fn get_fn_params(&self) -> Vec<String> {
-//         vec!["name".to_string(), "vals".to_string()]
-//     }
-//     fn get_code(&self) -> String {
-//         self.data.code.clone()
-//     }
-// }
+impl CanBuildScript for RowMerge {
+    fn fn_name(&self) -> String {
+        "merge".to_string()
+    }
+    fn fn_params(&self) -> Vec<String> {
+        vec!["header".to_string(), "vals".to_string()]
+    }
+    fn fn_code(&self) -> String {
+        self.data.code.clone()
+    }
+}
 
 impl HasPorts for RowMerge {
     fn get_ports(&self) -> Vec<PortDescription> {

@@ -1,5 +1,11 @@
 use crate::{
-    flow::{execution::Executable, graph::Graph, scripting::CanBuildScript, state::DataState},
+    flow::{
+        csv_data::CsvData,
+        execution::Executable,
+        graph::Graph,
+        scripting::{CanBuildScript, ScriptBuilder},
+        state::DataState,
+    },
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
@@ -26,6 +32,7 @@ pub struct RowFilterData {
 // if a row returns true, it gets added to the csv that will be returned by port 2
 // if a row returns false, it gets added to the csv that will be returned by port 3
 // if a row returns nothing, it is treated as false
+// both output files have the same name
 
 impl HasInfo for RowFilter {
     fn get_info(&self) -> &NodeInfo {
@@ -64,7 +71,7 @@ impl HasPorts for RowFilter {
 impl ValidateNode for RowFilter {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
         // don't need this, as only one data input port!
-        // Helpers::max_one_multi_shot_data_input(self, graph)?;
+        // LinkHelpers::max_one_multi_shot_data_input(self, graph)?;
         LinkHelpers::multi_out_iff_in(self, graph)?;
         Ok(())
     }
@@ -79,18 +86,46 @@ impl NodeTrait for RowFilter {}
 
 impl Executable for RowFilter {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
-        // TODO
-        // get files from port 0
-        // get code from self.data.code
-        // set up a ScriptBuilder
-        // create two new CsvData objects, one for matched rows and one for rejected rows
-        // for each file (from port 0):
-        //   for each row in the file:
-        //     call the script builder with the row
-        //     if true, add to matched rows
-        //     if false, add to rejected rows
-        // push matched rows to port 2
-        // push rejected rows to port 3
+        let input_port = self.must_get_link_port(0);
+        let accepted_port = self.must_get_link_port(2);
+        let rejected_port = self.must_get_link_port(3);
+
+        let all_closed = state.all_queues_closed(&input_port);
+        let files = state.get_next_csv_data(&input_port);
+        if files.is_empty() {
+            if all_closed {
+                state.close_queue(&accepted_port);
+                state.close_queue(&rejected_port);
+                return Ok(true);
+            } else {
+                return Ok(false);
+            }
+        }
+
+        // Error executing node 1: syntax error: [string "src/flow/scripting.rs:52:14"]:1: <name> expected near '('
+
+        let mut script = ScriptBuilder::new(self);
+        script.add_all_upstream_code(self.info.id, state);
+        script.compile().map_err(|e| e.to_string())?;
+
+        for file in files {
+            let mut accepted = CsvData::new(&file.name, file.headers.iter().cloned().collect());
+            let mut rejected = CsvData::new(&file.name, file.headers.iter().cloned().collect());
+
+            for row in file.rows.iter() {
+                let table = script.row_as_table(&file.headers, row);
+                let accept = script.call::<bool>(table).map_err(|e| e.to_string())?;
+                if accept {
+                    accepted.add_row(row.to_vec());
+                } else {
+                    rejected.add_row(row.to_vec());
+                }
+            }
+
+            state.add_csv_data(&accepted_port, accepted);
+            state.add_csv_data(&rejected_port, rejected);
+        }
+
         Ok(false)
     }
 }

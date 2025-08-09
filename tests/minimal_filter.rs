@@ -3,9 +3,12 @@ use assert_cmd::Command;
 mod common;
 
 #[test]
-fn minimal_success() {
+fn minimal_filter() {
+    // init the logger
+    let _ = env_logger::builder().is_test(true).try_init();
+
     // define the root path for the test
-    let root_test_path = std::path::Path::new("./tests/data/minimal_success");
+    let root_test_path = std::path::Path::new("./tests/data/minimal_filter");
 
     // delete the output directory if it exists
     let output_path = root_test_path.join("output");
@@ -17,6 +20,8 @@ fn minimal_success() {
     let mut cmd = Command::cargo_bin("small-data").unwrap();
     cmd.current_dir(root_test_path);
     let output = cmd.output().unwrap();
+    println!("stdout:\n{}", String::from_utf8_lossy(&output.stdout));
+    println!("stderr:\n{}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(output.status.code(), Some(0));
 
     // assert that a new file was created, and it matches the expected output
@@ -32,3 +37,5 @@ fn minimal_success() {
     // clean up the output directory
     std::fs::remove_dir_all(&output_path).unwrap();
 }
+
+// RUST_LOG=trace cargo test --test minimal_filter -- --nocapture
