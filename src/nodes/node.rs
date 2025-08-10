@@ -128,6 +128,7 @@ impl Executable for Node {
             Node::InputFunction(n) => n.exec(state),
             Node::ColumnRename(n) => n.exec(state),
             Node::ColumnClone(n) => n.exec(state),
+            Node::ColumnDelete(n) => n.exec(state),
             _ => Err(format!("Node type not implemented: {:?}", self)),
         }
     }

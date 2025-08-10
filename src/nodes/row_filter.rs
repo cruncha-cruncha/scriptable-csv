@@ -107,8 +107,8 @@ impl Executable for RowFilter {
         script.compile().map_err(|e| e.to_string())?;
 
         let file = file.unwrap();
-        let mut accepted = CsvData::new(&file.name, file.headers.iter().cloned().collect());
-        let mut rejected = CsvData::new(&file.name, file.headers.iter().cloned().collect());
+        let mut accepted = CsvData::new(&file.name, file.headers.clone());
+        let mut rejected = CsvData::new(&file.name, file.headers.clone());
 
         for row in file.rows.iter() {
             let table = script.must_get_row_as_table(&file.headers, row);

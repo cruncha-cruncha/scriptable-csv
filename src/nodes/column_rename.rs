@@ -66,7 +66,7 @@ impl Executable for ColumnRename {
         let rename_port = self.must_get_link_port(1);
         let output_port = self.must_get_link_port(2);
 
-        let (data_file, rename_file) = match ExecutionHelpers::prep_standard_triple_ports(
+        let (data_file, rename_file) = match ExecutionHelpers::prep_standard_triple_port(
             state,
             &data_port,
             &rename_port,
@@ -90,7 +90,7 @@ impl Executable for ColumnRename {
 
         let mut out_csv = CsvData::new(
             &data_file.name,
-            rename_file.headers.iter().cloned().collect(),
+            rename_file.headers.clone(),
         );
 
         for row in data_file.rows.iter() {

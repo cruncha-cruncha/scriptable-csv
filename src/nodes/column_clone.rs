@@ -67,7 +67,7 @@ impl Executable for ColumnClone {
         let clone_port = self.must_get_link_port(1);
         let output_port = self.must_get_link_port(2);
 
-        let (data_file, clone_file) = match ExecutionHelpers::prep_standard_triple_ports(
+        let (data_file, clone_file) = match ExecutionHelpers::prep_standard_triple_port(
             state,
             &data_port,
             &clone_port,

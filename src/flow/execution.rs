@@ -1,7 +1,7 @@
 use std::{collections::VecDeque, rc::Rc};
 
 use crate::{
-    flow::{csv_data::CsvData, graph::Graph, state::{self, DataState}},
+    flow::{csv_data::CsvData, graph::Graph, state::DataState},
     links::link::LinkPort,
     nodes::node::HasInfo,
 };
@@ -76,7 +76,7 @@ impl ExecutionHelpers {
         }
     }
 
-    pub fn prep_standard_triple_ports(
+    pub fn prep_standard_triple_port(
         state: &mut DataState,
         data_port: &LinkPort,
         modifier_port: &LinkPort,
