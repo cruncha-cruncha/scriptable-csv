@@ -1,8 +1,9 @@
 use crate::{
-    flow::graph::Graph,
+    flow::{csv_data::CsvData, execution::Executable, graph::Graph, state::DataState},
     links::{
         link::ContentDataType,
-        port::{HasPorts, PortDescription, PortType}, utils::LinkHelpers,
+        port::{HasPorts, PortDescription, PortType},
+        utils::LinkHelpers,
     },
     nodes::{
         node::{HasInfo, NodeInfo, NodeTrait},
@@ -55,3 +56,35 @@ impl ValidateNode for ColumnNumber {
 }
 
 impl NodeTrait for ColumnNumber {}
+
+impl Executable for ColumnNumber {
+    fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        let input_port = self.must_get_link_port(0);
+        let output_port = self.must_get_link_port(1);
+
+        let input_file = state.get_next_csv_data(&input_port);
+
+        if input_file.is_none() {
+            if state.all_queues_closed(&input_port) {
+                state.close_queue(&output_port);
+                return Ok(true);
+            } else {
+                return Ok(false);
+            }
+        }
+        let input_file = input_file.unwrap();
+
+        let mut new_headers = input_file.headers.clone();
+        new_headers.insert(0, "number".into());
+        let mut out_csv = CsvData::new(&input_file.name, new_headers);
+
+        for (i, row) in input_file.rows.iter().enumerate() {
+            let mut new_row = vec![(i + 1).to_string()];
+            new_row.extend(row.clone());
+            out_csv.rows.push(new_row);
+        }
+
+        state.add_csv_data(&output_port, out_csv);
+        Ok(false)
+    }
+}
