@@ -1,6 +1,6 @@
 use crate::nodes::{
     column_clone::ColumnClone,
-    column_delete::ColumnDelete,
+    column_reorder::ColumnReorder,
     column_number::ColumnNumber,
     column_rename::ColumnRename,
     column_synthesize::ColumnSynthesize,
@@ -92,10 +92,10 @@ impl NodesBuilder {
                 let node: ColumnClone = serde_json::from_value(value).map_err(|e| e.to_string())?;
                 Ok(Node::ColumnClone(node))
             }
-            NodeGenus::ColumnDelete => {
-                let node: ColumnDelete =
+            NodeGenus::ColumnReorder => {
+                let node: ColumnReorder =
                     serde_json::from_value(value).map_err(|e| e.to_string())?;
-                Ok(Node::ColumnDelete(node))
+                Ok(Node::ColumnReorder(node))
             }
             NodeGenus::ColumnNumber => {
                 let node: ColumnNumber =

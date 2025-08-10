@@ -90,10 +90,9 @@ impl Executable for RowFilter {
         let accepted_port = self.must_get_link_port(2);
         let rejected_port = self.must_get_link_port(3);
 
-        let all_closed = state.all_queues_closed(&input_port);
         let file = state.get_next_csv_data(&input_port);
         if file.is_none() {
-            if all_closed {
+            if state.all_queues_closed(&input_port) {
                 state.close_queue(&accepted_port);
                 state.close_queue(&rejected_port);
                 return Ok(true);

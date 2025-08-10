@@ -1,5 +1,5 @@
 use crate::{
-    flow::{graph::Graph, scripting::CanBuildScript},
+    flow::{csv_data::CsvData, execution::Executable, graph::Graph, scripting::{CanBuildScript, ScriptBuilder}, state::DataState},
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType}, utils::LinkHelpers,
@@ -25,7 +25,7 @@ pub struct ColumnSynthesizeData {
 // code = a special function synth(row) => { ... return some_value; }
 // where row is a lua table with all the data from each row
 // this function is called for each row in the csv
-// the new column is always added to the beginning of the csv
+// the new column is always added to the end of the csv
 
 impl HasInfo for ColumnSynthesize {
     fn get_info(&self) -> &NodeInfo {
@@ -76,3 +76,41 @@ impl ValidateNode for ColumnSynthesize {
 }
 
 impl NodeTrait for ColumnSynthesize {}
+
+impl Executable for ColumnSynthesize {
+    fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        let input_port = self.must_get_link_port(0);
+        let output_port = self.must_get_link_port(2);
+
+        let file = state.get_next_csv_data(&input_port);
+        if file.is_none() {
+            if state.all_queues_closed(&input_port) {
+                state.close_queue(&output_port);
+                return Ok(true);
+            } else {
+                return Ok(false);
+            }
+        }
+
+        let mut script = ScriptBuilder::new(self);
+        script.add_all_upstream_code(self.info.id, state);
+        script.compile().map_err(|e| e.to_string())?;
+
+        let file = file.unwrap();
+        let mut new_headers = file.headers.clone();
+        new_headers.push(self.data.new_header.clone());
+        let mut out_csv = CsvData::new(&file.name, new_headers);
+
+        for row in file.rows.iter() {
+            let table = script.must_get_row_as_table(&file.headers, row);
+            let new_val = script.call::<String>(table).map_err(|e| e.to_string())?;
+            let mut new_row = row.clone();
+            new_row.push(new_val);
+            out_csv.add_row(new_row)?;
+        }
+
+        state.add_csv_data(&output_port, out_csv);
+        Ok(false)
+    }
+}
+

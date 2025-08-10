@@ -1,0 +1,79 @@
+{
+  "config": {
+    "title": "Test Flow",
+    "exec_strat": "waterfall",
+    "root_path": "./"
+  },
+  "nodes": [
+    {
+      "info": {
+        "id": 0,
+        "genus": "input_file",
+        "colour": "",
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "multi_shot": false,
+        "path": "./data.csv"
+      }
+    },
+    {
+      "info": {
+        "id": 1,
+        "genus": "column_synthesize",
+        "colour": "",
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "new_header": "combined",
+        "code": "function synth (r) return r[\"City\"] .. \" in \" .. r[\"Country\"] end"
+      }
+    },
+    {
+      "info": {
+        "id": 2,
+        "genus": "output_directory",
+        "colour": "",
+        "x": 0,
+        "y": 0
+      },
+      "data": {
+        "overwrite": false,
+        "create": true,
+        "path": "./output/"
+      }
+    }
+  ],
+  "links": [
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 0,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 1,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 1,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 2,
+        "port_num": 0
+      }
+    }
+  ]
+}

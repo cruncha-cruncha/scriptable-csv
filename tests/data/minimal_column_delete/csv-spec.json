@@ -29,20 +29,18 @@
       "data": {
         "name": "literal.csv",
         "exposed": false,
-        "content": "\"Country\",\"Not Present\""
+        "content": "\"Country\""
       }
     },
     {
       "info": {
         "id": 2,
-        "genus": "column_delete",
+        "genus": "column_reorder",
         "colour": "",
         "x": 0,
         "y": 0
       },
-      "data": {
-        "invert": true
-      }
+      "data": {}
     },
     {
       "info": {

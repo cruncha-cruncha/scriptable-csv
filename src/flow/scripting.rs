@@ -19,7 +19,7 @@ pub trait CanBuildScript {
 
 impl ScriptBuilder {
     pub fn new(node: &dyn CanBuildScript) -> Self {
-        let last_call = format!("{}({})", node.fn_name(), node.fn_params().join(", "));
+        let last_call = format!("return {}({})", node.fn_name(), node.fn_params().join(", "));
         ScriptBuilder {
             instance: mlua::Lua::new(),
             params: node.fn_params(),

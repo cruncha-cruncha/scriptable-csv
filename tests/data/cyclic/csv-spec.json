@@ -21,14 +21,12 @@
     {
       "info": {
         "id": 1,
-        "genus": "column_delete",
+        "genus": "column_reorder",
         "colour": "",
         "x": 0,
         "y": 0
       },
-      "data": {
-        "invert": false
-      }
+      "data": {}
     },
     {
       "info": {

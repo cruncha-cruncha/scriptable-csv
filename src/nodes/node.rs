@@ -2,7 +2,7 @@ use crate::{
     flow::{execution::Executable, graph::Graph, state::DataState},
     links::port::{HasPorts, PortDescription},
     nodes::{
-        column_clone::ColumnClone, column_delete::ColumnDelete, column_number::ColumnNumber,
+        column_clone::ColumnClone, column_reorder::ColumnReorder, column_number::ColumnNumber,
         column_rename::ColumnRename, column_synthesize::ColumnSynthesize, input_file::InputFile,
         input_function::InputFunction, input_literal::InputLiteral,
         output_directory::OutputDirectory, row_append::RowAppend, row_filter::RowFilter,
@@ -25,7 +25,7 @@ pub struct NodeInfo {
 #[serde(rename_all = "snake_case")]
 pub enum NodeGenus {
     ColumnClone,
-    ColumnDelete,
+    ColumnReorder,
     ColumnNumber,
     ColumnRename,
     ColumnSynthesize,
@@ -43,7 +43,7 @@ pub enum NodeGenus {
 #[derive(Debug, Clone)]
 pub enum Node {
     ColumnClone(ColumnClone),
-    ColumnDelete(ColumnDelete),
+    ColumnReorder(ColumnReorder),
     ColumnNumber(ColumnNumber),
     ColumnRename(ColumnRename),
     ColumnSynthesize(ColumnSynthesize),
@@ -70,7 +70,7 @@ impl Node {
     pub fn as_trait(&self) -> &dyn NodeTrait {
         match self {
             Node::ColumnClone(node) => node,
-            Node::ColumnDelete(node) => node,
+            Node::ColumnReorder(node) => node,
             Node::ColumnNumber(node) => node,
             Node::ColumnRename(node) => node,
             Node::ColumnSynthesize(node) => node,
@@ -124,8 +124,9 @@ impl Executable for Node {
             Node::InputFunction(n) => n.exec(state),
             Node::ColumnRename(n) => n.exec(state),
             Node::ColumnClone(n) => n.exec(state),
-            Node::ColumnDelete(n) => n.exec(state),
+            Node::ColumnReorder(n) => n.exec(state),
             Node::ColumnNumber(n) => n.exec(state),
+            Node::ColumnSynthesize(n) => n.exec(state),
             _ => Err(format!("Node type not implemented: {:?}", self)),
         }
     }
