@@ -1,9 +1,13 @@
-use std::collections::VecDeque;
+use std::{collections::VecDeque, rc::Rc};
 
-use crate::{flow::{ graph::Graph, state::DataState}, nodes::node::HasInfo};
+use crate::{
+    flow::{csv_data::CsvData, graph::Graph, state::{self, DataState}},
+    links::link::LinkPort,
+    nodes::node::HasInfo,
+};
 
 pub struct ExecutionQueue {
-    pops: u32,
+    pops: usize,
     nodes: VecDeque<u32>,
 }
 
@@ -26,13 +30,7 @@ impl ExecutionQueue {
         self.nodes.push_back(node_id);
     }
 
-    #[allow(dead_code)]
-    pub fn contains(&self, node_id: u32) -> bool {
-        self.nodes.contains(&node_id)
-    }
-
-    #[allow(dead_code)]
-    pub fn pop_count(&self) -> u32 {
+    pub fn pop_count(&self) -> usize {
         self.pops
     }
 
@@ -61,4 +59,47 @@ pub trait Executable {
     // Ok(false) -> more processing is needed, add me to the execution queue
     // Err(String) -> an error occurred, please quit
     fn exec(&self, state: &mut DataState) -> Result<bool, String>;
+}
+
+pub struct ExecutionHelpers {}
+
+impl ExecutionHelpers {
+    // often data is multi_shot and we want to keep re-using some single_shot file; 'unread' it so it's not dropped
+    pub fn unread_single_if_multi(
+        state: &mut DataState,
+        maybe_multi: &LinkPort,
+        single: &LinkPort,
+    ) {
+        let data_single = state.all_links_single(maybe_multi);
+        if !data_single {
+            state.unread_csv_data(true, single);
+        }
+    }
+
+    pub fn prep_standard_triple_ports(
+        state: &mut DataState,
+        data_port: &LinkPort,
+        modifier_port: &LinkPort,
+        output_port: &LinkPort,
+    ) -> (Option<bool>, Option<Rc<CsvData>>, Option<Rc<CsvData>>) {
+        let all_closed =
+            state.all_queues_closed(&data_port) && state.all_queues_closed(&modifier_port);
+        let data_file = state.get_next_csv_data(&data_port);
+        let modifier_file = state.get_next_csv_data(&modifier_port);
+
+        if all_closed && data_file.is_none() {
+            // no more data, don't unread anything
+            state.close_queue(&output_port);
+            return (Some(true), None, None);
+        }
+
+        if data_file.is_none() || modifier_file.is_none() {
+            // try again next time
+            state.unread_csv_data(false, &data_port);
+            state.unread_csv_data(false, &modifier_port);
+            return (Some(false), None, None);
+        }
+
+        (None, Some(data_file.unwrap()), Some(modifier_file.unwrap()))
+    }
 }

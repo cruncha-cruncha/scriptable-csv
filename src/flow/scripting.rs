@@ -6,7 +6,6 @@ use crate::flow::state::DataState;
 
 pub struct ScriptBuilder {
     instance: mlua::Lua,
-    name: String,
     params: Vec<String>,
     code: Vec<String>,
     func: Option<mlua::Function>,
@@ -23,7 +22,6 @@ impl ScriptBuilder {
         let last_call = format!("{}({})", node.fn_name(), node.fn_params().join(", "));
         ScriptBuilder {
             instance: mlua::Lua::new(),
-            name: node.fn_name(),
             params: node.fn_params(),
             code: vec![last_call, node.fn_code()],
             func: None,
@@ -31,16 +29,12 @@ impl ScriptBuilder {
     }
 
     pub fn add_code(&mut self, code: &str) {
-        if self.func.is_some() {
-            panic!("Cannot add code after function has already been compiled");
-        }
+        debug_assert!(self.func.is_none(), "Function has already been compiled");
         self.code.push(code.to_string());
     }
 
     pub fn compile(&mut self) -> Result<(), mlua::Error> {
-        if self.func.is_some() {
-            panic!("Function has already been compiled");
-        }
+        debug_assert!(self.func.is_none(), "Function has already been compiled");
 
         self.code.reverse();
         let chunk = format!(
@@ -74,7 +68,7 @@ impl ScriptBuilder {
             .call::<T>(args)
     }
 
-    pub fn row_as_table(&self, headers: &Vec<String>, row: &Vec<String>) -> mlua::Table {
+    pub fn must_get_row_as_table(&self, headers: &Vec<String>, row: &Vec<String>) -> mlua::Table {
         if headers.len() != row.len() {
             panic!(
                 "Headers and row length mismatch: {} vs {}",

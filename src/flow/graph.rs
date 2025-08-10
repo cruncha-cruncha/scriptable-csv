@@ -21,6 +21,13 @@ impl Graph {
         self.nodes.get(node_id)
     }
 
+    pub fn must_get_node(&self, node_id: u32) -> &Node {
+        match self.get_node(node_id) {
+            Some(node) => node,
+            None => panic!("Node not found in graph: {}", node_id),
+        }
+    }
+
     pub fn links_by_node(&self, node_id: u32) -> Vec<&Link> {
         self.links.by_node(node_id)
     }

@@ -39,10 +39,9 @@ fn main() -> ExitCode {
     let mut data_state = flow::state::DataState::new(&graph);
     info!("Data state initialized successfully");
 
-    let mut iter_count = 0;
-    while execution_queue.len() > 0 && iter_count < 100 {
-        iter_count += 1;
-
+    let mut insertions_prev = 0;
+    let must_insert_within = total_nodes * 2 + 1;
+    while execution_queue.len() > 0 {
         let node_id = match execution_queue.pop() {
             Some(id) => id,
             None => {
@@ -51,12 +50,7 @@ fn main() -> ExitCode {
             }
         };
 
-        let node = match graph.get_node(node_id) {
-            Some(n) => n,
-            None => {
-                panic!("Node not found in graph: {}", node_id);
-            }
-        };
+        let node = graph.must_get_node(node_id);
 
         info!("Executing node: {}", node_id);
         match node.exec(&mut data_state) {
@@ -67,7 +61,10 @@ fn main() -> ExitCode {
                 );
             }
             Ok(false) => {
-                info!("Node {} execution completed successfully, re-adding to queue", node_id);
+                info!(
+                    "Node {} execution completed successfully, re-adding to queue",
+                    node_id
+                );
                 execution_queue.push(node_id);
             }
             Err(e) => {
@@ -76,15 +73,18 @@ fn main() -> ExitCode {
             }
         }
 
-        if iter_count % total_nodes == 0 {
+        let pop_count = execution_queue.pop_count();
+        if pop_count % total_nodes == 0 {
             data_state.clean_queues();
         }
-    }
-
-    // TODO: remove this later, and put in better safety checks
-    if iter_count >= 100 {
-        error!("Execution queue processing exceeded safety limit, exiting.");
-        return 4.into();
+        if pop_count % must_insert_within == 0 {
+            let insertions = data_state.insertions_count();
+            if insertions - insertions_prev == 0 {
+                error!("No new data inserted in {} executions, exiting. This should never happen; something is wrong with the source code. Please contact the manufacturer.", must_insert_within);
+                return 4.into();
+            }
+            insertions_prev = insertions;
+        }
     }
 
     return 0.into();

@@ -16,46 +16,31 @@ impl CsvData {
         }
     }
 
-    pub fn add_row(&mut self, row: Vec<String>) {
+    pub fn add_row(&mut self, row: Vec<String>) -> Result<(), String> {
         if row.len() != self.headers.len() {
-            panic!("Row length does not match headers length");
+            return Err(format!("Row length does not match headers length"));
         }
 
         self.rows.push(row);
+        Ok(())
     }
 
-    #[allow(dead_code)]
-    pub fn header_index(&self, col: &str) -> Option<usize> {
-        self.headers.iter().position(|h| h == col)
-    }
-
-    #[allow(dead_code)]
-    pub fn len(&self) -> usize {
-        self.rows.len()
-    }
-
-    #[allow(dead_code)]
-    // get value by row index and column name
-    pub fn get_value(&self, row: usize, col: &str) -> Option<&String> {
-        let col_index = self.header_index(col)?;
-        self.rows.get(row).and_then(|r| r.get(col_index))
+    pub fn must_get_header_index(&self, col: &str) -> usize {
+        self.headers
+            .iter()
+            .position(|h| h == col)
+            .expect(&format!("Header '{}', not found", col))
     }
 
     pub fn file_name_from_path(path: &Path) -> Result<String, String> {
-        let name = match path.file_name() {
-            Some(name) => name,
-            None => panic!("Path does not have a file name: {:?}", path),
-        };
+        let name = path
+            .file_name()
+            .ok_or(format!("Path does not have a file name: {:?}", path))?;
 
-        let name = match name.to_str() {
-            Some(name) => name,
-            None => {
-                return Err(format!(
-                    "Path does not have a valid UTF-8 file name: {:?}",
-                    path
-                ))
-            }
-        };
+        let name = name.to_str().ok_or(format!(
+            "Path does not have a valid UTF-8 file name: {:?}",
+            path
+        ))?;
 
         Ok(name.to_string())
     }
@@ -97,7 +82,8 @@ impl CsvData {
                 Ok(r) => r,
                 Err(e) => return Err(anyhow::anyhow!(format!("Error reading CSV record: {}", e))),
             };
-            out.add_row(record.iter().map(|s| s.to_string()).collect());
+            out.add_row(record.iter().map(|s| s.to_string()).collect())
+                .map_err(|e| anyhow::anyhow!(format!("Error adding row to CsvData: {}", e)))?;
         }
 
         Ok(out)

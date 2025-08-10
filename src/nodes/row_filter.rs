@@ -111,12 +111,12 @@ impl Executable for RowFilter {
         let mut rejected = CsvData::new(&file.name, file.headers.iter().cloned().collect());
 
         for row in file.rows.iter() {
-            let table = script.row_as_table(&file.headers, row);
+            let table = script.must_get_row_as_table(&file.headers, row);
             let accept = script.call::<bool>(table).map_err(|e| e.to_string())?;
             if accept {
-                accepted.add_row(row.to_vec());
+                accepted.add_row(row.to_vec())?;
             } else {
-                rejected.add_row(row.to_vec());
+                rejected.add_row(row.to_vec())?;
             }
         }
 

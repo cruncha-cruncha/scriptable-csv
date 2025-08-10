@@ -1,11 +1,19 @@
 use crate::{
-    flow::{csv_data::CsvData, execution::Executable, graph::Graph, state::DataState},
+    flow::{
+        csv_data::CsvData,
+        execution::{Executable, ExecutionHelpers},
+        graph::Graph,
+        state::DataState,
+    },
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
         utils::LinkHelpers,
     },
-    nodes::{node::{HasInfo, NodeInfo, NodeTrait}, utils::EmptyStruct},
+    nodes::{
+        node::{HasInfo, NodeInfo, NodeTrait},
+        utils::EmptyStruct,
+    },
     setup::validate::ValidateNode,
 };
 use serde::Deserialize;
@@ -53,32 +61,21 @@ impl ValidateNode for ColumnRename {
 impl NodeTrait for ColumnRename {}
 
 impl Executable for ColumnRename {
-    // TODO: make it so only terminus 0 can be multi-shot
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
         let data_port = self.must_get_link_port(0);
         let rename_port = self.must_get_link_port(1);
         let output_port = self.must_get_link_port(2);
 
-        let all_closed =
-            state.all_queues_closed(&data_port) && state.all_queues_closed(&rename_port);
-        let data_file = state.get_next_csv_data(&data_port);
-        let rename_file = state.get_next_csv_data(&rename_port);
-
-        if all_closed && data_file.is_none() {
-            // no more data, don't unread anything
-            state.close_queue(&output_port);
-            return Ok(true);
-        }
-
-        if data_file.is_none() || rename_file.is_none() {
-            // try again next time
-            state.unread_csv_data(false, &data_port);
-            state.unread_csv_data(false, &rename_port);
-            return Ok(false);
-        }
-
-        let data_file = data_file.unwrap();
-        let rename_file = rename_file.unwrap();
+        let (data_file, rename_file) = match ExecutionHelpers::prep_standard_triple_ports(
+            state,
+            &data_port,
+            &rename_port,
+            &output_port,
+        ) {
+            (Some(done), _, _) => return Ok(done),
+            (None, Some(d), Some(c)) => (d, c),
+            _ => unreachable!(),
+        };
 
         if data_file.headers.len() != rename_file.headers.len() {
             return Err(format!(
@@ -97,14 +94,10 @@ impl Executable for ColumnRename {
         );
 
         for row in data_file.rows.iter() {
-            out_csv.add_row(row.to_vec());
+            out_csv.add_row(row.to_vec())?;
         }
 
-        // if data is multi_shot then we want to keep re-using the single_shot data from rename; 'unread' it so it's not dropped
-        let data_single = state.all_links_single(&data_port);
-        if !data_single {
-            state.unread_csv_data(true, &rename_port);
-        }
+        ExecutionHelpers::unread_single_if_multi(state, &data_port, &rename_port);
 
         state.add_csv_data(&output_port, out_csv);
         Ok(false)

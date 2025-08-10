@@ -1,4 +1,3 @@
-use core::panic;
 use std::{
     collections::{HashMap, HashSet},
     rc::Rc,
@@ -20,6 +19,8 @@ pub struct DataState<'a> {
     files: HashMap<LinkPort, LinkQueue<Rc<CsvData>>>,
     // We need to know what files have been read, and CsvData might get dropped / not exist in the first place
     file_names: HashMap<LinkPort, HashSet<String>>,
+    // used for determining aliveness of the program
+    insertions: usize,
 }
 
 impl<'a> DataState<'a> {
@@ -28,6 +29,7 @@ impl<'a> DataState<'a> {
             graph,
             files: HashMap::new(),
             file_names: HashMap::new(),
+            insertions: 0,
         }
     }
 
@@ -35,14 +37,14 @@ impl<'a> DataState<'a> {
         let mut out: Vec<&String> = Vec::new();
         let upstream_functions = GraphHelpers::get_upstream_function_nodes(self.graph, node_id);
         for func_id in upstream_functions.iter() {
-            let node = match self.graph.get_node(*func_id) {
-                Some(n) => n,
-                None => panic!("Node not found: {}", func_id),
-            };
+            let node = self.graph.must_get_node(*func_id);
 
             let node = match node {
                 crate::nodes::node::Node::InputFunction(f) => f,
-                _ => panic!("Expected function node, found {:?}", node),
+                _ => {
+                    debug_assert!(false, "Expected function node, found {:?}", node);
+                    continue;
+                }
             };
 
             out.push(&node.data.code);
@@ -57,6 +59,8 @@ impl<'a> DataState<'a> {
 
     // key is treated like the start of a link, but this isn't verified in any meaningful way
     pub fn add_csv_data(&mut self, key: &LinkPort, data: CsvData) {
+        self.insertions += 1;
+
         self.file_names
             .entry(key.clone())
             .or_insert_with(HashSet::new)
@@ -120,14 +124,16 @@ impl<'a> DataState<'a> {
             .map(|link| &link.start)
             .collect::<Vec<_>>();
 
-        if link_starts.len() > 1 {
-            panic!(
-                "get_next_csv_data called on port {:?} with multiple incoming links: {:?}",
-                key, link_starts
-            );
-        } else if link_starts.is_empty() {
+        if link_starts.is_empty() {
             return None;
         }
+
+        debug_assert!(
+            link_starts.len() == 1,
+            "get_next_csv_data called on port {:?} with multiple incoming links: {:?}",
+            key,
+            link_starts
+        );
 
         let link_start = link_starts.pop().unwrap();
 
@@ -197,13 +203,13 @@ impl<'a> DataState<'a> {
         if let Some(queue) = self.files.get_mut(key) {
             queue.close();
         } else {
-            panic!("No queue found for port: {:?}", key);
+            debug_assert!(true, "No queue found for port: {:?}", key);
         }
     }
 
     // cleans up old CsvData from all queues, but importantly does not remove the queues themselves:
     // queues are assumed to be open if they don't exist, so keep them here to be sure about when they're closed
-    // keeping queues around should be refactored, as it gets inefficient as the program continues; code in this struct often loops through all queues.
+    // keeping queues around could be refactored, as it gets inefficient as the program continues; code in this struct often loops through all queues.
     // is safe to call at any time
     pub fn clean_queues(&mut self) {
         for queue in self.files.values_mut() {
@@ -234,6 +240,11 @@ impl<'a> DataState<'a> {
     // key is assumed to be start OR end of a link
     pub fn has_link(&self, key: &LinkPort) -> bool {
         self.graph.links_by_port(key).len() > 0
+    }
+
+    // how many times has add_csv_data been called? 
+    pub fn insertions_count(&self) -> usize {
+        self.insertions
     }
 }
 
