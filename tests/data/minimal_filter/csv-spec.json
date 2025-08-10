@@ -88,7 +88,7 @@
     },
     {
       "content": {
-        "data_type": "control",
+        "data_type": "code",
         "multi_shot": false
       },
       "start": {

@@ -32,7 +32,7 @@ impl HasPorts for ColumnRename {
     fn get_ports(&self) -> Vec<PortDescription> {
         vec![
             PortDescription::new(self.info.id, 0, PortType::Terminus, ContentDataType::Data),
-            PortDescription::new(self.info.id, 1, PortType::Terminus, ContentDataType::Data),
+            PortDescription::new(self.info.id, 1, PortType::OneShot, ContentDataType::Data),
             PortDescription::new(self.info.id, 2, PortType::Spawn, ContentDataType::Data),
         ]
     }
@@ -40,7 +40,6 @@ impl HasPorts for ColumnRename {
 
 impl ValidateNode for ColumnRename {
     fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
-        LinkHelpers::max_one_multi_shot_data_input(self, graph)?;
         LinkHelpers::multi_out_iff_in(self, graph)?;
         Ok(())
     }
@@ -54,6 +53,7 @@ impl ValidateNode for ColumnRename {
 impl NodeTrait for ColumnRename {}
 
 impl Executable for ColumnRename {
+    // TODO: make it so only terminus 0 can be multi-shot
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
         let data_port = self.must_get_link_port(0);
         let rename_port = self.must_get_link_port(1);
@@ -100,12 +100,9 @@ impl Executable for ColumnRename {
             out_csv.add_row(row.to_vec());
         }
 
-        // if data or rename is multi_shot, it means that the other is single_shot
-        // we want to keep re-using the single_shot data; 'unread' it so it's not dropped
+        // if data is multi_shot then we want to keep re-using the single_shot data from rename; 'unread' it so it's not dropped
         let data_single = state.all_links_single(&data_port);
-        let rename_single = state.all_links_single(&rename_port);
-        if !data_single || !rename_single {
-            state.unread_csv_data(true, &data_port);
+        if !data_single {
             state.unread_csv_data(true, &rename_port);
         }
 

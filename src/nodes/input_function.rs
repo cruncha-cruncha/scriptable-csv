@@ -37,9 +37,9 @@ impl HasPorts for InputFunction {
                 self.info.id,
                 0,
                 PortType::Aggregator,
-                ContentDataType::Control,
+                ContentDataType::Code,
             ),
-            PortDescription::new(self.info.id, 1, PortType::Spawn, ContentDataType::Control),
+            PortDescription::new(self.info.id, 1, PortType::Spawn, ContentDataType::Code),
         ]
     }
 }

@@ -57,7 +57,7 @@ impl GraphHelpers {
                     .iter()
                     .filter(|link| {
                         link.end.node_id == *node_id
-                            && link.content.data_type == ContentDataType::Control
+                            && link.content.data_type == ContentDataType::Code
                     })
                     .map(|link| *link)
                     .collect::<Vec<&Link>>();

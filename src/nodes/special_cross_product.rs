@@ -52,7 +52,7 @@ impl HasPorts for SpecialCrossProduct {
                 self.info.id,
                 2,
                 PortType::Aggregator,
-                ContentDataType::Control,
+                ContentDataType::Code,
             ),
             PortDescription::new(self.info.id, 3, PortType::Spawn, ContentDataType::Data),
         ]

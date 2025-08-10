@@ -17,7 +17,7 @@ pub struct LinkContent {
 #[serde(rename_all = "snake_case")]
 pub enum ContentDataType {
     Data,
-    Control,
+    Code,
 }
 
 #[derive(Deserialize, Clone, Debug, PartialEq, Eq, Hash)]

@@ -12,9 +12,10 @@ pub struct PortDescription {
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum PortType {
-    Spawn,
-    Terminus,
-    Aggregator,
+    Spawn,      // any number of links can start here
+    Terminus,   // only one link can end here
+    OneShot,    // only one single_shot link can end here
+    Aggregator, // any number of links can end here
 }
 
 impl PortDescription {

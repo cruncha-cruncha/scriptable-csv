@@ -60,7 +60,7 @@ impl HasPorts for RowFilter {
                 self.info.id,
                 1,
                 PortType::Aggregator,
-                ContentDataType::Control,
+                ContentDataType::Code,
             ),
             PortDescription::new(self.info.id, 2, PortType::Spawn, ContentDataType::Data), // matched
             PortDescription::new(self.info.id, 3, PortType::Spawn, ContentDataType::Data), // rejected

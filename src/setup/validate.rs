@@ -28,15 +28,7 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<String>> {
         }
     }
 
-    // ports exist, spawn -> terminus/aggregator, and content types match
-    match valid_link_start_end(graph) {
-        Ok(_) => {}
-        Err(e) => {
-            errors.extend(e);
-        }
-    }
-
-    // at most one link per terminus port
+    // at most one link per terminus port (and oneshot port)
     match one_link_per_terminus(graph) {
         Ok(_) => {}
         Err(e) => {
@@ -44,8 +36,16 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<String>> {
         }
     }
 
-    // all control links must be single-shot
-    match single_shot_control_links(graph) {
+    // ports exist, spawn -> oneshot/terminus/aggregator, content types match, and oneshot is not multi_shot
+    match valid_link_start_end(graph) {
+        Ok(_) => {}
+        Err(e) => {
+            errors.extend(e);
+        }
+    }
+
+    // all code-content links must be single-shot
+    match single_shot_code_links(graph) {
         Ok(_) => {}
         Err(e) => {
             errors.extend(e);
@@ -260,10 +260,18 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<String>> {
             continue;
         }
 
-        if end_port.port_type != PortType::Terminus && end_port.port_type != PortType::Aggregator {
+        if end_port.port_type != PortType::Terminus && end_port.port_type != PortType::OneShot && end_port.port_type != PortType::Aggregator {
             errors.push(format!(
-                "Link end port must be a terminus or aggregator type, found: {:?}, at {}:{}",
+                "Link end port must be a terminus, oneshot, or aggregator type, found: {:?}, at {}:{}",
                 end_port.port_type, link.end.node_id, link.end.port_num
+            ));
+            continue;
+        }
+
+        if end_port.port_type == PortType::OneShot && link.content.multi_shot {
+            errors.push(format!(
+                "Link end port is oneshot but link is multi-shot: {}:{} -> {}:{}",
+                link.start.node_id, link.start.port_num, link.end.node_id, link.end.port_num
             ));
             continue;
         }
@@ -312,10 +320,9 @@ fn one_link_per_terminus(graph: &Graph) -> Result<(), Vec<String>> {
                     None => return None, // must be an outgoing link, skip it
                 };
 
-                if description.port_type == PortType::Terminus {
-                    Some(description.port_num)
-                } else {
-                    None // Not a terminus port, skip it
+                match description.port_type {
+                    PortType::Terminus | PortType::OneShot => Some(link.end.port_num),
+                    _ => None,
                 }
             })
             .collect();
@@ -324,7 +331,7 @@ fn one_link_per_terminus(graph: &Graph) -> Result<(), Vec<String>> {
         for port_num in terminus_ports {
             if !seen_ports.insert(port_num) {
                 errors.push(format!(
-                    "Duplicate link found for terminus port {}:{}",
+                    "Duplicate link found for terminus or oneshot port {}:{}",
                     node.id(),
                     port_num
                 ));
@@ -365,11 +372,11 @@ fn validate_nodes(graph: &Graph) -> Result<(), Vec<String>> {
     Ok(())
 }
 
-fn single_shot_control_links(graph: &Graph) -> Result<(), Vec<String>> {
+fn single_shot_code_links(graph: &Graph) -> Result<(), Vec<String>> {
     let mut errors: Vec<String> = Vec::new();
 
     for link in graph.iter_links() {
-        if link.content.data_type == ContentDataType::Control && link.content.multi_shot {
+        if link.content.data_type == ContentDataType::Code && link.content.multi_shot {
             errors.push(format!(
                 "Control links must be single-shot, found multi-shot at {}:{}",
                 link.start.node_id, link.start.port_num

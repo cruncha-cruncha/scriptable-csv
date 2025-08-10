@@ -53,7 +53,7 @@ impl HasPorts for ColumnSynthesize {
                 self.info.id,
                 1,
                 PortType::Aggregator,
-                ContentDataType::Control,
+                ContentDataType::Code,
             ),
             PortDescription::new(self.info.id, 2, PortType::Spawn, ContentDataType::Data),
         ]
