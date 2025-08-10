@@ -76,6 +76,23 @@ impl<T> LinkQueue<T> {
         value
     }
 
+    pub fn unread(&mut self, key: &LinkPort) -> bool {
+        let pointer = self.pointers.get_mut(key);
+        if pointer.is_none() {
+            panic!("LinkQueue does not contain pointer for port: {:?}", key);
+        }
+
+        let pointer = pointer.unwrap();
+        if *pointer == self.files.len() {
+            return false;
+        } else if *pointer > self.files.len() {
+            panic!("Pointer for port {:?} is out of bounds: {}", key, pointer);
+        }
+
+        *pointer += 1;
+        true
+    }
+
     pub fn is_closed(&self) -> bool {
         self.closed
     }

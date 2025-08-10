@@ -126,6 +126,7 @@ impl Executable for Node {
             Node::OutputDirectory(n) => n.exec(state),
             Node::RowFilter(n) => n.exec(state),
             Node::InputFunction(n) => n.exec(state),
+            Node::ColumnRename(n) => n.exec(state),
             _ => Err(format!("Node type not implemented: {:?}", self)),
         }
     }

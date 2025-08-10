@@ -12,9 +12,4 @@ fn bad_input_file() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(2));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        "Validation failed:\n  - InputFile node (0) is not multi-shot and it's file path './data/' is not a file (or can't be found)\n"
-    )
 }

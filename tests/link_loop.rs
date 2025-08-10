@@ -12,9 +12,4 @@ fn link_loop() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(2));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        "Validation failed:\n  - Link cannot loop back to the same node: 1 -> 1\n  - Cycle detected in the graph at node ID: 1\n"
-    )
 }

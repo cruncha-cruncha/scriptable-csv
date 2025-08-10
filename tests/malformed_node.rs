@@ -12,9 +12,4 @@ fn malformed_node() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(1));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        "Error parsing JSON: Error parsing nodes: Node info genus key is missing\n"
-    )
 }

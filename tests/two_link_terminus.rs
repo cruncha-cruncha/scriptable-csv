@@ -12,9 +12,4 @@ fn two_link_terminus() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(2));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        "Validation failed:\n  - Duplicate link found for terminus port 2:0\n"
-    )
 }

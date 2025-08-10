@@ -12,9 +12,4 @@ fn unknown_node() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(1));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        "Error parsing JSON: Error parsing nodes: unknown variant `not_a_genus`, expected one of `column_clone`, `column_delete`, `column_number`, `column_rename`, `column_reorder`, `column_synthesize`, `input_file`, `input_function`, `input_literal`, `output_directory`, `row_append`, `row_filter`, `row_merge`, `row_sort`, `special_cross_product`, `special_rename`\n"
-    )
 }

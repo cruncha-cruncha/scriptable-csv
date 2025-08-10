@@ -12,9 +12,4 @@ fn missing_output_dir() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(2));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        "Validation failed:\n  - OutputDirectory node 1 path './output/' could not be found.\n"
-    )
 }

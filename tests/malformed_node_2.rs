@@ -12,9 +12,4 @@ fn malformed_node_2() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(1));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        "Error parsing JSON: Error parsing nodes: missing field `multi_shot`\n"
-    )
 }

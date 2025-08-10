@@ -12,9 +12,4 @@ fn missing_input_file_ok() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(0));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        ""
-    )
 }

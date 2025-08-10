@@ -119,6 +119,12 @@ impl NodeTrait for InputFile {}
 
 impl Executable for InputFile {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        let output_port = self.must_get_link_port(0);
+        if !state.has_link(&output_port) {
+            // nothing more to do
+            return Ok(true);
+        }
+
         let path = Path::new(&self.data.path);
         if !self.data.multi_shot {
             let file = match CsvData::read_from_path(path) {
@@ -126,12 +132,12 @@ impl Executable for InputFile {
                 Err(e) => return Err(format!("Failed to read file '{:?}': {}", path, e)),
             };
 
-            state.add_csv_data(&self.must_get_link_port(0), file);
-            state.close_queue(&self.must_get_link_port(0));
+            state.add_csv_data(&output_port, file);
+            state.close_queue(&output_port);
             return Ok(true);
         }
 
-        let already_read = state.get_file_names(&self.must_get_link_port(0));
+        let already_read = state.get_known_file_names(&self.must_get_link_port(0));
 
         let paths = fs::read_dir(path).unwrap();
         for dir_entry in paths {
@@ -163,11 +169,11 @@ impl Executable for InputFile {
                 Err(e) => return Err(format!("Failed to read file '{:?}': {}", path, e)),
             };
 
-            state.add_csv_data(&self.must_get_link_port(0), file);
+            state.add_csv_data(&output_port, file);
             return Ok(false);
         }
 
-        state.close_queue(&self.must_get_link_port(0));
+        state.close_queue(&output_port);
         Ok(true)
     }
 }

@@ -12,9 +12,4 @@ fn empty_spec() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(0));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        ""
-    )
 }

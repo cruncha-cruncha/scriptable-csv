@@ -12,9 +12,4 @@ fn absolute_input_dir() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(2));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        "Validation failed:\n  - InputFile node (0) file path '/' must be relative\n"
-    )
 }

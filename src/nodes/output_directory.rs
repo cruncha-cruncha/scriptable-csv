@@ -92,6 +92,8 @@ impl NodeTrait for OutputDirectory {}
 
 impl Executable for OutputDirectory {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        let input_port = self.must_get_link_port(0);
+
         let path = Path::new(&self.data.path);
         if self.data.create {
             std::fs::create_dir_all(path).map_err(|e| {
@@ -102,8 +104,8 @@ impl Executable for OutputDirectory {
             })?;
         }
 
-        let files = state.get_next_csv_data(&self.must_get_link_port(0));
-        for file in files.iter() {
+        let file = state.get_next_csv_data(&input_port);
+        if let Some(file) = file {
             let file_path = path.join(&file.name);
             if !self.data.overwrite && file_path.exists() {
                 return Err(format!(
@@ -118,9 +120,7 @@ impl Executable for OutputDirectory {
                     self.info.id, file.name, e
                 )
             })?;
-        }
-
-        if files.is_empty() && state.all_queues_closed(&self.must_get_link_port(0)) {
+        } else if state.all_queues_closed(&input_port) {
             return Ok(true);
         }
 

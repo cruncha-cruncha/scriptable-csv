@@ -5,7 +5,7 @@ mod common;
 #[test]
 fn minimal_filter() {
     // init the logger
-    let _ = env_logger::builder().is_test(true).try_init();
+    // let _ = env_logger::builder().is_test(true).try_init();
 
     // define the root path for the test
     let root_test_path = std::path::Path::new("./tests/data/minimal_filter");

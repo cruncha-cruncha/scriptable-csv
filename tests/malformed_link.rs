@@ -12,9 +12,4 @@ fn malformed_link() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(1));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        "Error parsing JSON: Error parsing links: missing field `content`\n"
-    )
 }

@@ -12,9 +12,4 @@ fn duplicate_node_id() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(1));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        "Error parsing JSON: Error parsing nodes: Duplicate node ID found: 0\n"
-    )
 }

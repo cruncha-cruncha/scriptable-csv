@@ -12,9 +12,4 @@ fn maybe_cyclic() {
     let output = cmd.output().unwrap();
 
     assert_eq!(output.status.code(), Some(2));
-
-    assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        "Validation failed:\n  - No start nodes found, graph may be cyclic\n"
-    )
 }

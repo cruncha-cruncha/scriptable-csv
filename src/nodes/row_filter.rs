@@ -91,8 +91,8 @@ impl Executable for RowFilter {
         let rejected_port = self.must_get_link_port(3);
 
         let all_closed = state.all_queues_closed(&input_port);
-        let files = state.get_next_csv_data(&input_port);
-        if files.is_empty() {
+        let file = state.get_next_csv_data(&input_port);
+        if file.is_none() {
             if all_closed {
                 state.close_queue(&accepted_port);
                 state.close_queue(&rejected_port);
@@ -102,29 +102,27 @@ impl Executable for RowFilter {
             }
         }
 
-        // Error executing node 1: syntax error: [string "src/flow/scripting.rs:52:14"]:1: <name> expected near '('
-
         let mut script = ScriptBuilder::new(self);
         script.add_all_upstream_code(self.info.id, state);
         script.compile().map_err(|e| e.to_string())?;
 
-        for file in files {
-            let mut accepted = CsvData::new(&file.name, file.headers.iter().cloned().collect());
-            let mut rejected = CsvData::new(&file.name, file.headers.iter().cloned().collect());
+        let file = file.unwrap();
+        let mut accepted = CsvData::new(&file.name, file.headers.iter().cloned().collect());
+        let mut rejected = CsvData::new(&file.name, file.headers.iter().cloned().collect());
 
-            for row in file.rows.iter() {
-                let table = script.row_as_table(&file.headers, row);
-                let accept = script.call::<bool>(table).map_err(|e| e.to_string())?;
-                if accept {
-                    accepted.add_row(row.to_vec());
-                } else {
-                    rejected.add_row(row.to_vec());
-                }
+        for row in file.rows.iter() {
+            let table = script.row_as_table(&file.headers, row);
+            let accept = script.call::<bool>(table).map_err(|e| e.to_string())?;
+            if accept {
+                accepted.add_row(row.to_vec());
+            } else {
+                rejected.add_row(row.to_vec());
             }
-
-            state.add_csv_data(&accepted_port, accepted);
-            state.add_csv_data(&rejected_port, rejected);
         }
+
+        state.add_csv_data(&accepted_port, accepted);
+        state.add_csv_data(&rejected_port, rejected);
+        
 
         Ok(false)
     }

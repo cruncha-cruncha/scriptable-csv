@@ -1,4 +1,8 @@
-use std::{collections::{HashMap, HashSet}, rc::Rc};
+use core::panic;
+use std::{
+    collections::{HashMap, HashSet},
+    rc::Rc,
+};
 
 use crate::{
     flow::{
@@ -6,7 +10,7 @@ use crate::{
         graph::{Graph, GraphHelpers},
         link_queue::LinkQueue,
     },
-    links::link::LinkPort,
+    links::link::{Link, LinkPort},
 };
 
 pub struct DataState<'a> {
@@ -46,12 +50,12 @@ impl<'a> DataState<'a> {
         out
     }
 
-    // key is assumed to be the start of one or more links
-    pub fn get_file_names(&self, key: &LinkPort) -> Option<&HashSet<String>> {
+    // key is assumed to be the start of any number of links
+    pub fn get_known_file_names(&self, key: &LinkPort) -> Option<&HashSet<String>> {
         self.file_names.get(key)
     }
 
-    // key is assumed to be the start of one or more links
+    // key is treated like the start of a link, but this isn't verified in any meaningful way
     pub fn add_csv_data(&mut self, key: &LinkPort, data: CsvData) {
         self.file_names
             .entry(key.clone())
@@ -78,30 +82,91 @@ impl<'a> DataState<'a> {
         }
     }
 
-    // key is assumed to be the end of one or more links
-    pub fn get_next_csv_data(&mut self, key: &LinkPort) -> Vec<Rc<CsvData>> {
-        let link_starts = self
+    // key is assumed to the end of any number of links (aka a data aggregator port)
+    pub fn get_next_agg_data(&mut self, key: &LinkPort) -> Vec<AggData> {
+        let links = self
             .graph
             .links_by_port(key)
             .iter()
             .filter(|link| link.end == *key)
-            .map(|link| link.start.clone())
+            .cloned()
             .collect::<Vec<_>>();
 
-        let mut out: Vec<Rc<CsvData>> = Vec::new();
+        let mut out: Vec<AggData> = Vec::new();
         for (port, queue) in self.files.iter_mut() {
-            if !link_starts.contains(port) {
+            if let Some(link) = links.iter().find(|link| link.start == *port).map(|l| *l) {
+                if let Some(data) = queue.get_next(key) {
+                    out.push(AggData {
+                        link: link.clone(),
+                        data: data.clone(),
+                    });
+                }
+            } else {
                 continue;
-            }
-            if let Some(data) = queue.get_next(key) {
-                out.push(data.clone());
             }
         }
 
         out
     }
 
-    // key is assumed to be the end of one or more links
+    // key is assumed to be the end of zero or one links (aka a data terminus port)
+    // will panic if more than one link found
+    pub fn get_next_csv_data(&mut self, key: &LinkPort) -> Option<Rc<CsvData>> {
+        let mut link_starts = self
+            .graph
+            .links_by_port(key)
+            .iter()
+            .filter(|link| link.end == *key)
+            .map(|link| &link.start)
+            .collect::<Vec<_>>();
+
+        if link_starts.len() > 1 {
+            panic!(
+                "get_next_csv_data called on port {:?} with multiple incoming links: {:?}",
+                key, link_starts
+            );
+        } else if link_starts.is_empty() {
+            return None;
+        }
+
+        let link_start = link_starts.pop().unwrap();
+
+        for (port, queue) in self.files.iter_mut() {
+            if link_start != port {
+                continue;
+            } else if let Some(data) = queue.get_next(key) {
+                return Some(data.clone());
+            } else {
+                break;
+            }
+        }
+
+        None
+    }
+
+    // key is assumed to be the end of any number of links
+    // ignores missing / empty queues
+    // this method is used when a node has two or more links, but not all the data is ready
+    // so it reads some of the data in (updating the LinkQueue's pointer), but doesn't actually process the data
+    // 'single_only' is useful for aggregate ports, when processing new multi_shot data with the same single_shot data every time
+    pub fn unread_csv_data(&mut self, single_only: bool, key: &LinkPort) {
+        let link_starts = self
+            .graph
+            .links_by_port(key)
+            .iter()
+            .filter(|link| link.end == *key && (!single_only || !link.content.multi_shot))
+            .map(|link| &link.start)
+            .collect::<Vec<_>>();
+
+        for (port, queue) in self.files.iter_mut() {
+            if !link_starts.contains(&port) {
+                continue;
+            }
+            queue.unread(key);
+        }
+    }
+
+    // key is assumed to be the end of any number of links
     pub fn all_queues_closed(&self, key: &LinkPort) -> bool {
         let link_starts = self
             .graph
@@ -119,6 +184,7 @@ impl<'a> DataState<'a> {
             } else {
                 // Queues are only created when data is first written to them (they are created on demand).
                 // So assume that if no queue exists, it's still open because data will be coming in the future.
+                // Importantly, we can only get here if a link exists, so ports with no incoming links will not see an open queue.
                 return false;
             }
         }
@@ -126,7 +192,7 @@ impl<'a> DataState<'a> {
         true
     }
 
-    // key is assumed to be the start of one or more links
+    // key is assumed to be the start of exactly one link, with a queue
     pub fn close_queue(&mut self, key: &LinkPort) {
         if let Some(queue) = self.files.get_mut(key) {
             queue.close();
@@ -135,11 +201,43 @@ impl<'a> DataState<'a> {
         }
     }
 
-    // cleans up old CsvData from all queues, but importantly does not remove the queues themselves: queues are assumed to be open if they don't exist, so keep them here to be sure about when they're closed
+    // cleans up old CsvData from all queues, but importantly does not remove the queues themselves:
+    // queues are assumed to be open if they don't exist, so keep them here to be sure about when they're closed
+    // keeping queues around should be refactored, as it gets inefficient as the program continues; code in this struct often loops through all queues.
     // is safe to call at any time
     pub fn clean_queues(&mut self) {
         for queue in self.files.values_mut() {
             queue.clean();
         }
     }
+
+    // key is assumed to be the end of any number of links
+    pub fn all_links_single(&self, key: &LinkPort) -> bool {
+        let links: Vec<&Link> = self
+            .graph
+            .links_by_port(key)
+            .iter()
+            .filter(|link| link.end == *key)
+            .map(|l| *l)
+            .collect::<Vec<_>>();
+
+        for link in links.iter() {
+            if link.content.multi_shot {
+                return false;
+            }
+        }
+
+        true
+    }
+
+    // does this port have any links attached to it?
+    // key is assumed to be start OR end of a link
+    pub fn has_link(&self, key: &LinkPort) -> bool {
+        self.graph.links_by_port(key).len() > 0
+    }
+}
+
+pub struct AggData {
+    pub link: Link,
+    pub data: Rc<CsvData>,
 }
