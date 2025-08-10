@@ -18,6 +18,7 @@ use crate::nodes::{
 use serde::Deserialize;
 use std::collections::HashMap;
 
+#[derive(Debug)]
 pub struct Nodes {
     nodes: HashMap<u32, Node>,
 }

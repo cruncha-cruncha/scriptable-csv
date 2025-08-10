@@ -12,6 +12,7 @@ use crate::{
     links::link::{Link, LinkPort},
 };
 
+#[derive(Debug)]
 pub struct DataState<'a> {
     // graph is needed to find links when given a link port, and to find upstream function code
     graph: &'a Graph,
@@ -86,27 +87,29 @@ impl<'a> DataState<'a> {
         }
     }
 
-    // key is assumed to the end of any number of links (aka a data aggregator port)
-    pub fn get_next_agg_data(&mut self, key: &LinkPort) -> Vec<AggData> {
-        let links = self
+    // key is assumed to be the end of any number of links (aka a data aggregator port)
+    // returns all data in all the queues, used by row_aggregate nodes
+    pub fn get_all_next_csv_data(&mut self, key: &LinkPort) -> Vec<Rc<CsvData>> {
+        let link_starts = self
             .graph
             .links_by_port(key)
             .iter()
             .filter(|link| link.end == *key)
-            .cloned()
+            .map(|link| &link.start)
             .collect::<Vec<_>>();
 
-        let mut out: Vec<AggData> = Vec::new();
+        if link_starts.is_empty() {
+            return Vec::new();
+        }
+
+        let mut out: Vec<Rc<CsvData>> = Vec::new();
         for (port, queue) in self.files.iter_mut() {
-            if let Some(link) = links.iter().find(|link| link.start == *port).map(|l| *l) {
-                if let Some(data) = queue.get_next(key) {
-                    out.push(AggData {
-                        link: link.clone(),
-                        data: data.clone(),
-                    });
-                }
-            } else {
+            if !link_starts.contains(&port) {
                 continue;
+            }
+            
+            while let Some(data) = queue.get_next(key) {
+                out.push(data.clone());
             }
         }
 
@@ -150,25 +153,61 @@ impl<'a> DataState<'a> {
         None
     }
 
-    // key is assumed to be the end of any number of links
-    // ignores missing / empty queues
+    // key is assumed to be the end of zero or one links
     // this method is used when a node has two or more links, but not all the data is ready
     // so it reads some of the data in (updating the LinkQueue's pointer), but doesn't actually process the data
-    // 'single_only' is useful for aggregate ports, when processing new multi_shot data with the same single_shot data every time
-    pub fn unread_csv_data(&mut self, single_only: bool, key: &LinkPort) {
+    // also used by nodes which have a single shot input and a multi shot input, and every multi is matched with the same single
+    pub fn unread_csv_data(&mut self, key: &LinkPort) {
+        let mut link_starts = self
+            .graph
+            .links_by_port(key)
+            .iter()
+            .filter(|link| link.end == *key)
+            .map(|link| &link.start)
+            .collect::<Vec<_>>();
+
+        if link_starts.is_empty() {
+            return;
+        }
+
+        debug_assert!(
+            link_starts.len() == 1,
+            "unread_csv_data called on port {:?} with multiple incoming links: {:?}",
+            key,
+            link_starts
+        );
+
+        let link_start = link_starts.pop().unwrap();
+
+        for (port, queue) in self.files.iter_mut() {
+            if link_start != port {
+                continue;
+            }
+            queue.unread(key);
+            break;
+        }
+    }
+
+    // key is assumed to be the end of any number of links
+    // used by row_aggregate nodes, in conjunction with get_all_csv_data
+    pub fn unread_all_csv_data(&mut self, key: &LinkPort) {
         let link_starts = self
             .graph
             .links_by_port(key)
             .iter()
-            .filter(|link| link.end == *key && (!single_only || !link.content.multi_shot))
+            .filter(|link| link.end == *key)
             .map(|link| &link.start)
             .collect::<Vec<_>>();
 
+        if link_starts.is_empty() {
+            return;
+        }
+
         for (port, queue) in self.files.iter_mut() {
-            if !link_starts.contains(&port) {
+            if !link_starts.contains(&port){
                 continue;
             }
-            queue.unread(key);
+            while queue.unread(key) {}
         }
     }
 
@@ -246,9 +285,4 @@ impl<'a> DataState<'a> {
     pub fn insertions_count(&self) -> usize {
         self.insertions
     }
-}
-
-pub struct AggData {
-    pub link: Link,
-    pub data: Rc<CsvData>,
 }

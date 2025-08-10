@@ -127,6 +127,7 @@ impl Executable for Node {
             Node::ColumnReorder(n) => n.exec(state),
             Node::ColumnNumber(n) => n.exec(state),
             Node::ColumnSynthesize(n) => n.exec(state),
+            Node::RowAppend(n) => n.exec(state),
             _ => Err(format!("Node type not implemented: {:?}", self)),
         }
     }

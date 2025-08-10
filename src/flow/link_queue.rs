@@ -4,6 +4,7 @@ use log::debug;
 
 use crate::links::link::LinkPort;
 
+#[derive(Debug)]
 pub struct LinkQueue<T> {
     closed: bool,
     // new items are pushed front, old items are popped from back

@@ -7,6 +7,8 @@ use crate::{
     },
     nodes::{node::Node, utils::Nodes},
 };
+
+#[derive(Debug)]
 pub struct Graph {
     nodes: Nodes,
     links: Links,

@@ -30,6 +30,11 @@ pub fn compare_csvs(f1: PathBuf, f2: PathBuf) -> bool {
             _ => return false, // if any record fails to read, return false
         }
     }
-    
+
+    // check if any records left
+    if rdr1.records().count() != rdr2.records().count() {
+        return false;
+    }
+
     true
 }

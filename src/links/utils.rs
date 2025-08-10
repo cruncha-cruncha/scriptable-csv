@@ -7,6 +7,7 @@ use crate::{
     nodes::node::NodeTrait,
 };
 
+#[derive(Debug)]
 pub struct Links {
     links: Vec<Link>,
 }

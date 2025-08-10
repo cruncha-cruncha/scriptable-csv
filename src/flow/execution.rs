@@ -72,7 +72,7 @@ impl ExecutionHelpers {
     ) {
         let data_single = state.all_links_single(maybe_multi);
         if !data_single {
-            state.unread_csv_data(true, single);
+            state.unread_csv_data(single);
         }
     }
 
@@ -95,8 +95,8 @@ impl ExecutionHelpers {
 
         if data_file.is_none() || modifier_file.is_none() {
             // try again next time
-            state.unread_csv_data(false, &data_port);
-            state.unread_csv_data(false, &modifier_port);
+            state.unread_csv_data(&data_port);
+            state.unread_csv_data(&modifier_port);
             return (Some(false), None, None);
         }
 

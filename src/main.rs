@@ -1,5 +1,5 @@
 use crate::flow::execution::{self, Executable};
-use log::{error, info};
+use log::{debug, error, info};
 use std::process::ExitCode;
 
 mod flow;
@@ -81,6 +81,7 @@ fn main() -> ExitCode {
             let insertions = data_state.insertions_count();
             if insertions - insertions_prev == 0 {
                 error!("No new data inserted in {} executions, exiting. This should never happen; something is wrong with the source code. Please contact the manufacturer.", must_insert_within);
+                debug!("{:?}", data_state);
                 return 4.into();
             }
             insertions_prev = insertions;
