@@ -2,7 +2,6 @@ pub mod column_clone;
 pub mod column_delete;
 pub mod column_number;
 pub mod column_rename;
-pub mod column_reorder;
 pub mod column_synthesize;
 pub mod input_file;
 pub mod input_function;

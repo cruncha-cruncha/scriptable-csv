@@ -3,7 +3,6 @@ use crate::nodes::{
     column_delete::ColumnDelete,
     column_number::ColumnNumber,
     column_rename::ColumnRename,
-    column_reorder::ColumnReorder,
     column_synthesize::ColumnSynthesize,
     input_file::InputFile,
     input_function::InputFunction,
@@ -107,11 +106,6 @@ impl NodesBuilder {
                 let node: ColumnRename =
                     serde_json::from_value(value).map_err(|e| e.to_string())?;
                 Ok(Node::ColumnRename(node))
-            }
-            NodeGenus::ColumnReorder => {
-                let node: ColumnReorder =
-                    serde_json::from_value(value).map_err(|e| e.to_string())?;
-                Ok(Node::ColumnReorder(node))
             }
             NodeGenus::ColumnSynthesize => {
                 let node: ColumnSynthesize =

@@ -89,3 +89,5 @@ fn main() -> ExitCode {
 
     return 0.into();
 }
+
+// it is more efficient to have fewer nodes; can any of the column nodes be combined?
