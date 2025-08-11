@@ -2,6 +2,8 @@ use crate::common::compare_csvs::compare_csvs;
 use assert_cmd::Command;
 mod common;
 
+// NOTE: row_append doesn't guarantee output row order, so a row_sort node is also used
+
 #[test]
 fn minimal_row_agg() {
     // define the root path for the test

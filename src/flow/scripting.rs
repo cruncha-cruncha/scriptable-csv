@@ -99,3 +99,46 @@ impl ScriptBuilder {
         }
     }
 }
+
+pub fn test_lua() {
+    let instance = mlua::Lua::new();
+
+    let func: mlua::Function = match instance.load(
+        r#"
+            function(row_1, row_2)
+                return row_1["a"] + row_2["b"]
+            end
+    "#).eval() {
+        Ok(f) => f,
+        Err(e) => {
+            panic!("Error loading Lua function: {}", e);
+        }
+    };
+
+    let table_1 = match instance.create_table() {
+        Ok(t) => t,
+        Err(e) => {
+            panic!("Error creating Lua table_1: {}", e);
+        }
+    };
+    table_1.set("a", 2).unwrap();
+    table_1.set("b", 3).unwrap();
+
+    let table_2 = match instance.create_table() {
+        Ok(t) => t,
+        Err(e) => {
+            panic!("Error creating Lua table_2: {}", e);
+        }
+    };
+    table_2.set("a", 5).unwrap();
+    table_2.set("b", 7).unwrap();
+
+    let result = match func.call::<i32>((table_1, table_2)) {
+        Ok(v) => v,
+        Err(e) => {
+            panic!("Error calling Lua function: {}", e);
+        }
+    };
+
+    println!("Lua function result: {}", result);
+}

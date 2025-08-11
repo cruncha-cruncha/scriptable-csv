@@ -94,13 +94,15 @@ impl Executable for RowAppend {
         }
 
         let input_file = state.get_next_csv_data(&input_port);
+        let agg_files = state.get_all_next_csv_data(&agg_port);
         let input_closed = state.all_queues_closed(&input_port);
         if input_file.is_none() {
             if input_closed {
                 state.close_queue(&output_port);
                 return Ok(true);
             } else {
-                state.unread_all_csv_data(&input_port);
+                state.unread_csv_data(&input_port);
+                state.unread_all_csv_data(&agg_port);
                 return Ok(false);
             }
         }
@@ -108,7 +110,6 @@ impl Executable for RowAppend {
         // input_file is_some and agg is closed (which means all possible data for agg is available): we're ready
 
         let input_file = input_file.unwrap();
-        let agg_files = state.get_all_next_csv_data(&agg_port);
         let mut csv_data = CsvData::new(&input_file.name, input_file.headers.clone());
 
         for file in agg_files {

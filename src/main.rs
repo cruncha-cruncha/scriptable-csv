@@ -8,6 +8,10 @@ mod nodes;
 mod setup;
 
 fn main() -> ExitCode {
+    run()
+}
+
+fn run() -> ExitCode {
     env_logger::init();
     info!("Starting Small Data Flow");
 
@@ -87,6 +91,18 @@ fn main() -> ExitCode {
             insertions_prev = insertions;
         }
     }
+
+    #[cfg(debug_assertions)] 
+    {
+        let non_zero_pointers = data_state.get_non_zero_pointers();
+        for (port, pointer) in non_zero_pointers.iter() {
+            debug!("Port {:?} has non-zero pointer: {}", port, pointer);
+        }
+        if non_zero_pointers.len() > 0 {
+            return 5.into();
+        }
+    }
+
 
     return 0.into();
 }

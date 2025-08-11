@@ -1,5 +1,5 @@
 use crate::{
-    flow::{graph::Graph, scripting::CanBuildScript},
+    flow::{csv_data::CsvData, execution::Executable, graph::Graph, scripting::{CanBuildScript, ScriptBuilder}, state::DataState},
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType}, utils::LinkHelpers,
@@ -73,3 +73,55 @@ impl ValidateNode for RowSort {
 }
 
 impl NodeTrait for RowSort {}
+
+impl Executable for RowSort {
+    fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        let input_port = self.must_get_link_port(0);
+        let output_port = self.must_get_link_port(2);
+
+        let file = state.get_next_csv_data(&input_port);
+        if file.is_none() {
+            if state.all_queues_closed(&input_port) {
+                state.close_queue(&output_port);
+                return Ok(true);
+            } else {
+                return Ok(false);
+            }
+        }
+
+        let mut script = ScriptBuilder::new(self);
+        script.add_all_upstream_code(self.info.id, state);
+        script.compile().map_err(|e| e.to_string())?;
+
+        let file = file.unwrap();
+        let mut csv_data = CsvData::new(&file.name, file.headers.clone());
+
+        let mut error: Option<String> = None;
+        let mut sorted: Vec<Vec<String>> = file.rows.clone();
+        sorted.sort_by(|a, b| {
+            let row_1 = script.must_get_row_as_table(&file.headers, a);
+            let row_2 = script.must_get_row_as_table(&file.headers, b);
+            match script.call::<i32>(( row_1, row_2 )) {
+                Ok(result) => result.cmp(&0),
+                Err(e) => {
+                    error = Some(format!(
+                        "Error executing sort function for node {}: {}",
+                        self.info.id, e
+                    ));
+                    std::cmp::Ordering::Equal
+                }
+            }
+        });
+
+        if error.is_some() {
+            return Err(error.unwrap());
+        }
+
+        for row in sorted {
+            csv_data.add_row(row)?;
+        }
+
+        state.add_csv_data(&output_port, csv_data);
+        Ok(false)
+    }
+}

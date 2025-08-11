@@ -70,6 +70,18 @@
     {
       "info": {
         "id": 5,
+        "genus": "row_sort",
+        "colour": "",
+        "x": 0,
+        "y": 5
+      },
+      "data": {
+        "code": "function sort(row_1, row_2) if row_1[\"Country\"] < row_2[\"Country\"] then return -1 elseif row_1[\"Country\"] > row_2[\"Country\"] then return 1 else return 0 end end"
+      }
+    },
+    {
+      "info": {
+        "id": 6,
         "genus": "output_directory",
         "colour": "",
         "x": 0,
@@ -150,6 +162,20 @@
       },
       "end": {
         "node_id": 5,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 5,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 6,
         "port_num": 0
       }
     }

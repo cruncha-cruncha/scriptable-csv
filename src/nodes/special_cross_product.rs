@@ -21,8 +21,7 @@ pub struct SpecialCrossProductData {
 }
 
 // output csv always has headers from both csvs; all headers from terminus 0 then all from terminus 1
-// all rows from terminus 0 are always included in the output, can filter out non-matches later if desired
-// special func (f, r1, r2) => { ... return true/false; }, and r2 will only be included if true
+// special func (f, r1, r2) => { ... return true/false; }, and and a (r1, r2) row will only exist in the output if true
 // instead of using r("column") to get values for this row, use r1("column") and r2("column")
 
 impl HasInfo for SpecialCrossProduct {

@@ -87,4 +87,8 @@ impl<T> LinkQueue<T> {
     pub fn close(&mut self) {
         self.closed = true;
     }
+
+    pub fn get_pointers(&self) -> HashMap<LinkPort, usize> {
+        self.pointers.clone()
+    }
 }

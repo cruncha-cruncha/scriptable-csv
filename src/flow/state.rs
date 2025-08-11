@@ -12,6 +12,9 @@ use crate::{
     links::link::{Link, LinkPort},
 };
 
+// TODO: move compiled Lua functions into here, so we don't have to compile them again?
+// when executing, first check if the function already exists
+
 #[derive(Debug)]
 pub struct DataState<'a> {
     // graph is needed to find links when given a link port, and to find upstream function code
@@ -107,7 +110,7 @@ impl<'a> DataState<'a> {
             if !link_starts.contains(&port) {
                 continue;
             }
-            
+
             while let Some(data) = queue.get_next(key) {
                 out.push(data.clone());
             }
@@ -204,7 +207,7 @@ impl<'a> DataState<'a> {
         }
 
         for (port, queue) in self.files.iter_mut() {
-            if !link_starts.contains(&port){
+            if !link_starts.contains(&port) {
                 continue;
             }
             while queue.unread(key) {}
@@ -281,8 +284,21 @@ impl<'a> DataState<'a> {
         self.graph.links_by_port(key).len() > 0
     }
 
-    // how many times has add_csv_data been called? 
+    // how many times has add_csv_data been called?
     pub fn insertions_count(&self) -> usize {
         self.insertions
+    }
+
+    pub fn get_non_zero_pointers(&self) -> Vec<(LinkPort, usize)> {
+        let mut non_zero_pointers = Vec::new();
+        for (_, queue) in self.files.iter() {
+            let pointers = queue.get_pointers();
+            for (port, pointer) in pointers.iter() {
+                if *pointer > 0 {
+                    non_zero_pointers.push((port.clone(), *pointer));
+                }
+            }
+        }
+        non_zero_pointers
     }
 }
