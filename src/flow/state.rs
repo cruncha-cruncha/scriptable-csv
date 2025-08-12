@@ -8,6 +8,7 @@ use crate::{
         csv_data::CsvData,
         graph::{Graph, GraphHelpers},
         link_queue::LinkQueue,
+        scripting::ScriptBuilder,
     },
     links::link::{Link, LinkPort},
 };
@@ -23,8 +24,8 @@ pub struct DataState<'a> {
     files: HashMap<LinkPort, LinkQueue<Rc<CsvData>>>,
     // We need to know what files have been read, and CsvData might get dropped / not exist in the first place
     file_names: HashMap<LinkPort, HashSet<String>>,
-    // used for determining aliveness of the program
-    insertions: usize,
+    // so scripts don't have to be compiled twice
+    scripts: HashMap<LinkPort, ScriptBuilder>,
 }
 
 impl<'a> DataState<'a> {
@@ -33,7 +34,7 @@ impl<'a> DataState<'a> {
             graph,
             files: HashMap::new(),
             file_names: HashMap::new(),
-            insertions: 0,
+            scripts: HashMap::new(),
         }
     }
 
@@ -63,12 +64,18 @@ impl<'a> DataState<'a> {
 
     // key is treated like the start of a link, but this isn't verified in any meaningful way
     pub fn add_csv_data(&mut self, key: &LinkPort, data: CsvData) {
-        self.insertions += 1;
-
-        self.file_names
+        if !self
+            .file_names
             .entry(key.clone())
             .or_insert_with(HashSet::new)
-            .insert(data.name.clone());
+            .insert(data.name.clone())
+        {
+            debug_assert!(
+                false,
+                "Data with name {} already exists for port {:?}",
+                data.name, key
+            );
+        }
 
         if let Some(queue) = self.files.get_mut(key) {
             queue.insert(data.into());
@@ -285,8 +292,12 @@ impl<'a> DataState<'a> {
     }
 
     // how many times has add_csv_data been called?
+    // assumes file names are unique per linkport
     pub fn insertions_count(&self) -> usize {
-        self.insertions
+        self.file_names
+            .iter()
+            .map(|(_, names)| names.len())
+            .sum()
     }
 
     pub fn get_non_zero_pointers(&self) -> Vec<(LinkPort, usize)> {
@@ -300,5 +311,13 @@ impl<'a> DataState<'a> {
             }
         }
         non_zero_pointers
+    }
+
+    pub fn add_script(&mut self, key: &LinkPort, function: ScriptBuilder) -> bool {
+        self.scripts.insert(key.clone(), function).is_none()
+    }
+
+    pub fn take_script(&mut self, key: &LinkPort) -> Option<ScriptBuilder> {
+        self.scripts.remove(key)
     }
 }

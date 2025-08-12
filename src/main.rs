@@ -37,14 +37,15 @@ fn run() -> ExitCode {
     info!("JSON csv spec validated successfully");
 
     let mut execution_queue = execution::ExecutionQueue::build(&graph);
-    let total_nodes = execution_queue.len();
     info!("Execution queue built successfully");
 
     let mut data_state = flow::state::DataState::new(&graph);
     info!("Data state initialized successfully");
 
     let mut insertions_prev = 0;
+    let total_nodes = execution_queue.len();
     let must_insert_within = total_nodes * 2 + 1;
+    let clean_queues_every = (total_nodes / 2) + 1;
     while execution_queue.len() > 0 {
         let node_id = match execution_queue.pop() {
             Some(id) => id,
@@ -78,7 +79,7 @@ fn run() -> ExitCode {
         }
 
         let pop_count = execution_queue.pop_count();
-        if pop_count % total_nodes == 0 {
+        if pop_count % clean_queues_every == 0 {
             data_state.clean_queues();
         }
         if pop_count % must_insert_within == 0 {

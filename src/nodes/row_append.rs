@@ -93,6 +93,14 @@ impl Executable for RowAppend {
             return Ok(false);
         }
 
+        // NOTE: in general, nodes should read files as soon as possible to prevent memory leaks, because a node may call 'unread' at any time. 
+        // Example:
+        // node has a single and a multi input
+        // node execs, produces some output, and unreads the single (otherwise the single might get dropped before next exec; multi could have more data but now we've lost the single!)
+        // node execs again, no more multi data -> exits before reading single
+        // uh oh! single will never drop (aka a memory leak)
+        // Reading is low-cost, as we're just getting a reference to the underlying data. So always read first, drop later.
+
         let input_file = state.get_next_csv_data(&input_port);
         let agg_files = state.get_all_next_csv_data(&agg_port);
         let input_closed = state.all_queues_closed(&input_port);

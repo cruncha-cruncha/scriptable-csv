@@ -87,6 +87,7 @@ impl NodeTrait for RowFilter {}
 impl Executable for RowFilter {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
         let input_port = self.must_get_link_port(0);
+        let script_port = self.must_get_link_port(1);
         let accepted_port = self.must_get_link_port(2);
         let rejected_port = self.must_get_link_port(3);
 
@@ -101,9 +102,15 @@ impl Executable for RowFilter {
             }
         }
 
-        let mut script = ScriptBuilder::new(self);
-        script.add_all_upstream_code(self.info.id, state);
-        script.compile().map_err(|e| e.to_string())?;
+        let mut script = match state.take_script(&script_port) {
+            Some(s) => s,
+            None => {
+                let mut s = ScriptBuilder::new(self);
+                s.add_all_upstream_code(self.info.id, state);
+                s.compile().map_err(|e| e.to_string())?;
+                s
+            }
+        };
 
         let file = file.unwrap();
         let mut accepted = CsvData::new(&file.name, file.headers.clone());
@@ -119,9 +126,9 @@ impl Executable for RowFilter {
             }
         }
 
+        state.add_script(&script_port, script);
         state.add_csv_data(&accepted_port, accepted);
         state.add_csv_data(&rejected_port, rejected);
-        
 
         Ok(false)
     }

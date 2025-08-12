@@ -77,6 +77,7 @@ impl NodeTrait for RowSort {}
 impl Executable for RowSort {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
         let input_port = self.must_get_link_port(0);
+        let script_port = self.must_get_link_port(1);
         let output_port = self.must_get_link_port(2);
 
         let file = state.get_next_csv_data(&input_port);
@@ -89,9 +90,15 @@ impl Executable for RowSort {
             }
         }
 
-        let mut script = ScriptBuilder::new(self);
-        script.add_all_upstream_code(self.info.id, state);
-        script.compile().map_err(|e| e.to_string())?;
+        let mut script = match state.take_script(&script_port) {
+            Some(s) => s,
+            None => {
+                let mut s = ScriptBuilder::new(self);
+                s.add_all_upstream_code(self.info.id, state);
+                s.compile().map_err(|e| e.to_string())?;
+                s
+            }
+        };
 
         let file = file.unwrap();
         let mut csv_data = CsvData::new(&file.name, file.headers.clone());
@@ -121,6 +128,7 @@ impl Executable for RowSort {
             csv_data.add_row(row)?;
         }
 
+        state.add_script(&script_port, script);
         state.add_csv_data(&output_port, csv_data);
         Ok(false)
     }

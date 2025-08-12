@@ -4,6 +4,7 @@ use log::debug;
 
 use crate::flow::state::DataState;
 
+#[derive(Debug)]
 pub struct ScriptBuilder {
     instance: mlua::Lua,
     params: Vec<String>,
@@ -100,6 +101,7 @@ impl ScriptBuilder {
     }
 }
 
+#[allow(dead_code)]
 pub fn test_lua() {
     let instance = mlua::Lua::new();
 
