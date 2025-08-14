@@ -106,8 +106,6 @@ impl Executable for OutputDirectory {
             })?;
         }
 
-        // TODO: get any next csv file from the port
-
         let files = state.get_all_next_csv_data(&input_port);
         for file in files.iter() {
             if self.data.omit_empty && file.rows.is_empty() {

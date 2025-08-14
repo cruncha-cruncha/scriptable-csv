@@ -68,6 +68,14 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<String>> {
         }
     }
 
+    // every input literal must have a unique name (if set)
+    match unique_input_literal_names(graph) {
+        Ok(_) => {}
+        Err(e) => {
+            errors.extend(e);
+        }
+    }
+
     // see ValidateNode trait for details
     match validate_nodes(graph) {
         Ok(_) => {}
@@ -197,6 +205,37 @@ fn unique_input_function_names(graph: &Graph) -> Result<(), Vec<String>> {
             errors.push(format!(
                 "Duplicate input function name found: {}, at node id {}",
                 name,
+                node.id()
+            ));
+        }
+    }
+
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    Ok(())
+}
+
+fn unique_input_literal_names(graph: &Graph) -> Result<(), Vec<String>> {
+    log::trace!("Checking that all exported input literal names are unique");
+    let mut errors: Vec<String> = Vec::new();
+    let mut literal_names: HashSet<String> = HashSet::new();
+
+    for node in graph.iter_nodes() {
+        let literal_node = match node {
+            Node::InputLiteral(ref literal_node) => literal_node,
+            _ => continue, // Only interested in InputLiteral nodes
+        };
+
+        if !literal_node.data.exposed {
+            continue;
+        }
+
+        if !literal_names.insert(literal_node.data.name.clone()) {
+            errors.push(format!(
+                "Duplicate input literal name found: {}, at node id {}",
+                literal_node.data.name,
                 node.id()
             ));
         }

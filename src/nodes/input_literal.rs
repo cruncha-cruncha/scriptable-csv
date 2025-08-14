@@ -27,8 +27,6 @@ pub struct InputLiteralData {
 // content = actual text representation of a csv, with newline characters and double quote encoding
 // for example: "col1","col2","col3"\n"data1.1","data1.2","data1.3"\n"data2.1","data2.2","data2.3"
 
-// TODO: make sure that name is unique within the script (if exposed to upper level)
-
 impl HasInfo for InputLiteral {
     fn get_info(&self) -> &NodeInfo {
         &self.info
