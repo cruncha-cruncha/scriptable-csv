@@ -114,28 +114,11 @@ impl ValidateNode for Node {
 }
 
 impl Executable for Node {
-    // TODO: this is just a placeholder while we implement the nodes
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
-        match self {
-            Node::InputFile(n) => n.exec(state),
-            Node::InputLiteral(n) => n.exec(state),
-            Node::OutputDirectory(n) => n.exec(state),
-            Node::RowFilter(n) => n.exec(state),
-            Node::InputFunction(n) => n.exec(state),
-            Node::ColumnRename(n) => n.exec(state),
-            Node::ColumnClone(n) => n.exec(state),
-            Node::ColumnReorder(n) => n.exec(state),
-            Node::ColumnNumber(n) => n.exec(state),
-            Node::ColumnSynthesize(n) => n.exec(state),
-            Node::RowAppend(n) => n.exec(state),
-            Node::RowSort(n) => n.exec(state),
-            Node::RowMerge(n) => n.exec(state),
-            Node::SpecialCrossProduct(n) => n.exec(state),
-            _ => Err(format!("Node type not implemented: {:?}", self)),
-        }
+        self.as_trait().exec(state)
     }
 }
 
-pub trait NodeTrait: HasInfo + HasPorts + ValidateNode {}
+pub trait NodeTrait: HasInfo + HasPorts + ValidateNode + Executable {}
 
 impl NodeTrait for Node {}

@@ -18,7 +18,7 @@ pub struct OutputDirectory {
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct OutputDirectoryData {
-    // pub omit_empty: bool, // TODO
+    pub omit_empty: bool,
     pub overwrite: bool,
     pub create: bool,
     pub path: String,
@@ -105,11 +105,13 @@ impl Executable for OutputDirectory {
             })?;
         }
 
-        let file = state.get_next_csv_data(&input_port);
-        if let Some(file) = file {
-            // if self.data.omit_empty && file.rows.is_empty() {
-            //     return Ok(false);
-            // }
+        // TODO: get any next csv file from the port
+
+        let files = state.get_all_next_csv_data(&input_port);
+        for file in files.iter() {
+            if self.data.omit_empty && file.rows.is_empty() {
+                continue;
+            }
 
             let file_path = path.join(&file.name);
             if !self.data.overwrite && file_path.exists() {
@@ -125,7 +127,9 @@ impl Executable for OutputDirectory {
                     self.info.id, file.name, e
                 )
             })?;
-        } else if state.all_queues_closed(&input_port) {
+        }
+
+        if files.is_empty() && state.all_queues_closed(&input_port) {
             return Ok(true);
         }
 

@@ -1,7 +1,6 @@
 {
   "config": {
-    "title": "Test Flow",
-    "root_path": "./"
+    "title": "Test Flow"
   },
   "nodes": [
     {
@@ -28,7 +27,8 @@
       "data": {
         "overwrite": false,
         "create": true,
-        "path": "./output/"
+        "path": "./output/",
+        "omit_empty": false
       }
     }
   ],

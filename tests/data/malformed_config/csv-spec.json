@@ -1,8 +1,6 @@
 {
   "config": {
-    "title": 9,
-    "exec_strat": "waterfall",
-    "root_path": "./"
+    "title": 9
   },
   "nodes": [
     {
