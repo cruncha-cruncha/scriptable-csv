@@ -1,0 +1,36 @@
+use crate::common::compare_csvs::compare_csvs;
+use assert_cmd::Command;
+mod common;
+
+#[test]
+fn minimal_cross_product() {
+    // define the root path for the test
+    let root_test_path = std::path::Path::new("./tests/data/minimal_cross_product");
+
+    // delete the output directory if it exists
+    let output_path = root_test_path.join("output");
+    if output_path.exists() {
+        std::fs::remove_dir_all(&output_path).unwrap();
+    }
+
+    // run small-data command in the root_test_path
+    let mut cmd = Command::cargo_bin("small-data").unwrap();
+    cmd.current_dir(root_test_path);
+    let output = cmd.output().unwrap();
+    println!("stdout:\n{}", String::from_utf8_lossy(&output.stdout));
+    println!("stderr:\n{}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(output.status.code(), Some(0));
+
+    // assert that a new file was created, and it matches the expected output
+    assert_eq!(
+        compare_csvs(
+            root_test_path.join("output").join("c1_data.csv"),
+            root_test_path.join("expected").join("c1_data.csv"),
+        ),
+        true,
+        "CSV files do not match"
+    );
+
+    // clean up the output directory
+    std::fs::remove_dir_all(&output_path).unwrap();
+}

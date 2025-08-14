@@ -18,6 +18,7 @@ pub struct OutputDirectory {
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct OutputDirectoryData {
+    // pub omit_empty: bool, // TODO
     pub overwrite: bool,
     pub create: bool,
     pub path: String,
@@ -106,6 +107,10 @@ impl Executable for OutputDirectory {
 
         let file = state.get_next_csv_data(&input_port);
         if let Some(file) = file {
+            // if self.data.omit_empty && file.rows.is_empty() {
+            //     return Ok(false);
+            // }
+
             let file_path = path.join(&file.name);
             if !self.data.overwrite && file_path.exists() {
                 return Err(format!(

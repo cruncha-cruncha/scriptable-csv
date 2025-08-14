@@ -65,14 +65,15 @@ pub struct ExecutionHelpers {}
 
 impl ExecutionHelpers {
     // often data is multi_shot and we want to keep re-using some single_shot file; 'unread' it so it's not dropped
-    pub fn unread_single_if_multi(
+    pub fn unread_single_iff_multi(
         state: &mut DataState,
         maybe_multi: &LinkPort,
-        single: &LinkPort,
+        maybe_single: &LinkPort,
     ) {
-        let data_single = state.all_links_single(maybe_multi);
-        if !data_single {
-            state.unread_csv_data(single);
+        let some_multi = !state.all_links_single(maybe_multi);
+        let all_single = state.all_links_single(maybe_single);
+        if some_multi && all_single {
+            state.unread_csv_data(maybe_single);
         }
     }
 

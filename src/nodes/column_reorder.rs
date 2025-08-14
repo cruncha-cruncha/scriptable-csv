@@ -114,7 +114,7 @@ impl Executable for ColumnReorder {
             out_csv.add_row(new_row)?;
         }
 
-        ExecutionHelpers::unread_single_if_multi(state, &data_port, &reorder_port);
+        ExecutionHelpers::unread_single_iff_multi(state, &data_port, &reorder_port);
 
         state.add_csv_data(&output_port, out_csv);
         Ok(false)

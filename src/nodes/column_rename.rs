@@ -97,7 +97,7 @@ impl Executable for ColumnRename {
             out_csv.add_row(row.to_vec())?;
         }
 
-        ExecutionHelpers::unread_single_if_multi(state, &data_port, &rename_port);
+        ExecutionHelpers::unread_single_iff_multi(state, &data_port, &rename_port);
 
         state.add_csv_data(&output_port, out_csv);
         Ok(false)
