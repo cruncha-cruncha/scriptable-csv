@@ -63,6 +63,7 @@ impl NodeTrait for ColumnClone {}
 
 impl Executable for ColumnClone {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing ColumnClone node {}", self.info.id);
         let data_port = self.must_get_link_port(0);
         let clone_port = self.must_get_link_port(1);
         let output_port = self.must_get_link_port(2);

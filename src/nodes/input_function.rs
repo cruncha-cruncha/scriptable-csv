@@ -70,6 +70,7 @@ impl NodeTrait for InputFunction {}
 
 impl Executable for InputFunction {
     fn exec(&self, _state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing InputFunction node {}", self.info.id);
         // nothing to do here, function will be pulled in when needed
         Ok(true)
     }

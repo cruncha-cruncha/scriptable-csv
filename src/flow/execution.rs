@@ -65,7 +65,7 @@ struct VerticalNodeInfo {
 
 pub trait Executable {
     // Ok(true) -> no more processing is needed, this node is done
-    // Ok(false) -> more processing is needed, add me to the execution queue
+    // Ok(false) -> more processing is needed, add node to the execution queue
     // Err(String) -> an error occurred, please quit
     fn exec(&self, state: &mut DataState) -> Result<bool, String>;
 }

@@ -93,6 +93,7 @@ impl NodeTrait for OutputDirectory {}
 
 impl Executable for OutputDirectory {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing OutputDirectory node {}", self.info.id);
         let input_port = self.must_get_link_port(0);
 
         let path = Path::new(&self.data.path);

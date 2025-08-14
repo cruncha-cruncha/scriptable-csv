@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use crate::{
     links::{
         link::{ContentDataType, Link, LinkPort},
@@ -7,6 +5,7 @@ use crate::{
     },
     nodes::{node::Node, utils::Nodes},
 };
+use std::collections::HashSet;
 
 #[derive(Debug)]
 pub struct Graph {

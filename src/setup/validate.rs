@@ -1,10 +1,10 @@
 use crate::{
     flow::graph::Graph,
     links::{
-        link::{ContentDataType},
+        link::ContentDataType,
         port::{HasPorts, PortType},
     },
-    nodes::node::{ Node},
+    nodes::node::Node,
     setup::config::Config,
 };
 use std::collections::HashSet;
@@ -84,6 +84,7 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<String>> {
 }
 
 fn no_duplicate_links(graph: &Graph) -> Result<(), Vec<String>> {
+    log::trace!("Checking for duplicate links");
     let mut errors: Vec<String> = Vec::new();
     let mut link_set: HashSet<(u32, u32, u32, u32)> = HashSet::new();
 
@@ -111,6 +112,7 @@ fn no_duplicate_links(graph: &Graph) -> Result<(), Vec<String>> {
 }
 
 fn no_loop_links(graph: &Graph) -> Result<(), Vec<String>> {
+    log::trace!("Checking for loops on individual nodes");
     let mut errors: Vec<String> = Vec::new();
 
     for link in graph.iter_links() {
@@ -122,6 +124,7 @@ fn no_loop_links(graph: &Graph) -> Result<(), Vec<String>> {
         }
     }
 
+    log::debug!("Found {} errors: {:?}", errors.len(), errors);
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -130,6 +133,7 @@ fn no_loop_links(graph: &Graph) -> Result<(), Vec<String>> {
 }
 
 fn no_cycles(graph: &Graph) -> Result<(), String> {
+    log::trace!("Checking for cycles in the graph");
     let node_ids: HashSet<u32> = graph.iter_nodes().map(|node| node.id()).collect();
 
     if node_ids.is_empty() {
@@ -169,6 +173,7 @@ fn no_cycles(graph: &Graph) -> Result<(), String> {
 }
 
 fn unique_input_function_names(graph: &Graph) -> Result<(), Vec<String>> {
+    log::trace!("Checking that all exported input function names are unique");
     let mut errors: Vec<String> = Vec::new();
     let mut function_names: HashSet<String> = HashSet::new();
 
@@ -205,6 +210,7 @@ fn unique_input_function_names(graph: &Graph) -> Result<(), Vec<String>> {
 }
 
 fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<String>> {
+    log::trace!("Checking that all link start and end points are valid:\n- known start and end node_ids;\n- start and end ports exist on the nodes;\n- start is a spawn;\n- end is a terminus/aggregator/oneshot;\n- oneshot is not multi;\n- start port and end port have same data type\n- start port and link have same data type");
     let mut errors: Vec<String> = Vec::new();
 
     for link in graph.iter_links() {
@@ -260,7 +266,10 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<String>> {
             continue;
         }
 
-        if end_port.port_type != PortType::Terminus && end_port.port_type != PortType::OneShot && end_port.port_type != PortType::Aggregator {
+        if end_port.port_type != PortType::Terminus
+            && end_port.port_type != PortType::OneShot
+            && end_port.port_type != PortType::Aggregator
+        {
             errors.push(format!(
                 "Link end port must be a terminus, oneshot, or aggregator type, found: {:?}, at {}:{}",
                 end_port.port_type, link.end.node_id, link.end.port_num
@@ -309,7 +318,9 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<String>> {
 }
 
 fn one_link_per_terminus(graph: &Graph) -> Result<(), Vec<String>> {
+    log::trace!("Ensuring that each terminus port has at most one incoming link");
     let mut errors: Vec<String> = Vec::new();
+
     for node in graph.iter_nodes() {
         let terminus_ports: Vec<u32> = graph
             .links_by_node(node.id())
@@ -347,6 +358,7 @@ fn one_link_per_terminus(graph: &Graph) -> Result<(), Vec<String>> {
 }
 
 fn validate_nodes(graph: &Graph) -> Result<(), Vec<String>> {
+    log::trace!("Calling ValidateNode traits on every node");
     let mut errors: Vec<String> = Vec::new();
 
     for node in graph.iter_nodes() {
@@ -373,6 +385,7 @@ fn validate_nodes(graph: &Graph) -> Result<(), Vec<String>> {
 }
 
 fn single_shot_code_links(graph: &Graph) -> Result<(), Vec<String>> {
+    log::trace!("Checking that all code-content links are single-shot");
     let mut errors: Vec<String> = Vec::new();
 
     for link in graph.iter_links() {

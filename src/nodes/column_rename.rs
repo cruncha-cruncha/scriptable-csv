@@ -62,6 +62,7 @@ impl NodeTrait for ColumnRename {}
 
 impl Executable for ColumnRename {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing ColumnRename node {}", self.info.id);
         let data_port = self.must_get_link_port(0);
         let rename_port = self.must_get_link_port(1);
         let output_port = self.must_get_link_port(2);

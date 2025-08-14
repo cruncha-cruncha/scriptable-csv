@@ -77,6 +77,7 @@ impl NodeTrait for SpecialCrossProduct {}
 
 impl Executable for SpecialCrossProduct {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing SpecialCrossProduct node {}", self.info.id);
         let c1_port = self.must_get_link_port(0);
         let c2_port = self.must_get_link_port(1);
         let script_port = self.must_get_link_port(2);

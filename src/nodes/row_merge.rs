@@ -79,6 +79,7 @@ impl NodeTrait for RowMerge {}
 
 impl Executable for RowMerge {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing RowMerge node {}", self.info.id);
         let input_port = self.must_get_link_port(0);
         let unique_port = self.must_get_link_port(1);
         let script_port = self.must_get_link_port(2);

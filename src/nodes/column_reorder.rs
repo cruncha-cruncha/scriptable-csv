@@ -67,6 +67,7 @@ impl NodeTrait for ColumnReorder {}
 
 impl Executable for ColumnReorder {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing ColumnReorder node {}", self.info.id);
         let data_port = self.must_get_link_port(0);
         let reorder_port = self.must_get_link_port(1);
         let output_port = self.must_get_link_port(2);

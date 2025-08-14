@@ -86,6 +86,7 @@ impl NodeTrait for RowFilter {}
 
 impl Executable for RowFilter {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing RowFilter node {}", self.info.id);
         let input_port = self.must_get_link_port(0);
         let script_port = self.must_get_link_port(1);
         let accepted_port = self.must_get_link_port(2);

@@ -73,6 +73,7 @@ impl NodeTrait for InputLiteral {}
 
 impl Executable for InputLiteral {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing InputLiteral node {}", self.info.id);
         let data = CsvData::read_from_str(&self.data.name, &self.data.content)
             .map_err(|e| format!("Error reading CSV data: {}", e))?;
         let output_port = self.must_get_link_port(0);

@@ -1,5 +1,4 @@
 use crate::flow::execution::{self, Executable};
-use log::{debug, error, info};
 use std::process::ExitCode;
 
 mod flow;
@@ -13,36 +12,36 @@ fn main() -> ExitCode {
 
 fn run() -> ExitCode {
     env_logger::init();
-    info!("Starting Small Data Flow");
+    log::info!("Starting Small Data Flow");
 
     // TODO: accept a command-line argument to allow for dynamic CSV spec file paths
 
     let (config, graph) = match setup::parse::parse_json("./csv-spec.json") {
         Ok((config, graph)) => (config, graph),
         Err(e) => {
-            error!("Error parsing JSON: {}", e);
+            log::error!("Error parsing JSON: {}", e);
             return 1.into();
         }
     };
-    info!("JSON csv spec parsed successfully");
+    log::info!("JSON csv spec parsed successfully");
 
     match setup::validate::validate(&config, &graph) {
         Err(e) => {
-            error!("Validation failed:");
+            log::error!("Validation failed:");
             for error in e {
-                error!("  - {}", error);
+                log::error!("  - {}", error);
             }
             return 2.into();
         }
         _ => {}
     }
-    info!("JSON csv spec validated successfully");
+    log::info!("JSON csv spec validated successfully");
 
     let mut execution_queue = execution::ExecutionQueue::build(&graph);
-    info!("Execution queue built successfully");
+    log::info!("Execution queue built successfully, with {} nodes", execution_queue.len());
 
     let mut data_state = flow::state::DataState::new(&graph);
-    info!("Data state initialized successfully");
+    log::info!("Data state initialized successfully");
 
     let mut insertions_prev = 0;
     let total_nodes = execution_queue.len();
@@ -52,30 +51,30 @@ fn run() -> ExitCode {
         let node_id = match execution_queue.pop() {
             Some(id) => id,
             None => {
-                info!("Execution queue is empty, exiting.");
+                log::debug!("Execution queue is empty, exiting.");
                 break;
             }
         };
 
         let node = graph.must_get_node(node_id);
 
-        info!("Executing node: {}", node_id);
+        log::debug!("Executing node: {}", node_id);
         match node.exec(&mut data_state) {
             Ok(true) => {
-                info!(
+                log::debug!(
                     "Node {} execution completed successfully, all done and removing from queue",
                     node_id
                 );
             }
             Ok(false) => {
-                info!(
+                log::debug!(
                     "Node {} execution completed successfully, re-adding to queue",
                     node_id
                 );
                 execution_queue.push(node_id);
             }
             Err(e) => {
-                error!("Error executing node {}: {}", node_id, e);
+                log::error!("Error executing node {}: {}", node_id, e);
                 return 3.into();
             }
         }
@@ -87,9 +86,9 @@ fn run() -> ExitCode {
         if pop_count % must_insert_within == 0 {
             let insertions = data_state.insertions_count();
             if insertions - insertions_prev == 0 {
-                error!("No new data inserted in {} executions, exiting. This should never happen; something is wrong with the source code. Please contact the manufacturer.", must_insert_within);
+                log::error!("No new data inserted in {} executions, exiting. This should never happen; something is wrong with the source code. Please contact the manufacturer.", must_insert_within);
                 // this output is ugly, but can be formatted with a bad JS formatter (like https://beautifier.io/)
-                debug!("{:?}", data_state);
+                log::debug!("{:?}", data_state);
                 return 4.into();
             }
             insertions_prev = insertions;
@@ -98,6 +97,8 @@ fn run() -> ExitCode {
 
     #[cfg(debug_assertions)]
     data_state.clean(&execution_queue.active_nodes());
+
+    log::info!("All done");
 
     return 0.into();
 }

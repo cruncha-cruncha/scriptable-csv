@@ -90,6 +90,7 @@ impl LinkHelpers {
             .get_ports()
             .iter()
             .filter(|p| {
+                // No need to worry about OneShot links: they are by definition not multi
                 return (p.port_type == PortType::Terminus || p.port_type == PortType::Aggregator)
                     && p.data_type == ContentDataType::Data;
             })
@@ -98,6 +99,11 @@ impl LinkHelpers {
             .filter(|multi| *multi)
             .count();
 
+        log::trace!(
+            "Found {} multi-shot incoming data links for node {}",
+            num_multi,
+            node.get_info().id
+        );
         if num_multi > 1 {
             return Err(format!(
                 "Node {} ({:?}) can only support one incoming multi-shot data link, found {}.",
@@ -134,19 +140,25 @@ impl LinkHelpers {
             .filter(|l| l.content.multi_shot != some_multi_in)
             .count();
 
+        log::trace!(
+            "Found {} bad links (some_multi_in is {}) for node {}",
+            bad,
+            some_multi_in,
+            node.get_info().id
+        );
         if bad > 0 {
             if some_multi_in {
                 return Err(format!(
-                "Node {} ({:?}) has some incoming multi-shot data, but some outgoing data is not.",
-                node.get_info().id,
-                node.get_info().genus,
-            ));
+                    "Node {} ({:?}) has some incoming multi-shot data, but some outgoing data is not.",
+                    node.get_info().id,
+                    node.get_info().genus,
+                ));
             } else {
                 return Err(format!(
-                "Node {} ({:?}) has only single-shot data incoming, but some outgoing data is multi-shot.",
-                node.get_info().id,
-                node.get_info().genus,
-            ));
+                    "Node {} ({:?}) has only single-shot data incoming, but some outgoing data is multi-shot.",
+                    node.get_info().id,
+                    node.get_info().genus,
+                ));
             }
         }
 

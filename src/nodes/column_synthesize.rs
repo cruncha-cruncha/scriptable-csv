@@ -79,6 +79,7 @@ impl NodeTrait for ColumnSynthesize {}
 
 impl Executable for ColumnSynthesize {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing ColumnSynthesize node {}", self.info.id);
         let input_port = self.must_get_link_port(0);
         let script_port = self.must_get_link_port(1);
         let output_port = self.must_get_link_port(2);

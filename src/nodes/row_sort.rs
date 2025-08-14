@@ -76,6 +76,7 @@ impl NodeTrait for RowSort {}
 
 impl Executable for RowSort {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing RowSort node {}", self.info.id);
         let input_port = self.must_get_link_port(0);
         let script_port = self.must_get_link_port(1);
         let output_port = self.must_get_link_port(2);

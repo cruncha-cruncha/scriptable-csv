@@ -119,6 +119,7 @@ impl NodeTrait for InputFile {}
 
 impl Executable for InputFile {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing InputFile node {}", self.info.id);
         let output_port = self.must_get_link_port(0);
         if !state.has_link(&output_port) {
             // nothing more to do

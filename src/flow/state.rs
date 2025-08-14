@@ -1,8 +1,3 @@
-use std::{
-    collections::{HashMap, HashSet},
-    rc::Rc,
-};
-
 use crate::{
     flow::{
         csv_data::CsvData,
@@ -11,6 +6,10 @@ use crate::{
         scripting::ScriptBuilder,
     },
     links::link::{Link, LinkPort},
+};
+use std::{
+    collections::{HashMap, HashSet},
+    rc::Rc,
 };
 
 #[derive(Debug)]

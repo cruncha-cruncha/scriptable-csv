@@ -1,8 +1,5 @@
-use std::collections::HashSet;
-
-use log::debug;
-
 use crate::flow::state::DataState;
+use std::collections::HashSet;
 
 #[derive(Debug)]
 pub struct ScriptBuilder {
@@ -44,13 +41,9 @@ impl ScriptBuilder {
             self.code.join("\n"),
         );
 
-        debug!("Compiling Lua function:\n{}", chunk);
+        log::debug!("Compiling Lua function:\n{}", chunk);
 
-        self.func = self
-            .instance
-            .load(&chunk)
-            .eval()
-            .map(|f| Some(f))?;
+        self.func = self.instance.load(&chunk).eval().map(|f| Some(f))?;
 
         Ok(())
     }
@@ -63,16 +56,18 @@ impl ScriptBuilder {
             self.compile()?;
         }
 
-        self.func
-            .as_mut()
-            .unwrap()
-            .call::<T>(args)
+        self.func.as_mut().unwrap().call::<T>(args)
     }
 
     pub fn must_get_vals_as_array(&self, values: Vec<String>) -> mlua::Table {
-        let array = self.instance.create_table().expect("Failed to create Lua table");
+        let array = self
+            .instance
+            .create_table()
+            .expect("Failed to create Lua table");
         for (i, val) in values.into_iter().enumerate() {
-            array.set(i + 1, val).expect("Failed to set value in Lua table");
+            array
+                .set(i + 1, val)
+                .expect("Failed to set value in Lua table");
         }
         array
     }
@@ -86,7 +81,10 @@ impl ScriptBuilder {
             );
         }
 
-        let table = self.instance.create_table().expect("Failed to create Lua table");
+        let table = self
+            .instance
+            .create_table()
+            .expect("Failed to create Lua table");
 
         let mut fresh: HashSet<&String> = HashSet::new();
         for (col, val) in headers.iter().zip(row.iter()) {
@@ -113,12 +111,16 @@ impl ScriptBuilder {
 pub fn test_lua() {
     let instance = mlua::Lua::new();
 
-    let func: mlua::Function = match instance.load(
-        r#"
+    let func: mlua::Function = match instance
+        .load(
+            r#"
             function(row_1, row_2)
                 return row_1["a"] + row_2["b"]
             end
-    "#).eval() {
+    "#,
+        )
+        .eval()
+    {
         Ok(f) => f,
         Err(e) => {
             panic!("Error loading Lua function: {}", e);

@@ -59,6 +59,7 @@ impl NodeTrait for ColumnNumber {}
 
 impl Executable for ColumnNumber {
     fn exec(&self, state: &mut DataState) -> Result<bool, String> {
+        log::debug!("Executing ColumnNumber node {}", self.info.id);
         let input_port = self.must_get_link_port(0);
         let output_port = self.must_get_link_port(1);
 

@@ -9,17 +9,21 @@ use std::{fs::File, io::BufReader};
 pub fn parse_json(path: &str) -> Result<(Config, Graph), String> {
     let json_data = read_json(path).map_err(|e| format!("Unable to parse JSON: {}", e))?;
 
+    log::trace!("Parsing config from json_data");
     let config =
         config::from_value(&json_data).map_err(|e| format!("Error parsing config: {}", e))?;
 
+    log::trace!("Parsing nodes from json_data");
     let nodes = NodesBuilder::new()
         .from_values(&json_data)
         .map_err(|e| format!("Error parsing nodes: {}", e))?;
 
+    log::trace!("Parsing links from json_data");
     let links = LinksBuilder::new()
         .from_values(&json_data)
         .map_err(|e| format!("Error parsing links: {}", e))?;
 
+    log::trace!("Building graph");
     let graph = Graph::new(nodes, links);
     Ok((config, graph))
 }
