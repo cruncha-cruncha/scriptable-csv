@@ -67,17 +67,27 @@ impl Executable for ColumnClone {
         let clone_port = self.must_get_link_port(1);
         let output_port = self.must_get_link_port(2);
 
-        let (data_file, clone_file) = match ExecutionHelpers::prep_standard_triple_port(
-            state,
-            &data_port,
-            &clone_port,
-            &output_port,
-        ) {
-            (Some(done), _, _) => return Ok(done),
-            (None, Some(d), Some(c)) => (d, c),
-            _ => unreachable!(),
-        };
+        let data_file = state.get_next_csv_data(&data_port);
+        let clone_file = state.get_next_csv_data(&clone_port);
+        let all_closed =
+            state.all_queues_closed(&data_port) && state.all_queues_closed(&clone_port);
+        if data_file.is_none() && all_closed {
+            state.close_queue(&output_port);
+            return Ok(true);
+        } else if data_file.is_some() && clone_file.is_none() {
+            state.unread_csv_data(&data_port);
+            return Ok(false);
+        } else if data_file.is_none() && clone_file.is_some() {
+            state.unread_csv_data(&clone_port);
+            return Ok(false);
+        } else if data_file.is_none() && clone_file.is_none() {
+            return Ok(false);
+        }
 
+        // data_file is some and clone_file is some, ready to proceed
+        let data_file = data_file.unwrap();
+        let clone_file = clone_file.unwrap();
+        
         let mut to_clone: Vec<String> = Vec::new();
         for header in data_file.headers.iter() {
             if clone_file.headers.contains(header) {

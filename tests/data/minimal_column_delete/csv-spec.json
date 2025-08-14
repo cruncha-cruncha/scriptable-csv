@@ -9,7 +9,7 @@
         "genus": "input_file",
         "colour": "",
         "x": 0,
-        "y": 0
+        "y": 4
       },
       "data": {
         "multi_shot": false,
@@ -36,7 +36,7 @@
         "genus": "column_reorder",
         "colour": "",
         "x": 0,
-        "y": 0
+        "y": 1
       },
       "data": {}
     },
@@ -46,7 +46,7 @@
         "genus": "output_directory",
         "colour": "",
         "x": 0,
-        "y": 0
+        "y": 2
       },
       "data": {
         "overwrite": false,

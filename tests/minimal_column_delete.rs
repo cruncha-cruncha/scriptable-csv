@@ -2,6 +2,10 @@ use crate::common::compare_csvs::compare_csvs;
 use assert_cmd::Command;
 mod common;
 
+// aka column_reorder, but just the delete part
+// the y values of nodes defined in csv-spec.json for this test are intentionally 
+// out-of-order: the input_file node is at the bottom (will be executed last)
+
 #[test]
 fn minimal_column_delete() {
     // define the root path for the test

@@ -15,6 +15,8 @@ fn run() -> ExitCode {
     env_logger::init();
     info!("Starting Small Data Flow");
 
+    // TODO: accept a command-line argument to allow for dynamic CSV spec file paths
+
     let (config, graph) = match setup::parse::parse_json("./csv-spec.json") {
         Ok((config, graph)) => (config, graph),
         Err(e) => {
@@ -80,12 +82,13 @@ fn run() -> ExitCode {
 
         let pop_count = execution_queue.pop_count();
         if pop_count % clean_queues_every == 0 {
-            data_state.clean_queues();
+            data_state.clean(&execution_queue.active_nodes());
         }
         if pop_count % must_insert_within == 0 {
             let insertions = data_state.insertions_count();
             if insertions - insertions_prev == 0 {
                 error!("No new data inserted in {} executions, exiting. This should never happen; something is wrong with the source code. Please contact the manufacturer.", must_insert_within);
+                // this output is ugly, but can be formatted with a bad JS formatter (like https://beautifier.io/)
                 debug!("{:?}", data_state);
                 return 4.into();
             }
@@ -93,17 +96,8 @@ fn run() -> ExitCode {
         }
     }
 
-    #[cfg(debug_assertions)] 
-    {
-        let non_zero_pointers = data_state.get_non_zero_pointers();
-        for (port, pointer) in non_zero_pointers.iter() {
-            debug!("Port {:?} has non-zero pointer: {}", port, pointer);
-        }
-        if non_zero_pointers.len() > 0 {
-            return 5.into();
-        }
-    }
-
+    #[cfg(debug_assertions)]
+    data_state.clean(&execution_queue.active_nodes());
 
     return 0.into();
 }

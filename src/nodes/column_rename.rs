@@ -66,16 +66,26 @@ impl Executable for ColumnRename {
         let rename_port = self.must_get_link_port(1);
         let output_port = self.must_get_link_port(2);
 
-        let (data_file, rename_file) = match ExecutionHelpers::prep_standard_triple_port(
-            state,
-            &data_port,
-            &rename_port,
-            &output_port,
-        ) {
-            (Some(done), _, _) => return Ok(done),
-            (None, Some(d), Some(c)) => (d, c),
-            _ => unreachable!(),
-        };
+        let data_file = state.get_next_csv_data(&data_port);
+        let rename_file = state.get_next_csv_data(&rename_port);
+        let all_closed =
+            state.all_queues_closed(&data_port) && state.all_queues_closed(&rename_port);
+        if data_file.is_none() && all_closed {
+            state.close_queue(&output_port);
+            return Ok(true);
+        } else if data_file.is_some() && rename_file.is_none() {
+            state.unread_csv_data(&data_port);
+            return Ok(false);
+        } else if data_file.is_none() && rename_file.is_some() {
+            state.unread_csv_data(&rename_port);
+            return Ok(false);
+        } else if data_file.is_none() && rename_file.is_none() {
+            return Ok(false);
+        }
+
+        // data_file is some and rename_file is some, ready to proceed
+        let data_file = data_file.unwrap();
+        let rename_file = rename_file.unwrap();
 
         if data_file.headers.len() != rename_file.headers.len() {
             return Err(format!(
@@ -88,10 +98,7 @@ impl Executable for ColumnRename {
             ));
         }
 
-        let mut out_csv = CsvData::new(
-            &data_file.name,
-            rename_file.headers.clone(),
-        );
+        let mut out_csv = CsvData::new(&data_file.name, rename_file.headers.clone());
 
         for row in data_file.rows.iter() {
             out_csv.add_row(row.to_vec())?;

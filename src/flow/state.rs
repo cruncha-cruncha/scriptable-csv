@@ -13,9 +13,6 @@ use crate::{
     links::link::{Link, LinkPort},
 };
 
-// TODO: move compiled Lua functions into here, so we don't have to compile them again?
-// when executing, first check if the function already exists
-
 #[derive(Debug)]
 pub struct DataState<'a> {
     // graph is needed to find links when given a link port, and to find upstream function code
@@ -23,8 +20,9 @@ pub struct DataState<'a> {
     // key = link port (assumed to be the start of a link), value = queue of files
     files: HashMap<LinkPort, LinkQueue<Rc<CsvData>>>,
     // We need to know what files have been read, and CsvData might get dropped / not exist in the first place
+    // key = same as files
     file_names: HashMap<LinkPort, HashSet<String>>,
-    // so scripts don't have to be compiled twice
+    // so scripts don't have to be compiled twice. key = link port (assumed to be the end of a link)
     scripts: HashMap<LinkPort, ScriptBuilder>,
 }
 
@@ -259,10 +257,40 @@ impl<'a> DataState<'a> {
     // cleans up old CsvData from all queues, but importantly does not remove the queues themselves:
     // queues are assumed to be open if they don't exist, so keep them here to be sure about when they're closed
     // keeping queues around could be refactored, as it gets inefficient as the program continues; code in this struct often loops through all queues.
+    // also removes scripts if their node is no longer active
     // is safe to call at any time
-    pub fn clean_queues(&mut self) {
+    pub fn clean(&mut self, active_nodes: &[u32]) {
+        // remove unused scripts
+        self.scripts
+            .retain(|port, _| active_nodes.contains(&port.node_id));
+
+        // drop unneeded files from queues
         for queue in self.files.values_mut() {
             queue.clean();
+        }
+
+        // find 'memory leaks' (aka files that will never be read)
+        #[cfg(debug_assertions)]
+        {
+            let mut non_zero_pointers = Vec::new();
+            for (_, queue) in self.files.iter() {
+                let pointers = queue.get_pointers();
+                for (port, pointer) in pointers.iter() {
+                    if *pointer > 0 {
+                        non_zero_pointers.push((port.clone(), *pointer));
+                    }
+                }
+            }
+            let mut found_leak = false;
+            for (link, pointer) in non_zero_pointers.iter() {
+                if !active_nodes.contains(&link.node_id) {
+                    log::error!("Memory leak detected: {:?}", (link, pointer));
+                    found_leak = true;
+                }
+            }
+            if found_leak {
+                debug_assert!(false, "Memory leak detected in DataState: some queues have non-zero pointers for nodes that are no longer active.");
+            }
         }
     }
 
@@ -294,23 +322,7 @@ impl<'a> DataState<'a> {
     // how many times has add_csv_data been called?
     // assumes file names are unique per linkport
     pub fn insertions_count(&self) -> usize {
-        self.file_names
-            .iter()
-            .map(|(_, names)| names.len())
-            .sum()
-    }
-
-    pub fn get_non_zero_pointers(&self) -> Vec<(LinkPort, usize)> {
-        let mut non_zero_pointers = Vec::new();
-        for (_, queue) in self.files.iter() {
-            let pointers = queue.get_pointers();
-            for (port, pointer) in pointers.iter() {
-                if *pointer > 0 {
-                    non_zero_pointers.push((port.clone(), *pointer));
-                }
-            }
-        }
-        non_zero_pointers
+        self.file_names.iter().map(|(_, names)| names.len()).sum()
     }
 
     pub fn add_script(&mut self, key: &LinkPort, function: ScriptBuilder) -> bool {

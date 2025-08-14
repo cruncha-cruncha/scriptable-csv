@@ -1,7 +1,7 @@
-use std::{collections::VecDeque, rc::Rc};
+use std::collections::{HashSet, VecDeque};
 
 use crate::{
-    flow::{csv_data::CsvData, graph::Graph, state::DataState},
+    flow::{graph::Graph, state::DataState},
     links::link::LinkPort,
     nodes::node::HasInfo,
 };
@@ -32,6 +32,15 @@ impl ExecutionQueue {
 
     pub fn pop_count(&self) -> usize {
         self.pops
+    }
+
+    pub fn active_nodes(&self) -> Vec<u32> {
+        self.nodes
+            .iter()
+            .copied()
+            .collect::<HashSet<_>>()
+            .into_iter()
+            .collect()
     }
 
     pub fn sort_nodes_vertically(graph: &Graph) -> Vec<u32> {
@@ -75,32 +84,5 @@ impl ExecutionHelpers {
         if some_multi && all_single {
             state.unread_csv_data(maybe_single);
         }
-    }
-
-    pub fn prep_standard_triple_port(
-        state: &mut DataState,
-        data_port: &LinkPort,
-        modifier_port: &LinkPort,
-        output_port: &LinkPort,
-    ) -> (Option<bool>, Option<Rc<CsvData>>, Option<Rc<CsvData>>) {
-        let all_closed =
-            state.all_queues_closed(&data_port) && state.all_queues_closed(&modifier_port);
-        let data_file = state.get_next_csv_data(&data_port);
-        let modifier_file = state.get_next_csv_data(&modifier_port);
-
-        if all_closed && data_file.is_none() {
-            // no more data, don't unread anything
-            state.close_queue(&output_port);
-            return (Some(true), None, None);
-        }
-
-        if data_file.is_none() || modifier_file.is_none() {
-            // try again next time
-            state.unread_csv_data(&data_port);
-            state.unread_csv_data(&modifier_port);
-            return (Some(false), None, None);
-        }
-
-        (None, Some(data_file.unwrap()), Some(modifier_file.unwrap()))
     }
 }

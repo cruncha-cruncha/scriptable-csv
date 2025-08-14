@@ -2,7 +2,8 @@ use crate::common::compare_csvs::compare_csvs;
 use assert_cmd::Command;
 mod common;
 
-// TODO: this fails sometimes, problem with the test? Or with the node?
+// the y values of nodes defined in csv-spec.json for this test are intentionally 
+// out-of-order: the row_merge node is above the input_literal node
 
 #[test]
 fn minimal_row_merge() {

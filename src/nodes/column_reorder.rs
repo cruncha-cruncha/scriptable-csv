@@ -71,16 +71,26 @@ impl Executable for ColumnReorder {
         let reorder_port = self.must_get_link_port(1);
         let output_port = self.must_get_link_port(2);
 
-        let (data_file, reorder_file) = match ExecutionHelpers::prep_standard_triple_port(
-            state,
-            &data_port,
-            &reorder_port,
-            &output_port,
-        ) {
-            (Some(done), _, _) => return Ok(done),
-            (None, Some(d), Some(c)) => (d, c),
-            _ => unreachable!(),
-        };
+        let data_file = state.get_next_csv_data(&data_port);
+        let reorder_file = state.get_next_csv_data(&reorder_port);
+        let all_closed =
+            state.all_queues_closed(&data_port) && state.all_queues_closed(&reorder_port);
+        if data_file.is_none() && all_closed {
+            state.close_queue(&output_port);
+            return Ok(true);
+        } else if data_file.is_some() && reorder_file.is_none() {
+            state.unread_csv_data(&data_port);
+            return Ok(false);
+        } else if data_file.is_none() && reorder_file.is_some() {
+            state.unread_csv_data(&reorder_port);
+            return Ok(false);
+        } else if data_file.is_none() && reorder_file.is_none() {
+            return Ok(false);
+        }
+
+        // data_file is some and reorder_file is some, ready to proceed
+        let data_file = data_file.unwrap();
+        let reorder_file = reorder_file.unwrap();
 
         let mut found: bool;
         let mut reorder: Vec<usize> = Vec::new();

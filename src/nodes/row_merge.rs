@@ -88,18 +88,23 @@ impl Executable for RowMerge {
         let unique_file = state.get_next_csv_data(&unique_port);
         let all_closed =
             state.all_queues_closed(&input_port) && state.all_queues_closed(&unique_port);
-        if input_file.is_none() || unique_file.is_none() {
-            if all_closed {
-                state.close_queue(&output_port);
-                return Ok(true);
-            } else {
-                state.unread_csv_data(&unique_port);
-                return Ok(false);
-            }
+        if input_file.is_none() && all_closed {
+            state.close_queue(&output_port);
+            return Ok(true);
+        } else if input_file.is_some() && unique_file.is_none() {
+            state.unread_csv_data(&input_port);
+            return Ok(false);
+        } else if input_file.is_none() && unique_file.is_some() {
+            state.unread_csv_data(&unique_port);
+            return Ok(false);
+        } else if input_file.is_none() && unique_file.is_none() {
+            return Ok(false);
         }
 
+        // input_file is some and unique_file is some, ready to proceed
         let input_file = input_file.unwrap();
         let unique_file = unique_file.unwrap();
+        
         let bit_mask: Vec<bool> = input_file
             .headers
             .iter()
