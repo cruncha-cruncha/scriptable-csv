@@ -25,6 +25,30 @@ impl CsvData {
         Ok(())
     }
 
+    pub fn must_get_header(&self, col_index: usize) -> String {
+        self.get_header(col_index)
+            .expect(&format!("Header at index {} not found", col_index))
+            .clone()
+    }
+
+    pub fn get_header(&self, col_index: usize) -> Option<&String> {
+        self.headers.get(col_index)
+    }
+
+    pub fn must_get_value(&self, col_index: usize, row_index: usize) -> String {
+        self.get_value(col_index, row_index)
+            .expect(&format!("Value at col_index {} and row_index {} not found", col_index, row_index))
+            .clone()
+    }
+
+    pub fn get_value(&self, col_index: usize, row_index: usize) -> Option<&String> {
+        if col_index < self.headers.len() && row_index < self.rows.len() {
+            Some(&self.rows[row_index][col_index])
+        } else {
+            None
+        }
+    }
+
     pub fn must_get_header_index(&self, col: &str) -> usize {
         self.headers
             .iter()

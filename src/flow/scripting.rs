@@ -69,6 +69,14 @@ impl ScriptBuilder {
             .call::<T>(args)
     }
 
+    pub fn must_get_vals_as_array(&self, values: Vec<String>) -> mlua::Table {
+        let array = self.instance.create_table().expect("Failed to create Lua table");
+        for (i, val) in values.into_iter().enumerate() {
+            array.set(i + 1, val).expect("Failed to set value in Lua table");
+        }
+        array
+    }
+
     pub fn must_get_row_as_table(&self, headers: &Vec<String>, row: &Vec<String>) -> mlua::Table {
         if headers.len() != row.len() {
             panic!(
