@@ -1,10 +1,18 @@
 use crate::flow::execution::{self, Executable};
 use std::process::ExitCode;
+use clap::Parser;
 
 mod flow;
 mod links;
 mod nodes;
 mod setup;
+
+#[derive(clap::Parser, Debug)]
+#[command(version, about, long_about = None)]
+struct Args {
+    #[arg(short, long)]
+    file: Option<String>,
+}
 
 fn main() -> ExitCode {
     run()
@@ -14,9 +22,10 @@ fn run() -> ExitCode {
     env_logger::init();
     log::info!("Starting Small Data Flow");
 
-    // TODO: accept a command-line argument to allow for dynamic CSV spec file paths
+    let args = Args::parse();
+    let file_path = args.file.unwrap_or_else(|| "./csv-spec.json".to_string());
 
-    let (config, graph) = match setup::parse::parse_json("./csv-spec.json") {
+    let (config, graph) = match setup::parse::parse_json(&file_path) {
         Ok((config, graph)) => (config, graph),
         Err(e) => {
             log::error!("Error parsing JSON: {}", e);

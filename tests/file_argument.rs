@@ -1,0 +1,16 @@
+use assert_cmd::Command;
+mod common;
+
+#[test]
+fn file_argument() {
+    // define the root path for the test
+    let root_test_path = std::path::Path::new("./tests/data/file_argument");
+
+    // run small-data command in the root_test_path
+    let mut cmd = Command::cargo_bin("small-data").unwrap();
+    cmd.arg("-f").arg("./other-spec.json");
+    cmd.current_dir(root_test_path);
+    let output = cmd.output().unwrap();
+
+    assert_eq!(output.status.code(), Some(0));
+}
