@@ -4,9 +4,6 @@ mod common;
 
 #[test]
 fn minimal_filter() {
-    // init the logger
-    // let _ = env_logger::builder().is_test(true).try_init();
-
     // define the root path for the test
     let root_test_path = std::path::Path::new("./tests/data/minimal_filter");
 
@@ -37,5 +34,3 @@ fn minimal_filter() {
     // clean up the output directory
     std::fs::remove_dir_all(&output_path).unwrap();
 }
-
-// RUST_LOG=trace cargo test --test minimal_filter -- --nocapture

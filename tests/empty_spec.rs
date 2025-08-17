@@ -10,6 +10,8 @@ fn empty_spec() {
     let mut cmd = Command::cargo_bin("small-data").unwrap();
     cmd.current_dir(root_test_path);
     let output = cmd.output().unwrap();
+    println!("stdout:\n{}", String::from_utf8_lossy(&output.stdout));
+    println!("stderr:\n{}", String::from_utf8_lossy(&output.stderr));
 
     assert_eq!(output.status.code(), Some(0));
 }

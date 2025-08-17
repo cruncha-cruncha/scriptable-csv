@@ -1,8 +1,6 @@
 use assert_cmd::Command;
 mod common;
 
-// RUST_LOG=trace cargo test --test file_argument_2 -- --nocapture
-
 #[test]
 fn file_argument_2() {
     // define the root path for the test

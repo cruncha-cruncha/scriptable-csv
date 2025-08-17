@@ -1,0 +1,7 @@
+{
+  "config": {
+    "some_key": "some_value"
+  },
+  "nodes": [],
+  "links": []
+}

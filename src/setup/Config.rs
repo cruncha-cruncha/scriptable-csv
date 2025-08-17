@@ -1,18 +1,10 @@
 use serde::Deserialize;
 
+// is currently unused, but could be used in future
+
 #[allow(dead_code)]
 #[derive(Deserialize, Clone, Debug)]
-pub struct Config {
-    pub title: String,
-}
-
-#[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[serde(rename_all = "snake_case")]
-pub enum ErrorLevel {
-    Info,
-    Warn,
-    Fail,
-}
+pub struct Config {}
 
 pub fn from_value(v: &serde_json::Value) -> Result<Config, String> {
     let config = v.get("config").ok_or("Config not found")?;

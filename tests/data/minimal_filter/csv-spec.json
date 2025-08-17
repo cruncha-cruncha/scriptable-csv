@@ -1,7 +1,5 @@
 {
-  "config": {
-    "title": "Test Flow"
-  },
+  "config": {},
   "nodes": [
     {
       "info": {
