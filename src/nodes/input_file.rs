@@ -94,22 +94,6 @@ impl ValidateNode for InputFile {
             ));
         }
 
-        // if multi_shot, then file_path must be a directory
-        if self.data.multi_shot && !path.is_dir() {
-            return Err(format!(
-                "InputFile node ({}) is multi-shot and it's file path '{}' is not a directory (or can't be found)",
-                self.info.id, self.data.path
-            ));
-        }
-
-        // if not multi_shot, then file_path must be a file
-        if !self.data.multi_shot && !path.is_file() {
-            return Err(format!(
-                "InputFile node ({}) is not multi-shot and it's file path '{}' is not a file (or can't be found)",
-                self.info.id, self.data.path
-            ));
-        }
-
         // more validation performed at runtime (in exec method)
         Ok(())
     }
@@ -126,9 +110,13 @@ impl Executable for InputFile {
             return Ok(true);
         }
 
-        let path = Path::new(&self.data.path);
+        let config_path = state.get_config_path();
+        let config_path = Path::new(&config_path);
+        let config_path = config_path.parent().unwrap_or_else(|| Path::new("."));
+
+        let path = config_path.join(&self.data.path);
         if !self.data.multi_shot {
-            let file = match CsvData::read_from_path(path) {
+            let file = match CsvData::read_from_path(&path) {
                 Ok(file) => file,
                 Err(e) => return Err(format!("Failed to read file '{:?}': {}", path, e)),
             };
@@ -140,7 +128,11 @@ impl Executable for InputFile {
 
         let already_read = state.get_known_file_names(&self.must_get_link_port(0));
 
-        let paths = fs::read_dir(path).unwrap();
+        let paths = match fs::read_dir(&path) {
+            Ok(paths) => paths,
+            Err(e) => return Err(format!("Failed to read directory '{:?}': {}", path, e)),
+        };
+
         for dir_entry in paths {
             if dir_entry.is_err() {
                 return Err(format!(

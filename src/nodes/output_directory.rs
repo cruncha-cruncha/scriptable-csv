@@ -77,13 +77,6 @@ impl ValidateNode for OutputDirectory {
             ));
         }
 
-        if !self.data.create && !path.is_dir() {
-            return Err(format!(
-                "OutputDirectory node {} path '{}' could not be found.",
-                self.info.id, self.data.path
-            ));
-        }
-
         // more validation performed at runtime (in exec method)
         Ok(())
     }
@@ -96,9 +89,13 @@ impl Executable for OutputDirectory {
         log::debug!("Executing OutputDirectory node {}", self.info.id);
         let input_port = self.must_get_link_port(0);
 
-        let path = Path::new(&self.data.path);
+        let config_path = state.get_config_path();
+        let config_path = Path::new(&config_path);
+        let config_path = config_path.parent().unwrap_or_else(|| Path::new("."));
+
+        let path = config_path.join(&self.data.path);
         if self.data.create {
-            std::fs::create_dir_all(path).map_err(|e| {
+            std::fs::create_dir_all(&path).map_err(|e| {
                 format!(
                     "OutputDirectory node {}: failed to create directory '{}': {}",
                     self.info.id, self.data.path, e

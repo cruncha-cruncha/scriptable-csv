@@ -14,6 +14,8 @@ use std::{
 
 #[derive(Debug)]
 pub struct DataState<'a> {
+    // the path to the config file, so we can read/write files relative to it
+    config_path: &'a str,
     // graph is needed to find links when given a link port, and to find upstream function code
     graph: &'a Graph,
     // key = link port (assumed to be the start of a link), value = queue of files
@@ -26,8 +28,9 @@ pub struct DataState<'a> {
 }
 
 impl<'a> DataState<'a> {
-    pub fn new(graph: &'a Graph) -> Self {
+    pub fn new(config_path: &'a str, graph: &'a Graph) -> Self {
         DataState {
+            config_path,
             graph,
             files: HashMap::new(),
             file_names: HashMap::new(),
@@ -330,5 +333,9 @@ impl<'a> DataState<'a> {
 
     pub fn take_script(&mut self, key: &LinkPort) -> Option<ScriptBuilder> {
         self.scripts.remove(key)
+    }
+
+    pub fn get_config_path(&self) -> String {
+        self.config_path.to_string()
     }
 }

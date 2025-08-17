@@ -11,5 +11,5 @@ fn missing_input_dir() {
     cmd.current_dir(root_test_path);
     let output = cmd.output().unwrap();
 
-    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(output.status.code(), Some(3));
 }

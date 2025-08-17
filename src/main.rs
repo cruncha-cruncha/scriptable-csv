@@ -49,7 +49,7 @@ fn run() -> ExitCode {
     let mut execution_queue = execution::ExecutionQueue::build(&graph);
     log::info!("Execution queue built successfully, with {} nodes", execution_queue.len());
 
-    let mut data_state = flow::state::DataState::new(&graph);
+    let mut data_state = flow::state::DataState::new(&file_path, &graph);
     log::info!("Data state initialized successfully");
 
     let mut insertions_prev = 0;
@@ -67,17 +67,16 @@ fn run() -> ExitCode {
 
         let node = graph.must_get_node(node_id);
 
-        log::debug!("Executing node: {}", node_id);
         match node.exec(&mut data_state) {
             Ok(true) => {
                 log::debug!(
-                    "Node {} execution completed successfully, all done and removing from queue",
+                    "node {} completed successfully, all done and removing from queue",
                     node_id
                 );
             }
             Ok(false) => {
                 log::debug!(
-                    "Node {} execution completed successfully, re-adding to queue",
+                    "node {} completed successfully, re-adding to queue",
                     node_id
                 );
                 execution_queue.push(node_id);
