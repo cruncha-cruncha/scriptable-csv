@@ -1,4 +1,3 @@
-use crate::common::compare_csvs::compare_csvs;
 use assert_cmd::Command;
 mod common;
 
@@ -13,6 +12,6 @@ fn unknown_config() {
     let output = cmd.output().unwrap();
     println!("stdout:\n{}", String::from_utf8_lossy(&output.stdout));
     println!("stderr:\n{}", String::from_utf8_lossy(&output.stderr));
-    
+
     assert_eq!(output.status.code(), Some(0));
 }
