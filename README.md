@@ -1,8 +1,9 @@
 # Small Data
 
 ## TODO
-- [ ] use Electron to build an desktop app, based on js. It doesn't actually run anything, just generates a json file. Or maybe Tauri. Start with two separate things though.
-- [ ] add doc comments (rustdoc)
+- [ ] create a frontend for building the config graphically
+- [ ] add rustdoc comments
+- [ ] use Tauri to package this whole thing into a desktop app
 
 ## Run a specific test
 Run a specific test (minimal_filter) with a log level (trace) and don't suppress output (--nocapture).
