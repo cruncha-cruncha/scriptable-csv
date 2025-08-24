@@ -1,13 +1,31 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite + React</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vite + React</title>
+  <script>
+    // On page load or when changing themes, best to add inline in `head` to avoid FOUC
+    const localTheme = localStorage.getItem('color-theme');
+    const preferLight = window.matchMedia('(prefers-color-scheme: light)').matches
+    const preferDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+    if (localTheme === 'light') {
+      document.documentElement.classList.remove('dark');
+    } else if (localTheme === 'dark') {
+      document.documentElement.classList.add('dark')
+    } else if (preferLight) {
+      document.documentElement.classList.remove('dark')
+    } else if (preferDark) {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+
 </html>

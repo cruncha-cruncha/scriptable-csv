@@ -1,21 +1,11 @@
-import { create } from "zustand";
+import { Overlay } from "./overlay/Overlay";
+import { Canvas } from "./canvas/Canvas";
 
-import "./App.css";
-
-const useStore = create((set) => ({
-  count: 0,
-  increment: () => set((state) => ({ count: state.count + 1 })),
-}));
-
-function App() {
-  const { count, increment } = useStore();
-
+export const App = () => {
   return (
-    <div className="bg-stone-50">
-      <h1 className="text-3xl font-bold"> Hello world! </h1>
-      <button onClick={increment}>count is {count}</button>
+    <div className="relative min-h-screen w-full text-stone-950 dark:text-stone-50">
+      <Overlay />
+      <Canvas />
     </div>
   );
-}
-
-export default App;
+};

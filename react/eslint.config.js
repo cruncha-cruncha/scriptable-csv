@@ -5,7 +5,6 @@ import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import simpleImportSort from "eslint-plugin-simple-import-sort";
-import unusedImports from "eslint-plugin-unused-imports";
 import globals from "globals";
 
 export default defineConfig([
@@ -35,7 +34,6 @@ export default defineConfig([
       prettier,
       react,
       "simple-import-sort": simpleImportSort,
-      "unused-imports": unusedImports,
     },
     rules: {
       "no-unused-vars": ["error", { varsIgnorePattern: "^[A-Z_]" }],
@@ -56,16 +54,6 @@ export default defineConfig([
         },
       ],
       "simple-import-sort/exports": "error",
-      "unused-imports/no-unused-imports": "error",
-      "unused-imports/no-unused-vars": [
-        "warn",
-        {
-          vars: "all",
-          varsIgnorePattern: "^_",
-          args: "after-used",
-          argsIgnorePattern: "^_",
-        },
-      ],
       "prettier/prettier": "error",
       "react/no-unknown-property": ["error", { ignore: [] }],
     },

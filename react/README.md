@@ -7,7 +7,7 @@ Technologies:
 - vanilla JS
 - React
 - Zustand
-- FabricJS
+- ~~FabricJS~~ no, rethink this
 - Tailwind
 
 ## Nodes
