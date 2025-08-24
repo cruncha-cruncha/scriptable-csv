@@ -6,6 +6,10 @@ export const InfoTab = () => {
   return (
     <div className="m-2 mt-0">
       <p>
+        Navigation: pan around the canvas by clicking on empty space then
+        dragging. Zoom by scrolling.
+      </p>
+      <p>
         Here's some info, like a link to my{" "}
         <a href="https://github.com/cruncha-cruncha/">github</a>
       </p>

@@ -1,26 +1,71 @@
-// TODO: how to click-drag onto canvas?
+import { useRef, useEffect } from "react";
+import { create } from "zustand";
+
+export const useStore = create((set) => ({
+  newNode: null,
+  setNewNode: (newNode) => set({ newNode }),
+}));
 
 export const QuickNodes = () => {
-  const handleMouseDown = (nodeType) => {
+  const newNode = useStore((s) => s.newNode);
+  const setNewNode = useStore((s) => s.setNewNode);
+  const newNodeRef = useRef();
+
+  const handleMouseDown = (e, nodeType) => {
     console.log("mouse down on node type:", nodeType);
-  }
+    setNewNode({ icon: nodeType, x: e.clientX - 16, y: e.clientY - 16 });
+  };
+
+  const NodeButton = ({ nodeType }) => (
+    <button
+      className={
+        "cursor-pointer"
+        + (newNode?.icon === nodeType ?
+          " bg-sky-950 text-stone-50 dark:bg-stone-50 dark:text-stone-950"
+        : "")
+      }
+      onMouseDown={(e) => handleMouseDown(e, nodeType)}>
+      {nodeType}
+    </button>
+  );
+
+  useEffect(() => {
+    if (newNode && newNodeRef.current !== null) {
+      newNodeRef.current.style.top = `${newNode.y}px`;
+      newNodeRef.current.style.left = `${newNode.x}px`;
+    } else if (newNode === null && newNodeRef.current !== null) {
+      newNodeRef.current.style.top = `-100px`;
+      newNodeRef.current.style.left = `-100px`;
+    }
+  }, [newNode]);
 
   return (
-    <div className="flex flex-col gap-2">
-      <button onMouseDown={() => handleMouseDown("A")}>A</button>
-      <button>C</button>
-      <button>D</button>
-      <button>E</button>
-      <button>F</button>
-      <button>f</button>
-      <button>I</button>
-      <button>L</button>
-      <button>M</button>
-      <button>N</button>
-      <button>O</button>
-      <button>S</button>
-      <button>X</button>
-      <button>Y</button>
-    </div>
+    <>
+      <div className="flex h-full flex-col gap-2 overflow-y-scroll">
+        <NodeButton nodeType="A" />
+        <NodeButton nodeType="C" />
+        <NodeButton nodeType="D" />
+        <NodeButton nodeType="E" />
+        <NodeButton nodeType="F" />
+        <NodeButton nodeType="f" />
+        <NodeButton nodeType="I" />
+        <NodeButton nodeType="L" />
+        <NodeButton nodeType="M" />
+        <NodeButton nodeType="N" />
+        <NodeButton nodeType="O" />
+        <NodeButton nodeType="S" />
+        <NodeButton nodeType="X" />
+        <NodeButton nodeType="Y" />
+      </div>
+      <div
+        ref={newNodeRef}
+        className="bg-sky-950 dark:bg-stone-50"
+        style={{
+          position: "absolute",
+          width: "32px",
+          height: "32px",
+        }}
+      />
+    </>
   );
 };

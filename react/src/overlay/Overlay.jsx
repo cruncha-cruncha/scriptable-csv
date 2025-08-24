@@ -74,10 +74,10 @@ export const Overlay = () => {
   };
 
   return (
-    <div className="absolute top-0 left-0 flex min-h-screen items-start">
+    <div className="absolute top-0 left-0 flex h-screen items-start">
       <div
         className={
-          "h-full min-h-screen max-w-lg border-r-4 border-stone-950 bg-stone-50/90 transition-[min-width] delay-0 duration-[.2s] ease-linear dark:border-stone-200 dark:bg-sky-950/90"
+          "h-full max-w-lg border-r-2 border-stone-950 bg-stone-50/90 transition-[min-width] delay-0 duration-[.2s] ease-linear dark:border-stone-50 dark:bg-sky-950/90"
           + ((
             overlayVisibility === "expanded"
             || overlayVisibility === "expanding"
@@ -111,11 +111,13 @@ export const Overlay = () => {
               </div>
               <ToggleButton left />
             </div>
-            {activeTab === "info" && <InfoTab />}
-            {activeTab === "file" && <FileTab />}
-            {activeTab === "nodes" && <NodesTab />}
-            {activeTab === "detail" && <DetailTab />}
-            {activeTab === "debug" && <DebugTab />}
+            <div className="h-full overflow-y-scroll">
+              {activeTab === "info" && <InfoTab />}
+              {activeTab === "file" && <FileTab />}
+              {activeTab === "nodes" && <NodesTab />}
+              {activeTab === "detail" && <DetailTab />}
+              {activeTab === "debug" && <DebugTab />}
+            </div>
           </>
         )}
       </div>

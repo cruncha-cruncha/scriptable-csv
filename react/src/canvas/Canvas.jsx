@@ -2,10 +2,9 @@ import { useRef, useEffect, useState } from "react";
 import { create } from "zustand";
 import { useDarkMode } from "../overlay/useDarkMode";
 import { useOverlayCollapse } from "../overlay/Overlay";
+import { useStore as useNewNodeStore } from "../overlay/QuickNodes";
 
 export const WHITE = "oklch(98.5% 0.001 106.423)";
-export const ROSE = "oklch(58.6% 0.253 17.585)";
-export const RED = "oklch(57.7% 0.245 27.325)";
 export const DARK_BLUE = "oklch(29.3% 0.066 243.157)";
 export const BLACK = "oklch(14.7% 0.004 49.25)";
 
@@ -28,6 +27,22 @@ export const useStore = create((set) => ({
   setZoom: (zoom) => set({ zoom }),
   setTranslation: (translate) =>
     set({ translation: { x: translate.x, y: translate.y } }),
+  addNode: (node) => {
+    const nextId = Math.max(0, ...Object.keys(useStore.getState().nodes)) + 1;
+    return set((state) => ({
+      nodes: {
+        ...state.nodes,
+        [nextId]: {
+          ...node,
+          id: nextId,
+          x:
+            (node.x - 16 * (state.zoom - 1)) / state.zoom + state.translation.x,
+          y:
+            (node.y - 16 * (state.zoom - 1)) / state.zoom + state.translation.y,
+        },
+      },
+    }));
+  },
   updateNode: (node) =>
     set((state) => ({
       nodes: {
@@ -35,12 +50,21 @@ export const useStore = create((set) => ({
         [node.id]: node,
       },
     })),
+  removeNode: (nodeId) =>
+    set((state) => {
+      const newNodes = { ...state.nodes };
+      delete newNodes[nodeId];
+      return { nodes: newNodes };
+    }),
 }));
 
 export const Canvas = () => {
   const canvas = useRef();
+  const trash = useRef();
   const nodes = useStore((s) => s.nodes);
+  const [resize, setResize] = useState(0); // dummy state to force re-render on resize
   const updateNode = useStore((s) => s.updateNode);
+  const removeNode = useStore((s) => s.removeNode);
   const translation = useStore((s) => s.translation);
   const setTranslation = useStore((s) => s.setTranslation);
   const zoom = useStore((s) => s.zoom);
@@ -49,6 +73,7 @@ export const Canvas = () => {
   const [shiftDown, setShiftDown] = useState(false);
   const { darkMode } = useDarkMode();
   const { collapse } = useOverlayCollapse();
+  const newNode = useNewNodeStore((s) => s.newNode);
   const [mouseDown, setMouseDown] = useState({
     down: false, // true when mouse is down, otherwise false
     last_time: null, // populated with the last time we moused down
@@ -94,16 +119,34 @@ export const Canvas = () => {
 
   const handleMouseUp = (e) => {
     console.log("mouse up");
-    // TODO: handle trash
-    // if showTrash is true, and mouseDown.on_node is an id
-    // if over the trash area
-    // then delete the node
+
+    if (showTrash && mouseDown.on_node && trash.current) {
+      const rect = trash.current.getBoundingClientRect();
+      const center = {
+        x: (rect.left + rect.right) / 2,
+        y: (rect.top + rect.bottom) / 2,
+      };
+      const distance = Math.hypot(center.x - e.clientX, center.y - e.clientY);
+      if (distance <= 100) {
+        console.log("deleting node:", mouseDown.on_node);
+        removeNode(mouseDown.on_node);
+      }
+    }
     setShowTrash(false);
     setMouseDown({
       ...mouseDown,
       down: false,
+      on_node: null,
     });
   };
+
+  useEffect(() => {
+    if (newNode !== null) {
+      setShowTrash(true);
+    } else if (newNode === null) {
+      setShowTrash(false);
+    }
+  }, [newNode]);
 
   const handleWheel = (e) => {
     e.preventDefault();
@@ -139,7 +182,14 @@ export const Canvas = () => {
   };
 
   const handleMouseOut = (e) => {
-    handleMouseUp(e);
+    // don't trash anything
+    if (newNode === null) {
+      setShowTrash(false);
+    }
+    setMouseDown({
+      ...mouseDown,
+      down: false,
+    });
   };
 
   useEffect(() => {
@@ -149,6 +199,7 @@ export const Canvas = () => {
       if (!canvas.current) return;
       canvas.current.width = window.innerWidth;
       canvas.current.height = window.innerHeight - 1;
+      setResize(Math.random());
     };
 
     const handleKeyDown = (e) => {
@@ -192,19 +243,6 @@ export const Canvas = () => {
 
     ctx.clearRect(0, 0, canvas.current.width, canvas.current.height);
 
-    if (showTrash) {
-      ctx.fillStyle = darkMode ? RED : ROSE;
-      const width = canvas.current.width;
-      const height = canvas.current.height;
-      // ctx.fillRect(width - 100, height - 100, 20, 20);
-      ctx.beginPath();
-      ctx.arc(width, height, 100, 0, 2 * Math.PI);
-      ctx.fill();
-    }
-
-    // I want white to be stone-50, and dark to be stone-950
-    // ctx.fillStyle = darkMode ? WHITE : BLACK;
-
     const edgeLength = 32 * zoom;
     const translationX = translation.x * zoom;
     const translationY = translation.y * zoom;
@@ -223,23 +261,38 @@ export const Canvas = () => {
       ctx.font = `${edgeLength}px Arial, Helvetica, Verdana, Geneva, sans-serif`;
       ctx.fillText(
         node.icon,
-        nodeX - translationX + 2 * zoom,
-        nodeY - translationY + edgeLength - 4 * zoom,
+        nodeX - translationX,
+        nodeY - translationY + edgeLength,
       );
     }
-  }, [canvas.current, showTrash, darkMode, translation, zoom, nodes]);
+  }, [canvas.current, resize, showTrash, darkMode, translation, zoom, nodes]);
 
   return (
     <div className="flex min-h-screen w-full items-start justify-end bg-stone-50 dark:bg-sky-950">
       <canvas
+        ref={canvas}
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
         onMouseMove={handleMouseMove}
         onWheel={handleWheel}
         onMouseOut={handleMouseOut}
-        ref={canvas}
         width={300}
         height={1200}
+      />
+      <div
+        ref={trash}
+        className={
+          "pointer-events-none absolute bg-rose-600 dark:bg-red-600"
+          + (showTrash ? " opacity-100" : " opacity-0")
+        }
+        style={{
+          bottom: "-100px",
+          right: "-100px",
+          width: "200px",
+          height: "200px",
+          borderRadius: "50%",
+          transition: "opacity 0.5s",
+        }}
       />
     </div>
   );
