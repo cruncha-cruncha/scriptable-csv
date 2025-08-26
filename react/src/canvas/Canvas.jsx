@@ -1,79 +1,34 @@
-import { useRef, useEffect, useState } from "react";
-import { create } from "zustand";
+import { useEffect, useState, useContext } from "react";
+import { RefContext } from "../App";
 import { useDarkMode } from "../overlay/useDarkMode";
 import { useOverlayCollapse } from "../overlay/Overlay";
 import { useStore as useNewNodeStore } from "../overlay/QuickNodes";
+import { useStore } from "./CanvasStore";
 
 export const WHITE = "oklch(98.5% 0.001 106.423)";
 export const DARK_BLUE = "oklch(29.3% 0.066 243.157)";
 export const BLACK = "oklch(14.7% 0.004 49.25)";
 
-// where to keep node details?
-// where to keep node type?
-
-export const useStore = create((set) => ({
-  // these are the "original coordinates"
-  // canvas coordinates = (original coordinate - translation) * zoom
-  // have to start ids at 1, because 0 is falsy lol
-  nodes: {
-    1: { id: 1, x: 0, y: 0, icon: "L" },
-    2: { id: 2, x: 32, y: 32, icon: "I" },
-    3: { id: 3, x: 64, y: 64, icon: "M" },
-    4: { id: 4, x: 96, y: 96, icon: "f" },
-    5: { id: 5, x: 96, y: 129, icon: "O" },
-  },
-  zoom: 1,
-  translation: { x: 0, y: 0 }, // this is pre-zoom
-  setZoom: (zoom) => set({ zoom }),
-  setTranslation: (translate) =>
-    set({ translation: { x: translate.x, y: translate.y } }),
-  addNode: (node) => {
-    const nextId = Math.max(0, ...Object.keys(useStore.getState().nodes)) + 1;
-    return set((state) => ({
-      nodes: {
-        ...state.nodes,
-        [nextId]: {
-          ...node,
-          id: nextId,
-          x:
-            (node.x - 16 * (state.zoom - 1)) / state.zoom + state.translation.x,
-          y:
-            (node.y - 16 * (state.zoom - 1)) / state.zoom + state.translation.y,
-        },
-      },
-    }));
-  },
-  updateNode: (node) =>
-    set((state) => ({
-      nodes: {
-        ...state.nodes,
-        [node.id]: node,
-      },
-    })),
-  removeNode: (nodeId) =>
-    set((state) => {
-      const newNodes = { ...state.nodes };
-      delete newNodes[nodeId];
-      return { nodes: newNodes };
-    }),
-}));
-
 export const Canvas = () => {
-  const canvas = useRef();
-  const trash = useRef();
-  const nodes = useStore((s) => s.nodes);
-  const [resize, setResize] = useState(0); // dummy state to force re-render on resize
-  const updateNode = useStore((s) => s.updateNode);
-  const removeNode = useStore((s) => s.removeNode);
-  const translation = useStore((s) => s.translation);
-  const setTranslation = useStore((s) => s.setTranslation);
+  const { trashRef: trash, canvasRef: canvas } = useContext(RefContext);
+
+  const { darkMode } = useDarkMode();
+
   const zoom = useStore((s) => s.zoom);
+  const translation = useStore((s) => s.translation);
+  const nodes = useStore((s) => s.nodes);
+
   const setZoom = useStore((s) => s.setZoom);
+  const setTranslation = useStore((s) => s.setTranslation);
+  const moveNode = useStore((s) => s.moveNode);
+  const removeNode = useStore((s) => s.removeNode);
+  
   const [showTrash, setShowTrash] = useState(false);
   const [shiftDown, setShiftDown] = useState(false);
-  const { darkMode } = useDarkMode();
+  
   const { collapse } = useOverlayCollapse();
   const newNode = useNewNodeStore((s) => s.newNode);
+  const [resize, setResize] = useState(0); // dummy state to force re-render on resize
   const [mouseDown, setMouseDown] = useState({
     down: false, // true when mouse is down, otherwise false
     last_time: null, // populated with the last time we moused down
@@ -84,7 +39,7 @@ export const Canvas = () => {
     console.log("mouse down");
     collapse();
 
-    if (canvas.current !== null) {
+    if (canvas?.current) {
       const rect = canvas.current.getBoundingClientRect();
       const mouseX = e.clientX - rect.left;
       const mouseY = e.clientY - rect.top;
@@ -118,7 +73,7 @@ export const Canvas = () => {
   };
 
   const handleMouseUp = (e) => {
-    console.log("mouse up");
+    console.log("mouse up in canvas");
 
     if (showTrash && mouseDown.on_node && trash.current) {
       const rect = trash.current.getBoundingClientRect();
@@ -176,7 +131,7 @@ export const Canvas = () => {
       const node = nodes[mouseDown.on_node];
       const newX = node.x + e.movementX / zoom;
       const newY = node.y + e.movementY / zoom;
-      updateNode({ ...node, x: newX, y: newY });
+      moveNode({ id: mouseDown.on_node, x: newX, y: newY });
       setShowTrash(true);
     }
   };
@@ -193,7 +148,7 @@ export const Canvas = () => {
   };
 
   useEffect(() => {
-    if (!canvas.current) return;
+    if (!canvas?.current) return;
 
     const handleResize = () => {
       if (!canvas.current) return;
@@ -225,21 +180,11 @@ export const Canvas = () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [canvas.current]);
+  }, [canvas?.current]);
 
   useEffect(() => {
+    if (!canvas?.current) return;
     const ctx = canvas.current.getContext("2d");
-
-    // TODO: figure out all the nodes that are currently visible
-    // const edgeLength = zoom * 32;
-    // const translationX = translation.x * zoom;
-    // const translationY = translation.y * zoom;
-    // for node of nodes
-    // const nodeX = node.x * zoom;
-    // const nodeY = node.y * zoom;
-    // if (nodeX + edgeLength > translationX || nodeX < translationX + width) && (nodeY + edgeLength > translationY || nodeY < translationY + height)
-    // then keep the node
-    // otherwise, discard
 
     ctx.clearRect(0, 0, canvas.current.width, canvas.current.height);
 
@@ -249,6 +194,17 @@ export const Canvas = () => {
     for (const node of Object.values(nodes)) {
       const nodeX = node.x * zoom;
       const nodeY = node.y * zoom;
+
+      // this is meant to skip nodes that aren't in the "viewbox", but is it necessary? performant?
+      if (
+        (nodeX + edgeLength < translationX
+          || nodeX > translationX + canvas.current.width)
+        && (nodeY + edgeLength < translationY
+          || nodeY > translationY + canvas.current.height)
+      ) {
+        continue;
+      }
+
       ctx.fillStyle = darkMode ? WHITE : DARK_BLUE;
       ctx.fillRect(
         nodeX - translationX,
@@ -260,12 +216,12 @@ export const Canvas = () => {
       ctx.fillStyle = darkMode ? DARK_BLUE : WHITE;
       ctx.font = `${edgeLength}px Arial, Helvetica, Verdana, Geneva, sans-serif`;
       ctx.fillText(
-        node.icon,
+        node.kind,
         nodeX - translationX,
         nodeY - translationY + edgeLength,
       );
     }
-  }, [canvas.current, resize, showTrash, darkMode, translation, zoom, nodes]);
+  }, [canvas?.current, resize, showTrash, darkMode, translation, zoom, nodes]);
 
   return (
     <div className="flex min-h-screen w-full items-start justify-end bg-stone-50 dark:bg-sky-950">

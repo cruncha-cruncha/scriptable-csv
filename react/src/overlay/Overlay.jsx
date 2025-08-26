@@ -1,3 +1,4 @@
+import { useContext } from "react";
 import { create } from "zustand";
 import { InfoTab } from "./InfoTab";
 import { FileTab } from "./FileTab";
@@ -5,6 +6,7 @@ import { NodesTab } from "./NodesTab";
 import { DetailTab } from "./DetailTab";
 import { DebugTab } from "./DebugTab";
 import { QuickNodes } from "./QuickNodes";
+import { RefContext } from "../App";
 
 const useStore = create((set) => ({
   overlayVisibility: "collapsed", // 'expanded' | 'collapsing' | 'collapsed' | 'expanding'
@@ -46,6 +48,7 @@ export const Overlay = () => {
   const { overlayVisibility, collapse, expand } = useOverlayCollapse();
   const activeTab = useStore((s) => s.activeTab);
   const setActiveTab = useStore((s) => s.setActiveTab);
+  const { overlayRef } = useContext(RefContext);
 
   const handleToggle = async () => {
     if (overlayVisibility === "collapsed") {
@@ -74,7 +77,9 @@ export const Overlay = () => {
   };
 
   return (
-    <div className="absolute top-0 left-0 flex h-screen items-start">
+    <div
+      ref={overlayRef}
+      className="absolute top-0 left-0 flex h-screen items-start">
       <div
         className={
           "h-full max-w-lg border-r-2 border-stone-950 bg-stone-50/90 transition-[min-width] delay-0 duration-[.2s] ease-linear dark:border-stone-50 dark:bg-sky-950/90"
