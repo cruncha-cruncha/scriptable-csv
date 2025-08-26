@@ -11,12 +11,32 @@ export const useStore = create((set) => ({
     4: { id: 4, x: 96, y: 96, kind: "f" },
     5: { id: 5, x: 96, y: 129, kind: "O" },
   },
+  canvasCursor: {
+    is_down: false,
+    up_at: null,
+    on_node: null,
+    on_port: null,
+    on_empty: null,
+    with_shift: null,
+  },
+  showTrash: false,
   zoom: 1,
   translation: { x: 0, y: 0 }, // this is pre-zoom
   setZoom: (zoom) => set({ zoom }),
   setTranslation: (translate) =>
     set({ translation: { x: translate.x, y: translate.y } }),
-  addCanvasNode: ({ x, y, kind }) => {
+  // assume dx and dy are in pixels
+  translate: ({ dx, dy }) =>
+    set((state) => {
+      return {
+        translation: {
+          x: state.translation.x - dx / state.zoom,
+          y: state.translation.y - dy / state.zoom,
+        },
+      };
+    }),
+  // assumes x and y are pixel coordinates on screen
+  addNode: ({ x, y, kind }) => {
     // this assumes that node.x and node.y are in canvas coordinates
     // it also keeps the center the same: adjusts for translation and zoom
     const nextId = Math.max(0, ...Object.keys(useStore.getState().nodes)) + 1;
@@ -32,17 +52,19 @@ export const useStore = create((set) => ({
       },
     }));
   },
-  moveNode: ({ id, x, y }) =>
+  moveNode: ({ id, dx, dy }) =>
     set((state) => {
-      if (!state.nodes[id]) return;
+      const node = state.nodes[id];
+      if (!node) return;
+      const newNode = {
+        ...node,
+        x: node.x + dx / state.zoom,
+        y: node.y + dy / state.zoom,
+      };
       return {
         nodes: {
           ...state.nodes,
-          [id]: {
-            ...state.nodes[id],
-            x,
-            y,
-          },
+          [id]: newNode,
         },
       };
     }),
@@ -52,4 +74,6 @@ export const useStore = create((set) => ({
       delete newNodes[nodeId];
       return { nodes: newNodes };
     }),
+  setCanvasCursor: (canvasCursor) => set({ canvasCursor }),
+  setShowTrash: (showTrash) => set({ showTrash }),
 }));

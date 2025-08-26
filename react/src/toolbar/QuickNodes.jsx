@@ -1,6 +1,7 @@
 import { useEffect, useContext } from "react";
 import { create } from "zustand";
 import { RefContext } from "../App";
+import { useStore as useCanvasStore } from "../canvas/CanvasStore";
 
 export const useStore = create((set) => ({
   newNode: null,
@@ -10,11 +11,16 @@ export const useStore = create((set) => ({
 export const QuickNodes = () => {
   const newNode = useStore((s) => s.newNode);
   const setNewNode = useStore((s) => s.setNewNode);
-  const { newNodeRef } = useContext(RefContext);
+  const { toolbarRef, newNodeRef } = useContext(RefContext);
+  const setShowTrash = useCanvasStore((s) => s.setShowTrash);
 
   const handleMouseDown = (e, nodeType) => {
     console.log("mouse down on node type:", nodeType);
     setNewNode({ kind: nodeType, x: e.clientX - 16, y: e.clientY - 16 });
+    setShowTrash(true);
+    if (toolbarRef.current) {
+      toolbarRef.current.classList.add("pointer-events-none");
+    }
   };
 
   const NodeButton = ({ nodeType }) => (

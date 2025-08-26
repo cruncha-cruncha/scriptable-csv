@@ -7,60 +7,70 @@ import { DetailTab } from "./DetailTab";
 import { DebugTab } from "./DebugTab";
 import { QuickNodes } from "./QuickNodes";
 import { RefContext } from "../App";
+import { useStore as useCanvasStore } from "../canvas/CanvasStore";
 
 const useStore = create((set) => ({
-  overlayVisibility: "collapsed", // 'expanded' | 'collapsing' | 'collapsed' | 'expanding'
+  toolbarVisibility: "collapsed", // 'expanded' | 'collapsing' | 'collapsed' | 'expanding'
   activeTab: "info", // 'info' | 'file' | 'nodes' | 'detail' | 'debug'
-  setOverlayVisibility: (visibility) =>
-    set(() => ({ overlayVisibility: visibility })),
+  setToolbarVisibility: (visibility) =>
+    set(() => ({ toolbarVisibility: visibility })),
   setActiveTab: (tab) => set(() => ({ activeTab: tab })),
 }));
 
-export const useOverlayCollapse = () => {
-  const overlayVisibility = useStore((s) => s.overlayVisibility);
-  const setOverlayVisibility = useStore((s) => s.setOverlayVisibility);
+export const useToolbarTabs = () => {
+  const activeTab = useStore((s) => s.activeTab);
+  const setActiveTab = useStore((s) => s.setActiveTab);
+
+  return { activeTab, setActiveTab };
+};
+
+export const useToolbarCollapse = () => {
+  const toolbarVisibility = useStore((s) => s.toolbarVisibility);
+  const setToolbarVisibility = useStore((s) => s.setToolbarVisibility);
   const transitionDuration = 200;
 
   const collapse = async () => {
-    if (overlayVisibility === "expanded") {
-      setOverlayVisibility("collapsing");
+    if (toolbarVisibility === "expanded") {
+      setToolbarVisibility("collapsing");
       await new Promise((resolve) => setTimeout(resolve, transitionDuration));
-      setOverlayVisibility("collapsed");
+      setToolbarVisibility("collapsed");
     }
   };
 
   const expand = async () => {
-    if (overlayVisibility === "collapsed") {
-      setOverlayVisibility("expanding");
+    if (toolbarVisibility === "collapsed") {
+      setToolbarVisibility("expanding");
       await new Promise((resolve) => setTimeout(resolve, transitionDuration));
-      setOverlayVisibility("expanded");
+      setToolbarVisibility("expanded");
     }
   };
 
   return {
-    overlayVisibility,
+    toolbarVisibility,
     collapse,
     expand,
   };
 };
 
-export const Overlay = () => {
-  const { overlayVisibility, collapse, expand } = useOverlayCollapse();
-  const activeTab = useStore((s) => s.activeTab);
-  const setActiveTab = useStore((s) => s.setActiveTab);
-  const { overlayRef } = useContext(RefContext);
+export const Toolbar = () => {
+  const { toolbarVisibility, collapse, expand } = useToolbarCollapse();
+  const { activeTab, setActiveTab } = useToolbarTabs();
+  const { toolbarRef } = useContext(RefContext);
+  const showTrash = useCanvasStore((s) => s.showTrash);
 
-  const handleToggle = async () => {
-    if (overlayVisibility === "collapsed") {
+  const handleToggleCollapse = async () => {
+    if (toolbarVisibility === "collapsed") {
       expand();
     } else {
       collapse();
     }
   };
 
-  const ToggleButton = ({ left }) => {
+  const ToggleCollapseButton = ({ left }) => {
     return (
-      <button className="cursor-pointer p-2 pt-1" onClick={handleToggle}>
+      <button
+        className="cursor-pointer p-2 pt-1"
+        onClick={handleToggleCollapse}>
         {left ? "<" : ">"}
       </button>
     );
@@ -78,33 +88,39 @@ export const Overlay = () => {
 
   return (
     <div
-      ref={overlayRef}
+      ref={toolbarRef}
       className="absolute top-0 left-0 flex h-screen items-start">
       <div
+        style={{
+          transition: "min-width 0.2s, border-color 0.5s",
+        }}
         className={
-          "h-full max-w-lg border-r-2 border-stone-950 bg-stone-50/90 transition-[min-width] delay-0 duration-[.2s] ease-linear dark:border-stone-50 dark:bg-sky-950/90"
+          "h-full max-w-lg border-r-2 bg-stone-50/90 delay-0 ease-linear dark:bg-sky-950/90"
           + ((
-            overlayVisibility === "expanded"
-            || overlayVisibility === "expanding"
+            toolbarVisibility === "expanded"
+            || toolbarVisibility === "expanding"
           ) ?
             " min-w-lg"
           : " min-w-0")
+          + (showTrash ?
+            " border-rose-600 dark:border-red-600"
+          : " border-stone-950 dark:border-stone-50")
         }>
-        {(overlayVisibility === "collapsing"
-          || overlayVisibility === "collapsed") && (
+        {(toolbarVisibility === "collapsing"
+          || toolbarVisibility === "collapsed") && (
           <>
             <div className="flex justify-end">
-              <ToggleButton left={overlayVisibility === "collapsing"} />
+              <ToggleCollapseButton left={toolbarVisibility === "collapsing"} />
             </div>
             <QuickNodes />
           </>
         )}
-        {overlayVisibility === "expanding" && (
+        {toolbarVisibility === "expanding" && (
           <div className="flex justify-end">
-            <ToggleButton />
+            <ToggleCollapseButton />
           </div>
         )}
-        {overlayVisibility === "expanded" && (
+        {toolbarVisibility === "expanded" && (
           <>
             <div className="flex">
               <div className="grid flex-grow grid-cols-5 gap-1">
@@ -114,7 +130,7 @@ export const Overlay = () => {
                 <TabNav tab="detail" text="Details" />
                 <TabNav tab="debug" text="Debug" />
               </div>
-              <ToggleButton left />
+              <ToggleCollapseButton left />
             </div>
             <div className="h-full overflow-y-scroll">
               {activeTab === "info" && <InfoTab />}

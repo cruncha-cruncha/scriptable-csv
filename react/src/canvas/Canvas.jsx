@@ -1,8 +1,8 @@
 import { useEffect, useState, useContext } from "react";
 import { RefContext } from "../App";
-import { useDarkMode } from "../overlay/useDarkMode";
-import { useOverlayCollapse } from "../overlay/Overlay";
-import { useStore as useNewNodeStore } from "../overlay/QuickNodes";
+import { useDarkMode } from "../toolbar/useDarkMode";
+import { useToolbarCollapse } from "../toolbar/Toolbar";
+import { useStore as useNewNodeStore } from "../toolbar/QuickNodes";
 import { useStore } from "./CanvasStore";
 
 export const WHITE = "oklch(98.5% 0.001 106.423)";
@@ -10,7 +10,7 @@ export const DARK_BLUE = "oklch(29.3% 0.066 243.157)";
 export const BLACK = "oklch(14.7% 0.004 49.25)";
 
 export const Canvas = () => {
-  const { trashRef: trash, canvasRef: canvas } = useContext(RefContext);
+  const { toolbarRef, trashRef, canvasRef } = useContext(RefContext);
 
   const { darkMode } = useDarkMode();
 
@@ -20,88 +20,78 @@ export const Canvas = () => {
 
   const setZoom = useStore((s) => s.setZoom);
   const setTranslation = useStore((s) => s.setTranslation);
-  const moveNode = useStore((s) => s.moveNode);
-  const removeNode = useStore((s) => s.removeNode);
-  
-  const [showTrash, setShowTrash] = useState(false);
+    const showTrash = useStore((s) => s.showTrash);
+  const setShowTrash = useStore((s) => s.setShowTrash);
   const [shiftDown, setShiftDown] = useState(false);
   
-  const { collapse } = useOverlayCollapse();
+  const { collapse: collapseToolbar } = useToolbarCollapse();
   const newNode = useNewNodeStore((s) => s.newNode);
   const [resize, setResize] = useState(0); // dummy state to force re-render on resize
-  const [mouseDown, setMouseDown] = useState({
-    down: false, // true when mouse is down, otherwise false
-    last_time: null, // populated with the last time we moused down
-    on_node: null, // will be a node id if we're over a node
-  });
+  const canvasCursor = useStore((s) => s.canvasCursor);
+  const setCanvasCursor = useStore((s) => s.setCanvasCursor);
 
   const handleMouseDown = (e) => {
     console.log("mouse down");
-    collapse();
+    if (!canvasRef.current) return;
 
-    if (canvas?.current) {
-      const rect = canvas.current.getBoundingClientRect();
-      const mouseX = e.clientX - rect.left;
-      const mouseY = e.clientY - rect.top;
-      const edgeLength = 32 * zoom;
+    // add class pointer-events-none to toolbar
+    if (toolbarRef.current) {
+      toolbarRef.current.classList.add("pointer-events-none");
+    }
 
-      for (const node of Object.values(nodes)) {
-        const nodeX = (node.x - translation.x) * zoom;
-        const nodeY = (node.y - translation.y) * zoom;
-        if (
-          mouseX >= nodeX
-          && mouseX <= nodeX + edgeLength
-          && mouseY >= nodeY
-          && mouseY <= nodeY + edgeLength
-        ) {
-          console.log("mouse down on node:", node.id);
-          setMouseDown({
-            down: true,
-            last_time: e.timeStamp,
-            on_node: node.id,
-          });
-          return;
-        }
+    // set down_at, on_node, on_port, on_empty, and with_shift
+    // const down_at = e.timeStamp;
+
+    // figure out if we're on node
+    let on_node = null;
+    const rect = canvasRef.current.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    const edgeLength = 32 * zoom;
+    for (const node of Object.values(nodes)) {
+      const nodeX = (node.x - translation.x) * zoom;
+      const nodeY = (node.y - translation.y) * zoom;
+      if (
+        mouseX >= nodeX
+        && mouseX <= nodeX + edgeLength
+        && mouseY >= nodeY
+        && mouseY <= nodeY + edgeLength
+      ) {
+        console.log("mouse down on node:", node.id);
+        on_node = node.id;
+        break;
       }
     }
 
-    setMouseDown({
-      down: true,
-      last_time: e.timeStamp,
-      on_node: null,
-    });
-  };
+    // TODO: calculate on_port
+    const on_port = null;
 
-  const handleMouseUp = (e) => {
-    console.log("mouse up in canvas");
+    // calculate on_empty
+    const on_empty = !on_node && !on_port;
 
-    if (showTrash && mouseDown.on_node && trash.current) {
-      const rect = trash.current.getBoundingClientRect();
-      const center = {
-        x: (rect.left + rect.right) / 2,
-        y: (rect.top + rect.bottom) / 2,
-      };
-      const distance = Math.hypot(center.x - e.clientX, center.y - e.clientY);
-      if (distance <= 100) {
-        console.log("deleting node:", mouseDown.on_node);
-        removeNode(mouseDown.on_node);
-      }
-    }
-    setShowTrash(false);
-    setMouseDown({
-      ...mouseDown,
-      down: false,
-      on_node: null,
-    });
-  };
-
-  useEffect(() => {
-    if (newNode !== null) {
+    // with_shift
+    const with_shift = shiftDown;
+    
+    // if on_node, then show trash
+    if (on_node) {
       setShowTrash(true);
-    } else if (newNode === null) {
-      setShowTrash(false);
     }
-  }, [newNode]);
+
+    if (on_empty) {
+      // collapse toolbar
+      collapseToolbar();
+    }
+
+    // update info
+    setCanvasCursor({
+      ...canvasCursor,
+      is_down: true,
+      on_node,
+      on_port,
+      on_empty,
+      with_shift,
+    });
+  };
 
   const handleWheel = (e) => {
     e.preventDefault();
@@ -109,7 +99,7 @@ export const Canvas = () => {
     let newZoom = zoom + e.deltaY * -0.01;
     newZoom = Math.min(Math.max(0.5, newZoom), 8);
 
-    const rect = canvas.current.getBoundingClientRect();
+    const rect = canvasRef.current.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
     const newTranslationX = translation.x + mouseX / zoom - mouseX / newZoom;
@@ -119,41 +109,13 @@ export const Canvas = () => {
     setZoom(newZoom);
   };
 
-  const handleMouseMove = (e) => {
-    if (mouseDown.down && !mouseDown.on_node) {
-      const newTranslation = {
-        x: translation.x - e.movementX / zoom,
-        y: translation.y - e.movementY / zoom,
-      };
-      setTranslation(newTranslation);
-    } else if (mouseDown.down && mouseDown.on_node) {
-      // move the node
-      const node = nodes[mouseDown.on_node];
-      const newX = node.x + e.movementX / zoom;
-      const newY = node.y + e.movementY / zoom;
-      moveNode({ id: mouseDown.on_node, x: newX, y: newY });
-      setShowTrash(true);
-    }
-  };
-
-  const handleMouseOut = (e) => {
-    // don't trash anything
-    if (newNode === null) {
-      setShowTrash(false);
-    }
-    setMouseDown({
-      ...mouseDown,
-      down: false,
-    });
-  };
-
   useEffect(() => {
-    if (!canvas?.current) return;
+    if (!canvasRef.current) return;
 
     const handleResize = () => {
-      if (!canvas.current) return;
-      canvas.current.width = window.innerWidth;
-      canvas.current.height = window.innerHeight - 1;
+      if (!canvasRef.current) return;
+      canvasRef.current.width = window.innerWidth;
+      canvasRef.current.height = window.innerHeight - 1;
       setResize(Math.random());
     };
 
@@ -180,13 +142,13 @@ export const Canvas = () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
     };
-  }, [canvas?.current]);
+  }, [canvasRef.current]);
 
   useEffect(() => {
-    if (!canvas?.current) return;
-    const ctx = canvas.current.getContext("2d");
+    if (!canvasRef.current) return;
+    const ctx = canvasRef.current.getContext("2d");
 
-    ctx.clearRect(0, 0, canvas.current.width, canvas.current.height);
+    ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
 
     const edgeLength = 32 * zoom;
     const translationX = translation.x * zoom;
@@ -198,9 +160,9 @@ export const Canvas = () => {
       // this is meant to skip nodes that aren't in the "viewbox", but is it necessary? performant?
       if (
         (nodeX + edgeLength < translationX
-          || nodeX > translationX + canvas.current.width)
+          || nodeX > translationX + canvasRef.current.width)
         && (nodeY + edgeLength < translationY
-          || nodeY > translationY + canvas.current.height)
+          || nodeY > translationY + canvasRef.current.height)
       ) {
         continue;
       }
@@ -221,22 +183,19 @@ export const Canvas = () => {
         nodeY - translationY + edgeLength,
       );
     }
-  }, [canvas?.current, resize, showTrash, darkMode, translation, zoom, nodes]);
+  }, [canvasRef.current, resize, showTrash, darkMode, translation, zoom, nodes]);
 
   return (
     <div className="flex min-h-screen w-full items-start justify-end bg-stone-50 dark:bg-sky-950">
       <canvas
-        ref={canvas}
+        ref={canvasRef}
         onMouseDown={handleMouseDown}
-        onMouseUp={handleMouseUp}
-        onMouseMove={handleMouseMove}
         onWheel={handleWheel}
-        onMouseOut={handleMouseOut}
         width={300}
         height={1200}
       />
       <div
-        ref={trash}
+        ref={trashRef}
         className={
           "pointer-events-none absolute bg-rose-600 dark:bg-red-600"
           + (showTrash ? " opacity-100" : " opacity-0")
