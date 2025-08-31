@@ -1,16 +1,11 @@
 import { create } from "zustand";
+import { makePortsForNode } from "./ports";
 
 export const useStore = create((set) => ({
   // these are the "original coordinates"
   // canvas coordinates = (original coordinate - translation) * zoom
   // have to start ids at 1, because 0 is falsy lol
-  nodes: {
-    1: { id: 1, x: 0, y: 0, kind: "L" },
-    2: { id: 2, x: 32, y: 32, kind: "I" },
-    3: { id: 3, x: 64, y: 64, kind: "M" },
-    4: { id: 4, x: 96, y: 96, kind: "f" },
-    5: { id: 5, x: 96, y: 129, kind: "O" },
-  },
+  nodes: {},
   canvasCursor: {
     is_down: false,
     up_at: null,
@@ -48,6 +43,7 @@ export const useStore = create((set) => ({
           kind,
           x: (x - 16 * (state.zoom - 1)) / state.zoom + state.translation.x,
           y: (y - 16 * (state.zoom - 1)) / state.zoom + state.translation.y,
+          ports: makePortsForNode({ kind, x, y }),
         },
       },
     }));

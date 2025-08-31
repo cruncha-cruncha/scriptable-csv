@@ -4,6 +4,7 @@ import { useDarkMode } from "../toolbar/useDarkMode";
 import { useToolbarCollapse } from "../toolbar/Toolbar";
 import { useStore as useNewNodeStore } from "../toolbar/QuickNodes";
 import { useStore } from "./CanvasStore";
+import { calculatePortPosition } from "./ports";
 
 export const WHITE = "oklch(98.5% 0.001 106.423)";
 export const DARK_BLUE = "oklch(29.3% 0.066 243.157)";
@@ -20,10 +21,10 @@ export const Canvas = () => {
 
   const setZoom = useStore((s) => s.setZoom);
   const setTranslation = useStore((s) => s.setTranslation);
-    const showTrash = useStore((s) => s.showTrash);
+  const showTrash = useStore((s) => s.showTrash);
   const setShowTrash = useStore((s) => s.setShowTrash);
   const [shiftDown, setShiftDown] = useState(false);
-  
+
   const { collapse: collapseToolbar } = useToolbarCollapse();
   const newNode = useNewNodeStore((s) => s.newNode);
   const [resize, setResize] = useState(0); // dummy state to force re-render on resize
@@ -45,17 +46,14 @@ export const Canvas = () => {
     // figure out if we're on node
     let on_node = null;
     const rect = canvasRef.current.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    const edgeLength = 32 * zoom;
+    const mouseX = (e.clientX - rect.left) / zoom + translation.x;
+    const mouseY = (e.clientY - rect.top) / zoom + translation.y;
     for (const node of Object.values(nodes)) {
-      const nodeX = (node.x - translation.x) * zoom;
-      const nodeY = (node.y - translation.y) * zoom;
       if (
-        mouseX >= nodeX
-        && mouseX <= nodeX + edgeLength
-        && mouseY >= nodeY
-        && mouseY <= nodeY + edgeLength
+        mouseX >= node.x
+        && mouseX <= node.x + 32
+        && mouseY >= node.y
+        && mouseY <= node.y + 32
       ) {
         console.log("mouse down on node:", node.id);
         on_node = node.id;
@@ -64,14 +62,28 @@ export const Canvas = () => {
     }
 
     // TODO: calculate on_port
-    const on_port = null;
+    let on_port = null;
+    for (const node of Object.values(nodes)) {
+      for (const port of Object.values(node.ports)) {
+        const { x, y } = calculatePortPosition({
+          slot: port.slot,
+          x: node.x,
+          y: node.y,
+        });
+        const distance = Math.hypot(x - mouseX, y - mouseY);
+        if (distance <= 4) {
+          on_port = { nodeId: node.id, portId: port.id };
+          console.log("on port!", on_port);
+        }
+      }
+    }
 
     // calculate on_empty
     const on_empty = !on_node && !on_port;
 
     // with_shift
     const with_shift = shiftDown;
-    
+
     // if on_node, then show trash
     if (on_node) {
       setShowTrash(true);
@@ -151,26 +163,26 @@ export const Canvas = () => {
     ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
 
     const edgeLength = 32 * zoom;
-    const translationX = translation.x * zoom;
-    const translationY = translation.y * zoom;
+    const viewboxLeft = translation.x * zoom;
+    const viewboxTop = translation.y * zoom;
     for (const node of Object.values(nodes)) {
       const nodeX = node.x * zoom;
       const nodeY = node.y * zoom;
 
       // this is meant to skip nodes that aren't in the "viewbox", but is it necessary? performant?
       if (
-        (nodeX + edgeLength < translationX
-          || nodeX > translationX + canvasRef.current.width)
-        && (nodeY + edgeLength < translationY
-          || nodeY > translationY + canvasRef.current.height)
+        (nodeX + edgeLength < viewboxLeft
+          || nodeX > viewboxLeft + canvasRef.current.width)
+        && (nodeY + edgeLength < viewboxTop
+          || nodeY > viewboxTop + canvasRef.current.height)
       ) {
         continue;
       }
 
       ctx.fillStyle = darkMode ? WHITE : DARK_BLUE;
       ctx.fillRect(
-        nodeX - translationX,
-        nodeY - translationY,
+        nodeX - viewboxLeft,
+        nodeY - viewboxTop,
         edgeLength,
         edgeLength,
       );
@@ -179,11 +191,37 @@ export const Canvas = () => {
       ctx.font = `${edgeLength}px Arial, Helvetica, Verdana, Geneva, sans-serif`;
       ctx.fillText(
         node.kind,
-        nodeX - translationX,
-        nodeY - translationY + edgeLength,
+        nodeX - viewboxLeft,
+        nodeY - viewboxTop + edgeLength,
       );
+
+      for (const port of Object.values(node.ports)) {
+        const { x, y } = calculatePortPosition({
+          slot: port.slot,
+          x: node.x,
+          y: node.y,
+        });
+        ctx.fillStyle = darkMode ? WHITE : DARK_BLUE;
+        ctx.beginPath();
+        ctx.arc(
+          x * zoom - viewboxLeft,
+          y * zoom - viewboxTop,
+          2 * zoom,
+          0,
+          2 * Math.PI,
+        );
+        ctx.fill();
+      }
     }
-  }, [canvasRef.current, resize, showTrash, darkMode, translation, zoom, nodes]);
+  }, [
+    canvasRef.current,
+    resize,
+    showTrash,
+    darkMode,
+    translation,
+    zoom,
+    nodes,
+  ]);
 
   return (
     <div className="flex min-h-screen w-full items-start justify-end bg-stone-50 dark:bg-sky-950">
