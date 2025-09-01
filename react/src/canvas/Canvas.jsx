@@ -3,7 +3,7 @@ import { RefContext, withinTrashZone } from "../App";
 import { useDarkMode } from "../toolbar/useDarkMode";
 import { toolbarCollapseHelper } from "../toolbar/Toolbar";
 import { useStore } from "./CanvasStore";
-import { calculatePortPosition } from "./ports";
+import { calculatePortPosition, getControlPoint } from "./ports";
 
 export const WHITE = "oklch(98.5% 0.001 106.423)";
 export const DARK_BLUE = "oklch(29.3% 0.066 243.157)";
@@ -33,10 +33,20 @@ const updateVisible = (refs) => {
       }
     }
 
+    let visibleLinks = [];
+    for (const link of useStore.getState().links) {
+      for (const node of visibleNodes) {
+        if (link.start.nodeId === node.id || link.end.nodeId === node.id) {
+          visibleLinks.push(link);
+        }
+      }
+    }
+
     return {
       visible: {
         ...s.visible,
         nodes: visibleNodes,
+        links: visibleLinks,
       },
     };
   });
@@ -84,7 +94,13 @@ const handleMouseDown = (e, refs) => {
         });
         const distance = Math.hypot(x - mouseX, y - mouseY);
         if (distance <= 4) {
-          on_port = { nodeId: node.id, portId: port.id };
+          on_port = { nodeId: node.id, portNum: port.num };
+          useStore.setState({
+            newLink: {
+              start: { x, y, nodeId: node.id, portNum: port.num },
+              end: { x: mouseX, y: mouseY },
+            },
+          });
           console.log("on port!", on_port);
           break nodeLoop;
         }
@@ -147,7 +163,16 @@ export const handleMouseMove = (e, refs) => {
 
   // if on_port, update the newLink
   if (canvasCursor.on_port) {
-    // TODO
+    const rect = refs.canvasRef.current.getBoundingClientRect();
+    useStore.setState((s) => ({
+      newLink: {
+        ...s.newLink,
+        end: {
+          x: (e.clientX - rect.left) / s.zoom + s.translation.x,
+          y: (e.clientY - rect.top) / s.zoom + s.translation.y,
+        },
+      },
+    }));
   }
 
   // if on_empty, move the canvas (translation)
@@ -173,19 +198,93 @@ export const handleMouseUp = (e, refs) => {
     if (withinTrashZone({ x: e.clientX, y: e.clientY, ...refs })) {
       console.log("deleting node:", canvasCursor.on_node);
       useStore.setState((s) => {
-        {
-          const newNodes = { ...s.nodes };
-          delete newNodes[canvasCursor.on_node];
-          return { nodes: newNodes };
-        }
+        const newNodes = { ...s.nodes };
+        delete newNodes[canvasCursor.on_node];
+        const newLinks = [...s.links].filter(
+          (link) =>
+            link.start.nodeId !== canvasCursor.on_node
+            && link.end.nodeId !== canvasCursor.on_node,
+        );
+        return {
+          nodes: newNodes,
+          links: newLinks,
+        };
       });
-      // TODO: remove links
       updateVisible(refs);
     }
   }
 
   if (canvasCursor.on_port) {
-    // TODO: if over another port, draw it
+    // if over another port, save the link
+    const zoom = useStore.getState().zoom;
+    const translation = useStore.getState().translation;
+    const rect = refs.canvasRef.current.getBoundingClientRect();
+    const mouseX = (e.clientX - rect.left) / zoom + translation.x;
+    const mouseY = (e.clientY - rect.top) / zoom + translation.y;
+
+    let linkEnd = null;
+    nodeLoop: for (const node of useStore.getState().visible.nodes) {
+      for (const port of Object.values(node.ports)) {
+        const { x, y } = calculatePortPosition({
+          slot: port.slot,
+          x: node.x,
+          y: node.y,
+        });
+        const distance = Math.hypot(x - mouseX, y - mouseY);
+        if (distance <= 4) {
+          linkEnd = { nodeId: node.id, portNum: port.num };
+          console.log("on port!", linkEnd);
+          break nodeLoop;
+        }
+      }
+    }
+
+    if (linkEnd) {
+      const originalLink = useStore.getState().newLink;
+      const newLink = {
+        start: {
+          nodeId: originalLink.start.nodeId,
+          portNum: originalLink.start.portNum,
+        },
+        end: linkEnd,
+      };
+
+      // don't add if is a duplicate
+      let isDuplicate = false;
+      const visibleLinks = useStore.getState().visible.links;
+      for (const link of visibleLinks) {
+        if (
+          link.start.nodeId === newLink.start.nodeId
+          && link.start.portNum === newLink.start.portNum
+          && link.end.nodeId === newLink.end.nodeId
+          && link.end.portNum === newLink.end.portNum
+        ) {
+          isDuplicate = true;
+          break;
+        } else if (
+          link.start.nodeId === newLink.end.nodeId
+          && link.start.portNum === newLink.end.portNum
+          && link.end.nodeId === newLink.start.nodeId
+          && link.end.portNum === newLink.start.portNum
+        ) {
+          isDuplicate = true;
+          break;
+        }
+      }
+
+      // update state
+      if (!isDuplicate) {
+        useStore.setState((s) => ({
+          visible: {
+            ...s.visible,
+            links: [...s.visible.links, newLink],
+          },
+          links: [...s.links, newLink],
+        }));
+      }
+    }
+
+    useStore.setState({ newLink: null });
   }
 
   // always update canvasCursor
@@ -204,6 +303,7 @@ export const handleMouseOut = () => {
       ...s.canvasCursor,
       is_down: false,
     },
+    newLink: null,
     showTrash: false,
   }));
 };
@@ -236,8 +336,8 @@ export const Canvas = () => {
   const refs = useContext(RefContext);
   const { darkMode } = useDarkMode();
   const visible = useStore((s) => s.visible);
+  const newLink = useStore((s) => s.newLink);
   const showTrash = useStore((s) => s.showTrash);
-  const [resize, setResize] = useState(0); // dummy state to force re-render on resize
 
   useEffect(() => {
     if (!refs.canvasRef.current) return;
@@ -246,7 +346,7 @@ export const Canvas = () => {
       if (!refs.canvasRef.current) return;
       refs.canvasRef.current.width = window.innerWidth;
       refs.canvasRef.current.height = window.innerHeight - 1;
-      setResize(Math.random());
+      updateVisible(refs);
     };
 
     const handleKeyDown = (e) => {
@@ -288,7 +388,9 @@ export const Canvas = () => {
 
     const edgeLength = 32 * zoom;
 
-    for (const node of visible.nodes) {
+    // we want the first node in visible.nodes to be drawn on top, as the first node will be the one clicked
+    for (let i = visible.nodes.length - 1; i >= 0; i--) {
+      const node = visible.nodes[i];
       const nodeX = (node.x - translation.x) * zoom;
       const nodeY = (node.y - translation.y) * zoom;
 
@@ -317,7 +419,89 @@ export const Canvas = () => {
         ctx.fill();
       }
     }
-  }, [refs.canvasRef.current, resize, darkMode, visible]);
+
+    if (newLink) {
+      let start = {
+        x: (newLink.start.x - translation.x) * zoom,
+        y: (newLink.start.y - translation.y) * zoom,
+      };
+
+      let cp1 = getControlPoint({
+        nodeId: newLink.start.nodeId,
+        portNum: newLink.start.portNum,
+      });
+      cp1 = {
+        x: (cp1.x - translation.x) * zoom,
+        y: (cp1.y - translation.y) * zoom,
+      };
+
+      let end = {
+        x: (newLink.end.x - translation.x) * zoom,
+        y: (newLink.end.y - translation.y) * zoom,
+      };
+
+      let cp2 = end;
+
+      ctx.lineWidth = 2 * zoom;
+      ctx.strokeStyle = darkMode ? WHITE : DARK_BLUE;
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
+      ctx.stroke();
+    }
+
+    for (const link of visible.links) {
+      const startNode = useStore.getState().nodes[link.start.nodeId];
+      const startPort = startNode.ports[link.start.portNum];
+      const endNode = useStore.getState().nodes[link.end.nodeId];
+      const endPort = endNode.ports[link.end.portNum];
+
+      let start = calculatePortPosition({
+        slot: startPort.slot,
+        x: startNode.x,
+        y: startNode.y,
+      });
+      start = {
+        x: (start.x - translation.x) * zoom,
+        y: (start.y - translation.y) * zoom,
+      };
+
+      let cp1 = getControlPoint({
+        nodeId: startNode.id,
+        portNum: startPort.num,
+      });
+      cp1 = {
+        x: (cp1.x - translation.x) * zoom,
+        y: (cp1.y - translation.y) * zoom,
+      };
+
+      let end = calculatePortPosition({
+        slot: endPort.slot,
+        x: endNode.x,
+        y: endNode.y,
+      });
+      end = {
+        x: (end.x - translation.x) * zoom,
+        y: (end.y - translation.y) * zoom,
+      };
+
+      let cp2 = getControlPoint({
+        nodeId: endNode.id,
+        portNum: endPort.num,
+      });
+      cp2 = {
+        x: (cp2.x - translation.x) * zoom,
+        y: (cp2.y - translation.y) * zoom,
+      };
+
+      ctx.lineWidth = 2 * zoom;
+      ctx.strokeStyle = darkMode ? WHITE : DARK_BLUE;
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
+      ctx.stroke();
+    }
+  }, [refs.canvasRef.current, darkMode, visible, newLink]);
 
   return (
     <div className="flex min-h-screen w-full items-start justify-end bg-stone-50 dark:bg-sky-950">

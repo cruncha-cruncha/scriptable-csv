@@ -42,8 +42,6 @@ export const handleMouseUp = (e, refs) => {
       y: (newNode.y - 16 * (s.zoom - 1)) / s.zoom + s.translation.y,
       ports: makePortsForNode({
         kind: newNode.kind,
-        x: newNode.x,
-        y: newNode.y,
       }),
     };
 

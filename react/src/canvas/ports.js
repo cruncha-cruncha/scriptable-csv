@@ -1,3 +1,5 @@
+import { useStore } from "./CanvasStore.jsx";
+
 export const EDGE_OFFSET = 5;
 
 // calculate port position
@@ -66,24 +68,24 @@ export const calculatePortPosition = ({ slot, x, y }) => {
   }
 };
 
-export const makePortsForNode = ({ kind, x, y }) => {
+export const makePortsForNode = ({ kind }) => {
   switch (kind) {
     case "A":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "TOP_RIGHT",
           content: "data",
           connection: "terminus",
         },
         1: {
-          id: 1,
+          num: 1,
           slot: "TOP_LEFT",
           content: "data",
           connection: "aggregator",
         },
         2: {
-          id: 2,
+          num: 2,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
@@ -92,19 +94,19 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "C":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
         },
         1: {
-          id: 1,
+          num: 1,
           slot: "RIGHT_MIDDLE",
           content: "data",
           connection: "oneshot",
         },
         2: {
-          id: 2,
+          num: 2,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
@@ -113,19 +115,19 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "D":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
         },
         1: {
-          id: 1,
+          num: 1,
           slot: "RIGHT_MIDDLE",
           content: "data",
           connection: "oneshot",
         },
         2: {
-          id: 2,
+          num: 2,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
@@ -134,19 +136,19 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "E":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
         },
         1: {
-          id: 1,
+          num: 1,
           slot: "RIGHT_MIDDLE",
           content: "data",
           connection: "oneshot",
         },
         2: {
-          id: 2,
+          num: 2,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
@@ -155,25 +157,25 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "F":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
         },
         1: {
-          id: 1,
+          num: 1,
           slot: "LEFT_MIDDLE",
           content: "data",
           connection: "aggregator",
         },
         2: {
-          id: 2,
+          num: 2,
           slot: "BOTTOM_LEFT",
           content: "data",
           connection: "spawn",
         },
         3: {
-          id: 3,
+          num: 3,
           slot: "BOTTOM_RIGHT",
           content: "data",
           connection: "spawn",
@@ -182,13 +184,13 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "f":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "TOP_MIDDLE",
           content: "code",
           connection: "aggregator",
         },
         1: {
-          id: 1,
+          num: 1,
           slot: "BOTTOM_MIDDLE",
           content: "code",
           connection: "spawn",
@@ -197,7 +199,7 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "I":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
@@ -206,7 +208,7 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "L":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
@@ -215,25 +217,25 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "M":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
         },
         1: {
-          id: 1,
+          num: 1,
           slot: "RIGHT_MIDDLE",
           content: "data",
           connection: "oneshot",
         },
         2: {
-          id: 2,
+          num: 2,
           slot: "LEFT_MIDDLE",
           content: "code",
           connection: "aggregator",
         },
         3: {
-          id: 3,
+          num: 3,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
@@ -242,13 +244,13 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "N":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
         },
         1: {
-          id: 1,
+          num: 1,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
@@ -257,7 +259,7 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "O":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "aggregator",
@@ -266,19 +268,19 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "S":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
         },
         1: {
-          id: 1,
+          num: 1,
           slot: "LEFT_MIDDLE",
           content: "code",
           connection: "aggregator",
         },
         2: {
-          id: 2,
+          num: 2,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
@@ -287,25 +289,25 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "X":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "TOP_LEFT",
           content: "data",
           connection: "terminus",
         },
         1: {
-          id: 1,
+          num: 1,
           slot: "TOP_RIGHT",
           content: "data",
           connection: "terminus",
         },
         2: {
-          id: 2,
+          num: 2,
           slot: "LEFT_MIDDLE",
           content: "code",
           connection: "aggregator",
         },
         3: {
-          id: 3,
+          num: 3,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
@@ -314,23 +316,51 @@ export const makePortsForNode = ({ kind, x, y }) => {
     case "Y":
       return {
         0: {
-          id: 0,
+          num: 0,
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
         },
         1: {
-          id: 1,
+          num: 1,
           slot: "LEFT_MIDDLE",
           content: "code",
           connection: "aggregator",
         },
         2: {
-          id: 2,
+          num: 2,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
         },
       };
+  }
+};
+
+export const getPortSide = ({ slot }) => {
+  return slot.split("_")[0];
+};
+
+export const getControlPoint = ({ nodeId, portNum }) => {
+  const offset = 50;
+
+  const node = useStore.getState().nodes[nodeId];
+  const port = node.ports[portNum];
+  const { x, y } = calculatePortPosition({
+    slot: port.slot,
+    x: node.x,
+    y: node.y,
+  });
+
+  const side = getPortSide({ slot: port.slot });
+  switch (side) {
+    case "TOP":
+      return { x, y: y - offset };
+    case "BOTTOM":
+      return { x, y: y + offset };
+    case "LEFT":
+      return { x: x - offset, y };
+    case "RIGHT":
+      return { x: x + offset, y };
   }
 };

@@ -5,7 +5,7 @@ export const useStore = create((set) => ({
   // canvas coordinates = (node coordinate - translation) * zoom
   // and likewise node coordinates = (canvas coordinates / zoom) + translation
   // have to start ids at 1, because 0 is falsy lol
-  nodes: {},
+  nodes: {}, // [id]: { id, kind, x, y, ports: { [num]: { num, slot, content, connection }}}
   canvasCursor: {
     is_down: false, // true or false
     up_at: null, // null, or timestamp of this last mouse up
@@ -14,11 +14,13 @@ export const useStore = create((set) => ({
     on_empty: null, // null, true, or false
   },
   visible: {
-    nodes: [],
-    links: [],
+    nodes: [], // same as node values above
+    links: [], // { start: { nodeId, portNum }, end: { nodeId, portNum } }
   },
   showTrash: false,
   zoom: 1, // roughly [0.5, 8], 0.5 = nodes appear smaller, 8 = nodes appear larger
   translation: { x: 0, y: 0 }, // this is pre-zoom
-  setCanvasCursor: (canvasCursor) => set({ canvasCursor }),
+  newLink: null, // null or { start: ( x, y, nodeId, portNum ), end: ( x, y ) }
+  // 'start' and 'end' have no meaning in terms of the eventual logic in the exported csv, they're just names
+  links: [], // { start: { nodeId, portNum }, end: { nodeId, portNum } }
 }));
