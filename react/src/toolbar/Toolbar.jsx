@@ -9,53 +9,46 @@ import { QuickNodes } from "./QuickNodes";
 import { RefContext } from "../App";
 import { useStore as useCanvasStore } from "../canvas/CanvasStore";
 
-const useStore = create((set) => ({
+export const useStore = create((set) => ({
   toolbarVisibility: "collapsed", // 'expanded' | 'collapsing' | 'collapsed' | 'expanding'
   activeTab: "info", // 'info' | 'file' | 'nodes' | 'detail' | 'debug'
-  setToolbarVisibility: (visibility) =>
-    set(() => ({ toolbarVisibility: visibility })),
-  setActiveTab: (tab) => set(() => ({ activeTab: tab })),
+  setToolbarVisibility: (toolbarVisibility) =>
+    set(() => ({ toolbarVisibility })),
+  setActiveTab: (activeTab) => set(() => ({ activeTab })),
 }));
 
-export const useToolbarTabs = () => {
-  const activeTab = useStore((s) => s.activeTab);
-  const setActiveTab = useStore((s) => s.setActiveTab);
-
-  return { activeTab, setActiveTab };
-};
-
-export const useToolbarCollapse = () => {
-  const toolbarVisibility = useStore((s) => s.toolbarVisibility);
-  const setToolbarVisibility = useStore((s) => s.setToolbarVisibility);
+export const toolbarCollapseHelper = () => {
   const transitionDuration = 200;
+  const toolbarVisibility = useStore.getState().toolbarVisibility;
 
   const collapse = async () => {
     if (toolbarVisibility === "expanded") {
-      setToolbarVisibility("collapsing");
+      useStore.setState({ toolbarVisibility: "collapsing" });
       await new Promise((resolve) => setTimeout(resolve, transitionDuration));
-      setToolbarVisibility("collapsed");
+      useStore.setState({ toolbarVisibility: "collapsed" });
     }
   };
 
   const expand = async () => {
     if (toolbarVisibility === "collapsed") {
-      setToolbarVisibility("expanding");
+      useStore.setState({ toolbarVisibility: "expanding" });
       await new Promise((resolve) => setTimeout(resolve, transitionDuration));
-      setToolbarVisibility("expanded");
+      useStore.setState({ toolbarVisibility: "expanded" });
     }
   };
 
   return {
-    toolbarVisibility,
     collapse,
     expand,
   };
 };
 
 export const Toolbar = () => {
-  const { toolbarVisibility, collapse, expand } = useToolbarCollapse();
-  const { activeTab, setActiveTab } = useToolbarTabs();
   const { toolbarRef } = useContext(RefContext);
+  const { collapse, expand } = toolbarCollapseHelper();
+  const toolbarVisibility = useStore((s) => s.toolbarVisibility);
+  const activeTab = useStore((s) => s.activeTab);
+  const setActiveTab = useStore((s) => s.setActiveTab);
   const showTrash = useCanvasStore((s) => s.showTrash);
 
   const handleToggleCollapse = async () => {

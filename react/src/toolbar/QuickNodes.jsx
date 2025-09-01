@@ -1,27 +1,69 @@
 import { useEffect, useContext } from "react";
 import { create } from "zustand";
-import { RefContext } from "../App";
+import { RefContext, withinTrashZone } from "../App";
 import { useStore as useCanvasStore } from "../canvas/CanvasStore";
+import { makePortsForNode } from "../canvas/ports";
 
 export const useStore = create((set) => ({
   newNode: null,
   setNewNode: (newNode) => set({ newNode }),
 }));
 
-export const QuickNodes = () => {
-  const newNode = useStore((s) => s.newNode);
-  const setNewNode = useStore((s) => s.setNewNode);
-  const { toolbarRef, newNodeRef } = useContext(RefContext);
-  const setShowTrash = useCanvasStore((s) => s.setShowTrash);
+const handleMouseDown = (e, kind) => {
+  console.log("mouse down on node kind:", kind);
+  useStore.setState({
+    newNode: { kind, x: e.clientX - 16, y: e.clientY - 16 },
+  });
+  useCanvasStore.setState({ showTrash: true });
+};
 
-  const handleMouseDown = (e, nodeType) => {
-    console.log("mouse down on node type:", nodeType);
-    setNewNode({ kind: nodeType, x: e.clientX - 16, y: e.clientY - 16 });
-    setShowTrash(true);
-    if (toolbarRef.current) {
-      toolbarRef.current.classList.add("pointer-events-none");
-    }
-  };
+export const handleMouseMove = (e, refs) => {
+  if (!useStore.getState().newNode) return;
+  const { clientX, clientY } = e;
+  useStore.setState((s) => ({
+    newNode: { ...s.newNode, x: clientX - 16, y: clientY - 16 },
+  }));
+};
+
+export const handleMouseUp = (e, refs) => {
+  const newNode = useStore.getState().newNode;
+  if (!newNode) return;
+  useCanvasStore.setState({ showTrash: false });
+  if (withinTrashZone({ x: newNode.x + 16, y: newNode.y + 16, ...refs })) {
+    useStore.setState({ newNode: null });
+    return;
+  }
+  useCanvasStore.setState((s) => {
+    const nextId = Math.max(0, ...Object.keys(s.nodes)) + 1;
+    const nodeState = {
+      id: nextId,
+      kind: newNode.kind,
+      x: (newNode.x - 16 * (s.zoom - 1)) / s.zoom + s.translation.x,
+      y: (newNode.y - 16 * (s.zoom - 1)) / s.zoom + s.translation.y,
+      ports: makePortsForNode({
+        kind: newNode.kind,
+        x: newNode.x,
+        y: newNode.y,
+      }),
+    };
+
+    return {
+      nodes: {
+        ...s.nodes,
+        [nextId]: nodeState,
+      },
+      visible: {
+        ...s.visible,
+        nodes: [...s.visible.nodes, nodeState],
+      },
+    };
+  });
+  useStore.setState({ newNode: null });
+};
+
+export const QuickNodes = () => {
+  const { newNodeRef } = useContext(RefContext);
+  const newNode = useStore((s) => s.newNode);
 
   const NodeButton = ({ nodeType }) => (
     <button
@@ -44,7 +86,7 @@ export const QuickNodes = () => {
       newNodeRef.current.style.top = `-100px`;
       newNodeRef.current.style.left = `-100px`;
     }
-  }, [newNode]);
+  }, [newNode, newNodeRef.current]);
 
   return (
     <>

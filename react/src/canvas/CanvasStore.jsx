@@ -1,75 +1,24 @@
 import { create } from "zustand";
-import { makePortsForNode } from "./ports";
 
 export const useStore = create((set) => ({
-  // these are the "original coordinates"
-  // canvas coordinates = (original coordinate - translation) * zoom
+  // these are in "node coordinates"
+  // canvas coordinates = (node coordinate - translation) * zoom
+  // and likewise node coordinates = (canvas coordinates / zoom) + translation
   // have to start ids at 1, because 0 is falsy lol
   nodes: {},
   canvasCursor: {
-    is_down: false,
-    up_at: null,
-    on_node: null,
-    on_port: null,
-    on_empty: null,
-    with_shift: null,
+    is_down: false, // true or false
+    up_at: null, // null, or timestamp of this last mouse up
+    on_node: null, // null or node_id
+    on_port: null, // null or { node_id, port_num }
+    on_empty: null, // null, true, or false
+  },
+  visible: {
+    nodes: [],
+    links: [],
   },
   showTrash: false,
-  zoom: 1,
+  zoom: 1, // roughly [0.5, 8], 0.5 = nodes appear smaller, 8 = nodes appear larger
   translation: { x: 0, y: 0 }, // this is pre-zoom
-  setZoom: (zoom) => set({ zoom }),
-  setTranslation: (translate) =>
-    set({ translation: { x: translate.x, y: translate.y } }),
-  // assume dx and dy are in pixels
-  translate: ({ dx, dy }) =>
-    set((state) => {
-      return {
-        translation: {
-          x: state.translation.x - dx / state.zoom,
-          y: state.translation.y - dy / state.zoom,
-        },
-      };
-    }),
-  // assumes x and y are pixel coordinates on screen
-  addNode: ({ x, y, kind }) => {
-    // this assumes that node.x and node.y are in canvas coordinates
-    // it also keeps the center the same: adjusts for translation and zoom
-    const nextId = Math.max(0, ...Object.keys(useStore.getState().nodes)) + 1;
-    return set((state) => ({
-      nodes: {
-        ...state.nodes,
-        [nextId]: {
-          id: nextId,
-          kind,
-          x: (x - 16 * (state.zoom - 1)) / state.zoom + state.translation.x,
-          y: (y - 16 * (state.zoom - 1)) / state.zoom + state.translation.y,
-          ports: makePortsForNode({ kind, x, y }),
-        },
-      },
-    }));
-  },
-  moveNode: ({ id, dx, dy }) =>
-    set((state) => {
-      const node = state.nodes[id];
-      if (!node) return;
-      const newNode = {
-        ...node,
-        x: node.x + dx / state.zoom,
-        y: node.y + dy / state.zoom,
-      };
-      return {
-        nodes: {
-          ...state.nodes,
-          [id]: newNode,
-        },
-      };
-    }),
-  removeNode: (nodeId) =>
-    set((state) => {
-      const newNodes = { ...state.nodes };
-      delete newNodes[nodeId];
-      return { nodes: newNodes };
-    }),
   setCanvasCursor: (canvasCursor) => set({ canvasCursor }),
-  setShowTrash: (showTrash) => set({ showTrash }),
 }));
