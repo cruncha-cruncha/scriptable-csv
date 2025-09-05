@@ -1,4 +1,4 @@
-import { useStore } from "./CanvasStore.jsx";
+import { useStore } from "./CanvasStore";
 
 export const EDGE_OFFSET = 5;
 

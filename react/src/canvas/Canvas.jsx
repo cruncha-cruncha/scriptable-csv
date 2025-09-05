@@ -1,7 +1,11 @@
 import { useEffect, useState, useContext } from "react";
 import { RefContext, withinTrashZone } from "../App";
 import { useDarkMode } from "../toolbar/useDarkMode";
-import { toolbarCollapseHelper } from "../toolbar/Toolbar";
+import {
+  toolbarCollapseHelper,
+  useStore as useToolbarStore,
+} from "../toolbar/Toolbar";
+import { useStore as useDetailStore } from "../toolbar/DetailTab";
 import { useStore } from "./CanvasStore";
 import { calculatePortPosition, getControlPoint } from "./ports";
 
@@ -211,6 +215,14 @@ export const handleMouseUp = (e, refs) => {
         };
       });
       updateVisible(refs);
+    } else if (canvasCursor.up_at && Date.now() - canvasCursor.up_at < 300) {
+      toolbarCollapseHelper().expand();
+      useToolbarStore.setState({
+        activeTab: "detail",
+      });
+      useDetailStore.setState({
+        nodeId: canvasCursor.on_node,
+      });
     }
   }
 

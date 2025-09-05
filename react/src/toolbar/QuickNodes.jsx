@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { RefContext, withinTrashZone } from "../App";
 import { useStore as useCanvasStore } from "../canvas/CanvasStore";
 import { makePortsForNode } from "../canvas/ports";
+import { makeDefaultDetails } from "../canvas/details";
 
 export const useStore = create((set) => ({
   newNode: null,
@@ -40,6 +41,7 @@ export const handleMouseUp = (e, refs) => {
       kind: newNode.kind,
       x: (newNode.x - 16 * (s.zoom - 1)) / s.zoom + s.translation.x,
       y: (newNode.y - 16 * (s.zoom - 1)) / s.zoom + s.translation.y,
+      details: makeDefaultDetails({ kind: newNode.kind }),
       ports: makePortsForNode({
         kind: newNode.kind,
       }),

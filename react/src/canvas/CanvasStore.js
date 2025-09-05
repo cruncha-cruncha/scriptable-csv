@@ -1,11 +1,11 @@
 import { create } from "zustand";
 
-export const useStore = create((set) => ({
+export const useStore = create(() => ({
   // these are in "node coordinates"
   // canvas coordinates = (node coordinate - translation) * zoom
   // and likewise node coordinates = (canvas coordinates / zoom) + translation
   // have to start ids at 1, because 0 is falsy lol
-  nodes: {}, // [id]: { id, kind, x, y, ports: { [num]: { num, slot, content, connection }}}
+  nodes: {}, // [id]: { id, kind, x, y, details: { <anything> }, ports: { [num]: { num, slot, content, connection }}}
   canvasCursor: {
     is_down: false, // true or false
     up_at: null, // null, or timestamp of this last mouse up
