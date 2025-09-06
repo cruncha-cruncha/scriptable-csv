@@ -22,5 +22,10 @@ export const useStore = create(() => ({
   translation: { x: 0, y: 0 }, // this is pre-zoom
   newLink: null, // null or { start: ( x, y, nodeId, portNum ), end: ( x, y ) }
   // 'start' and 'end' have no meaning in terms of the eventual logic in the exported csv, they're just names
-  links: [], // { start: { nodeId, portNum }, end: { nodeId, portNum } }
+  // in here, it's safe to assume that start.nodeId <= end.nodeId
+  links: {}, // key = linkId (see linkId function in ports.js), value = { start: { nodeId, portNum }, end: { nodeId, portNum } }
+  highlight: {
+    nodes: [], // node ids
+    links: [], // link ids
+  }
 }));

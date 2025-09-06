@@ -1,5 +1,9 @@
+import { useContext } from "react";
 import { create } from "zustand";
 import { useStore as useCanvasStore } from "../canvas/CanvasStore";
+import { RefContext } from "../App";
+import { updateVisible } from "../canvas/Canvas";
+import { linkId } from "../canvas/ports";
 
 export const useStore = create(() => ({
   nodeId: null,
@@ -26,13 +30,11 @@ const updateValue = ({ nodeId, detailName, newValue }) => {
 export const DetailTab = () => {
   const nodeId = useStore((s) => s.nodeId);
   const node = useCanvasStore((s) => s.nodes[nodeId]);
-
-  // console.log("node details", node?.details)
+  const visibleLinks = useCanvasStore((s) => s.visible.links);
+  const refs = useContext(RefContext);
 
   let fields = [];
   for (const detail of Object.values(node?.details || {})) {
-    // TODO: switch on detail.kind (boolean, string, filepath, or code)
-    // somehow update details when the field updates
     let element;
     switch (detail.kind) {
       case "boolean":
@@ -118,12 +120,68 @@ export const DetailTab = () => {
     fields.push(element);
   }
 
+  let links = [];
+  for (const link of visibleLinks) {
+    if (link.start.nodeId === nodeId) {
+      links.push(link);
+    } else if (link.end.nodeId === nodeId) {
+      links.push({
+        start: link.end,
+        end: link.start,
+      });
+    }
+  }
+
+  const highlightLink = (link) => {
+    useCanvasStore.setState((s) => ({
+      highlight: {
+        ...s.highlight,
+        links: [...s.highlight.links, linkId(link)],
+      },
+    }));
+  };
+
+  const unhighlightLink = (link) => {
+    useCanvasStore.setState((s) => ({
+      highlight: {
+        ...s.highlight,
+        links: s.highlight.links.filter((l) => l !== linkId(link)),
+      },
+    }));
+  };
+
+  const deleteLink = (link) => {
+    useCanvasStore.setState((s) => {
+      const newLinks = { ...s.links };
+      delete newLinks[linkId(link)];
+      return { links: newLinks };
+    });
+    updateVisible(refs);
+  };
+
   return (
     <div className="m-2 mt-0">
       <p>Details</p>
       <p>node id: {node?.id}</p>
       <p>node kind: {node?.kind}</p>
       <div>{fields}</div>
+      <p>Links:</p>
+      {links.length === 0 && <p>none</p>}
+      <div>
+        {links.map((link) => (
+          <button
+            onMouseEnter={() => highlightLink(link)}
+            onMouseLeave={() => unhighlightLink(link)}
+            onClick={() => deleteLink(link)}
+            key={linkId(link)}
+            className="w-full flex cursor-pointer justify-between rounded px-2 hover:bg-rose-600 dark:hover:bg-red-600">
+            <span>
+              {link.start.nodeId}:{link.start.portNum} {"-"} {link.end.nodeId}:
+              {link.end.portNum}
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 };

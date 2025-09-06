@@ -2,6 +2,21 @@ import { useStore } from "./CanvasStore";
 
 export const EDGE_OFFSET = 5;
 
+export const linkId = (link) => {
+  if (link.start.nodeId === link.end.nodeId) {
+    const nodeId = link.start.nodeId;
+    if (link.start.portNum <= link.end.portNum) {
+      return `${nodeId}:${link.start.portNum}-${nodeId}:${link.end.portNum}`;
+    } else {
+      return `${nodeId}:${link.end.portNum}-${nodeId}:${link.start.portNum}`;
+    }
+  } else if (link.start.nodeId < link.end.nodeId) {
+    return `${link.start.nodeId}:${link.start.portNum}-${link.end.nodeId}:${link.end.portNum}`;
+  } else {
+    return `${link.end.nodeId}:${link.end.portNum}-${link.start.nodeId}:${link.start.portNum}`;
+  }
+};
+
 // calculate port position
 export const calculatePortPosition = ({ slot, x, y }) => {
   switch (slot) {

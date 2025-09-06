@@ -1,4 +1,4 @@
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useContext } from "react";
 import { RefContext, withinTrashZone } from "../App";
 import { useDarkMode } from "../toolbar/useDarkMode";
 import {
@@ -7,13 +7,15 @@ import {
 } from "../toolbar/Toolbar";
 import { useStore as useDetailStore } from "../toolbar/DetailTab";
 import { useStore } from "./CanvasStore";
-import { calculatePortPosition, getControlPoint } from "./ports";
+import { calculatePortPosition, getControlPoint, linkId } from "./ports";
 
 export const WHITE = "oklch(98.5% 0.001 106.423)";
+export const DARK_ROSE = "oklch(58.6% 0.253 17.585)";
+export const DARK_RED = "oklch(57.7% 0.245 27.325)";
 export const DARK_BLUE = "oklch(29.3% 0.066 243.157)";
 export const BLACK = "oklch(14.7% 0.004 49.25)";
 
-const updateVisible = (refs) => {
+export const updateVisible = (refs) => {
   const { canvasRef } = refs;
 
   useStore.setState((s) => {
@@ -25,7 +27,7 @@ const updateVisible = (refs) => {
     };
 
     let visibleNodes = [];
-    for (const node of Object.values(useStore.getState().nodes)) {
+    for (const node of Object.values(s.nodes)) {
       const inViewBox = !(
         node.x + 32 < viewBox.left
         || node.x > viewBox.right
@@ -38,10 +40,16 @@ const updateVisible = (refs) => {
     }
 
     let visibleLinks = [];
-    for (const link of useStore.getState().links) {
+    let alreadySeen = new Set();
+    for (const link of Object.values(s.links)) {
       for (const node of visibleNodes) {
-        if (link.start.nodeId === node.id || link.end.nodeId === node.id) {
+        const linkIdStr = linkId(link);
+        if (
+          (link.start.nodeId === node.id || link.end.nodeId === node.id)
+          && !alreadySeen.has(linkIdStr)
+        ) {
           visibleLinks.push(link);
+          alreadySeen.add(linkIdStr);
         }
       }
     }
@@ -204,11 +212,15 @@ export const handleMouseUp = (e, refs) => {
       useStore.setState((s) => {
         const newNodes = { ...s.nodes };
         delete newNodes[canvasCursor.on_node];
-        const newLinks = [...s.links].filter(
-          (link) =>
-            link.start.nodeId !== canvasCursor.on_node
-            && link.end.nodeId !== canvasCursor.on_node,
-        );
+        const newLinks = { ...s.links };
+        for (const link of Object.values(newLinks)) {
+          if (
+            link.start.nodeId === canvasCursor.on_node
+            || link.end.nodeId === canvasCursor.on_node
+          ) {
+            delete newLinks[linkId(link)];
+          }
+        }
         return {
           nodes: newNodes,
           links: newLinks,
@@ -260,6 +272,14 @@ export const handleMouseUp = (e, refs) => {
         },
         end: linkEnd,
       };
+      if (newLink.start.nodeId > newLink.end.nodeId) {
+        [newLink.start, newLink.end] = [newLink.end, newLink.start];
+      }
+
+      let sameNode = false;
+      if (newLink.start.nodeId === newLink.end.nodeId) {
+        sameNode = true;
+      }
 
       // don't add if is a duplicate
       let isDuplicate = false;
@@ -285,13 +305,13 @@ export const handleMouseUp = (e, refs) => {
       }
 
       // update state
-      if (!isDuplicate) {
+      if (!isDuplicate && !sameNode) {
         useStore.setState((s) => ({
           visible: {
             ...s.visible,
             links: [...s.visible.links, newLink],
           },
-          links: [...s.links, newLink],
+          links: { ...s.links, [linkId(newLink)]: newLink },
         }));
       }
     }
@@ -348,6 +368,7 @@ export const Canvas = () => {
   const refs = useContext(RefContext);
   const { darkMode } = useDarkMode();
   const visible = useStore((s) => s.visible);
+  const highlight = useStore((s) => s.highlight);
   const newLink = useStore((s) => s.newLink);
   const showTrash = useStore((s) => s.showTrash);
 
@@ -506,14 +527,22 @@ export const Canvas = () => {
         y: (cp2.y - translation.y) * zoom,
       };
 
+      const highLightLink = highlight.links.includes(linkId(link));
+      const strokeColor = (() => {
+        if (darkMode && highLightLink) return DARK_RED;
+        if (darkMode && !highLightLink) return WHITE;
+        if (!darkMode && highLightLink) return DARK_ROSE;
+        if (!darkMode && !highLightLink) return DARK_BLUE;
+      })();
+
       ctx.lineWidth = 2 * zoom;
-      ctx.strokeStyle = darkMode ? WHITE : DARK_BLUE;
+      ctx.strokeStyle = strokeColor;
       ctx.beginPath();
       ctx.moveTo(start.x, start.y);
       ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
       ctx.stroke();
     }
-  }, [refs.canvasRef.current, darkMode, visible, newLink]);
+  }, [refs.canvasRef.current, darkMode, visible, newLink, highlight]);
 
   return (
     <div className="flex min-h-screen w-full items-start justify-end bg-stone-50 dark:bg-sky-950">
