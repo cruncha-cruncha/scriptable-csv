@@ -4,6 +4,7 @@ import { useStore as useCanvasStore } from "../canvas/CanvasStore";
 import { RefContext } from "../App";
 import { updateVisible } from "../canvas/Canvas";
 import { linkId } from "../canvas/ports";
+import { propagateMultiShot } from "../canvas/multi_shot";
 
 export const useStore = create(() => ({
   nodeId: null,
@@ -50,6 +51,11 @@ export const DetailTab = () => {
                   detailName: detail.name,
                   newValue: e.target.checked,
                 });
+
+                if (node.kind === "I" && detail.name === "multi_shot") {
+                  propagateMultiShot();
+                  updateVisible(refs);
+                }
               }}
             />
             <label htmlFor={detail.name}>{detail.title}</label>
@@ -151,11 +157,13 @@ export const DetailTab = () => {
   };
 
   const deleteLink = (link) => {
+    unhighlightLink(link);
     useCanvasStore.setState((s) => {
       const newLinks = { ...s.links };
       delete newLinks[linkId(link)];
       return { links: newLinks };
     });
+    propagateMultiShot();
     updateVisible(refs);
   };
 

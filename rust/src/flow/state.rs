@@ -80,21 +80,29 @@ impl<'a> DataState<'a> {
         if let Some(queue) = self.files.get_mut(key) {
             queue.insert(data.into());
         } else {
-            let pointers = self
-                .graph
-                .links_by_port(key)
-                .iter()
-                .filter(|link| link.start == *key)
-                .map(|link| link.end.clone())
-                .collect::<Vec<_>>();
-
-            // a queue with no pointers is valid and useful for tracking open/close
-            // but data inserted into it will be silently dropped
-
-            let mut queue: LinkQueue<Rc<CsvData>> = LinkQueue::new(pointers);
-            queue.insert(data.into());
-            self.files.insert(key.clone(), queue);
+            self.init_queue(key).insert(data.into());
         }
+    }
+
+    fn init_queue(&mut self, key: &LinkPort) -> &mut LinkQueue<Rc<CsvData>> {
+        if self.files.contains_key(key) {
+            return self.files.get_mut(key).expect("Key was just checked to exist");
+        }
+
+        let pointers = self
+            .graph
+            .links_by_port(key)
+            .iter()
+            .filter(|link| link.start == *key)
+            .map(|link| link.end.clone())
+            .collect::<Vec<_>>();
+
+        // a queue with no pointers is valid and useful for tracking open/close
+        // but data inserted into it will be silently dropped
+
+        let queue: LinkQueue<Rc<CsvData>> = LinkQueue::new(pointers);
+        self.files.insert(key.clone(), queue);
+        self.files.get_mut(key).expect("Key was just inserted")
     }
 
     // key is assumed to be the end of any number of links (aka a data aggregator port)
@@ -252,7 +260,11 @@ impl<'a> DataState<'a> {
         if let Some(queue) = self.files.get_mut(key) {
             queue.close();
         } else {
-            debug_assert!(true, "No queue found for port: {:?}", key);
+            log::trace!(
+                "No queue found for port: {:?}, creating a new one and immediately closing",
+                key
+            );
+            self.init_queue(key).close();
         }
     }
 

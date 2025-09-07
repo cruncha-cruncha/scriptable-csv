@@ -92,18 +92,21 @@ export const makePortsForNode = ({ kind }) => {
           slot: "TOP_RIGHT",
           content: "data",
           connection: "terminus",
+          multiShot: false,
         },
         1: {
           num: 1,
           slot: "TOP_LEFT",
           content: "data",
           connection: "aggregator",
+          multiShot: false,
         },
         2: {
           num: 2,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
       };
     case "C":
@@ -113,18 +116,21 @@ export const makePortsForNode = ({ kind }) => {
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
+          multiShot: false,
         },
         1: {
           num: 1,
           slot: "RIGHT_MIDDLE",
           content: "data",
           connection: "oneshot",
+          multiShot: false,
         },
         2: {
           num: 2,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
       };
     case "D":
@@ -134,18 +140,21 @@ export const makePortsForNode = ({ kind }) => {
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
+          multiShot: false,
         },
         1: {
           num: 1,
           slot: "RIGHT_MIDDLE",
           content: "data",
           connection: "oneshot",
+          multiShot: false,
         },
         2: {
           num: 2,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
       };
     case "E":
@@ -155,18 +164,21 @@ export const makePortsForNode = ({ kind }) => {
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
+          multiShot: false,
         },
         1: {
           num: 1,
           slot: "RIGHT_MIDDLE",
           content: "data",
           connection: "oneshot",
+          multiShot: false,
         },
         2: {
           num: 2,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
       };
     case "F":
@@ -176,24 +188,28 @@ export const makePortsForNode = ({ kind }) => {
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
+          multiShot: false,
         },
         1: {
           num: 1,
           slot: "LEFT_MIDDLE",
           content: "data",
           connection: "aggregator",
+          multiShot: false,
         },
         2: {
           num: 2,
           slot: "BOTTOM_LEFT",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
         3: {
           num: 3,
           slot: "BOTTOM_RIGHT",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
       };
     case "f":
@@ -203,12 +219,14 @@ export const makePortsForNode = ({ kind }) => {
           slot: "TOP_MIDDLE",
           content: "code",
           connection: "aggregator",
+          multiShot: false,
         },
         1: {
           num: 1,
           slot: "BOTTOM_MIDDLE",
           content: "code",
           connection: "spawn",
+          multiShot: false,
         },
       };
     case "I":
@@ -218,6 +236,7 @@ export const makePortsForNode = ({ kind }) => {
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
       };
     case "L":
@@ -227,6 +246,7 @@ export const makePortsForNode = ({ kind }) => {
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
       };
     case "M":
@@ -236,24 +256,28 @@ export const makePortsForNode = ({ kind }) => {
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
+          multiShot: false,
         },
         1: {
           num: 1,
           slot: "RIGHT_MIDDLE",
           content: "data",
           connection: "oneshot",
+          multiShot: false,
         },
         2: {
           num: 2,
           slot: "LEFT_MIDDLE",
           content: "code",
           connection: "aggregator",
+          multiShot: false,
         },
         3: {
           num: 3,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
       };
     case "N":
@@ -263,12 +287,14 @@ export const makePortsForNode = ({ kind }) => {
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
+          multiShot: false,
         },
         1: {
           num: 1,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
       };
     case "O":
@@ -278,6 +304,7 @@ export const makePortsForNode = ({ kind }) => {
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "aggregator",
+          multiShot: false,
         },
       };
     case "S":
@@ -287,18 +314,21 @@ export const makePortsForNode = ({ kind }) => {
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
+          multiShot: false,
         },
         1: {
           num: 1,
           slot: "LEFT_MIDDLE",
           content: "code",
           connection: "aggregator",
+          multiShot: false,
         },
         2: {
           num: 2,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
       };
     case "X":
@@ -308,24 +338,28 @@ export const makePortsForNode = ({ kind }) => {
           slot: "TOP_LEFT",
           content: "data",
           connection: "terminus",
+          multiShot: false,
         },
         1: {
           num: 1,
           slot: "TOP_RIGHT",
           content: "data",
           connection: "terminus",
+          multiShot: false,
         },
         2: {
           num: 2,
           slot: "LEFT_MIDDLE",
           content: "code",
           connection: "aggregator",
+          multiShot: false,
         },
         3: {
           num: 3,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
       };
     case "Y":
@@ -335,18 +369,21 @@ export const makePortsForNode = ({ kind }) => {
           slot: "TOP_MIDDLE",
           content: "data",
           connection: "terminus",
+          multiShot: false,
         },
         1: {
           num: 1,
           slot: "LEFT_MIDDLE",
           content: "code",
           connection: "aggregator",
+          multiShot: false,
         },
         2: {
           num: 2,
           slot: "BOTTOM_MIDDLE",
           content: "data",
           connection: "spawn",
+          multiShot: false,
         },
       };
   }

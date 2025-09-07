@@ -1,0 +1,49 @@
+{
+  "config": {},
+  "nodes": [
+    {
+      "info": {
+        "id": 1,
+        "genus": "input_file",
+        "colour": "",
+        "x": 584,
+        "y": 36
+      },
+      "data": {
+        "multi_shot": true,
+        "path": "./"
+      }
+    },
+    {
+      "info": {
+        "id": 2,
+        "genus": "output_directory",
+        "colour": "",
+        "x": 588,
+        "y": 163
+      },
+      "data": {
+        "omit_empty": true,
+        "overwrite": false,
+        "create": true,
+        "path": "./output"
+      }
+    }
+  ],
+  "links": [
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": true
+      },
+      "start": {
+        "node_id": 1,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 2,
+        "port_num": 0
+      }
+    }
+  ]
+}

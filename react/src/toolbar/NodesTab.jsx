@@ -41,7 +41,7 @@ export const NodesTab = () => {
         <p>X - special cross product</p>
       </div>
       <div>
-        <p>Y - column sYnth</p>
+        <p>Y - column sYnthesize</p>
       </div>
     </div>
   );

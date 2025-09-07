@@ -191,15 +191,14 @@ fn unique_input_function_names(graph: &Graph) -> Result<(), Vec<String>> {
             _ => continue, // Only interested in InputFunction nodes
         };
 
-        if func_node.data.exposed.is_none() {
+        if func_node.data.exposed.is_empty() {
             continue;
         }
 
         let name = func_node
             .data
             .exposed
-            .as_ref()
-            .map_or(String::new(), |exposed| exposed.clone());
+            .clone();
 
         if !function_names.insert(name.clone()) {
             errors.push(format!(

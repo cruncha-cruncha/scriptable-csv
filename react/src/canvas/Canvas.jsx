@@ -8,6 +8,7 @@ import {
 import { useStore as useDetailStore } from "../toolbar/DetailTab";
 import { useStore } from "./CanvasStore";
 import { calculatePortPosition, getControlPoint, linkId } from "./ports";
+import { propagateMultiShot } from "./multi_shot";
 
 export const WHITE = "oklch(98.5% 0.001 106.423)";
 export const DARK_ROSE = "oklch(58.6% 0.253 17.585)";
@@ -113,7 +114,6 @@ const handleMouseDown = (e, refs) => {
               end: { x: mouseX, y: mouseY },
             },
           });
-          console.log("on port!", on_port);
           break nodeLoop;
         }
       }
@@ -209,9 +209,11 @@ export const handleMouseUp = (e, refs) => {
   if (canvasCursor.on_node) {
     if (withinTrashZone({ x: e.clientX, y: e.clientY, ...refs })) {
       console.log("deleting node:", canvasCursor.on_node);
+      // delete the node
       useStore.setState((s) => {
         const newNodes = { ...s.nodes };
         delete newNodes[canvasCursor.on_node];
+        // delete all associated links
         const newLinks = { ...s.links };
         for (const link of Object.values(newLinks)) {
           if (
@@ -226,8 +228,10 @@ export const handleMouseUp = (e, refs) => {
           links: newLinks,
         };
       });
+      propagateMultiShot();
       updateVisible(refs);
     } else if (canvasCursor.up_at && Date.now() - canvasCursor.up_at < 300) {
+      // show node details panel in toolbar
       toolbarCollapseHelper().expand();
       useToolbarStore.setState({
         activeTab: "detail",
@@ -257,7 +261,6 @@ export const handleMouseUp = (e, refs) => {
         const distance = Math.hypot(x - mouseX, y - mouseY);
         if (distance <= 4) {
           linkEnd = { nodeId: node.id, portNum: port.num };
-          console.log("on port!", linkEnd);
           break nodeLoop;
         }
       }
@@ -283,36 +286,17 @@ export const handleMouseUp = (e, refs) => {
 
       // don't add if is a duplicate
       let isDuplicate = false;
-      const visibleLinks = useStore.getState().visible.links;
-      for (const link of visibleLinks) {
-        if (
-          link.start.nodeId === newLink.start.nodeId
-          && link.start.portNum === newLink.start.portNum
-          && link.end.nodeId === newLink.end.nodeId
-          && link.end.portNum === newLink.end.portNum
-        ) {
-          isDuplicate = true;
-          break;
-        } else if (
-          link.start.nodeId === newLink.end.nodeId
-          && link.start.portNum === newLink.end.portNum
-          && link.end.nodeId === newLink.start.nodeId
-          && link.end.portNum === newLink.start.portNum
-        ) {
-          isDuplicate = true;
-          break;
-        }
+      if (linkId(newLink) in useStore.getState().links) {
+        isDuplicate = true;
       }
 
       // update state
       if (!isDuplicate && !sameNode) {
         useStore.setState((s) => ({
-          visible: {
-            ...s.visible,
-            links: [...s.visible.links, newLink],
-          },
           links: { ...s.links, [linkId(newLink)]: newLink },
         }));
+        propagateMultiShot();
+        updateVisible(refs);
       }
     }
 
@@ -486,6 +470,7 @@ export const Canvas = () => {
     for (const link of visible.links) {
       const startNode = useStore.getState().nodes[link.start.nodeId];
       const startPort = startNode.ports[link.start.portNum];
+      const multiShot = startPort?.multiShot;
       const endNode = useStore.getState().nodes[link.end.nodeId];
       const endPort = endNode.ports[link.end.portNum];
 
@@ -534,13 +519,33 @@ export const Canvas = () => {
         if (!darkMode && highLightLink) return DARK_ROSE;
         if (!darkMode && !highLightLink) return DARK_BLUE;
       })();
+      const bgColor = (() => {
+        if (darkMode) return BLACK;
+        if (!darkMode) return WHITE;
+      })();
 
-      ctx.lineWidth = 2 * zoom;
-      ctx.strokeStyle = strokeColor;
-      ctx.beginPath();
-      ctx.moveTo(start.x, start.y);
-      ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
-      ctx.stroke();
+      if (multiShot) {
+        ctx.lineWidth = 2 * zoom * 2;
+        ctx.strokeStyle = strokeColor;
+        ctx.beginPath();
+        ctx.moveTo(start.x, start.y);
+        ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
+        ctx.stroke();
+
+        ctx.lineWidth = 2 * zoom * 0.6;
+        ctx.strokeStyle = bgColor;
+        ctx.beginPath();
+        ctx.moveTo(start.x, start.y);
+        ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
+        ctx.stroke();
+      } else {
+        ctx.lineWidth = 2 * zoom;
+        ctx.strokeStyle = strokeColor;
+        ctx.beginPath();
+        ctx.moveTo(start.x, start.y);
+        ctx.bezierCurveTo(cp1.x, cp1.y, cp2.x, cp2.y, end.x, end.y);
+        ctx.stroke();
+      }
     }
   }, [refs.canvasRef.current, darkMode, visible, newLink, highlight]);
 

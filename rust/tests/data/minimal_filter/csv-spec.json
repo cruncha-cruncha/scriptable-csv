@@ -50,6 +50,7 @@
         "y": 0
       },
       "data": {
+        "exposed": "",
         "code": "function compare(r) return r[\"Country\"] == \"Canada\" end"
       }
     }

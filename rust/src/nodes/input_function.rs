@@ -17,7 +17,7 @@ pub struct InputFunction {
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct InputFunctionData {
-    pub exposed: Option<String>,
+    pub exposed: String,
     pub code: String,
 }
 
@@ -52,15 +52,7 @@ impl ValidateNode for InputFunction {
     }
 
     fn validate_other(&self, _graph: &Graph) -> Result<(), String> {
-        if self.data.exposed.is_some() {
-            if self.data.exposed.as_ref() == Some(&String::new()) {
-                return Err(format!(
-                    "Node {} ({:?}) has an empty 'exposed' value.",
-                    self.info.id, self.info.genus,
-                ));
-            }
-        }
-
+        // exposed can be an empty string: means don't expose
         // the code can be absolutely anything, so don't worry about it
         Ok(())
     }
