@@ -54,7 +54,7 @@ export const DetailTab = () => {
 
                 if (node.kind === "I" && detail.name === "multi_shot") {
                   propagateMultiShot();
-                  updateVisible(refs);
+                  updateVisible({ refs });
                 }
               }}
             />
@@ -164,7 +164,7 @@ export const DetailTab = () => {
       return { links: newLinks };
     });
     propagateMultiShot();
-    updateVisible(refs);
+    updateVisible({ refs });
   };
 
   return (

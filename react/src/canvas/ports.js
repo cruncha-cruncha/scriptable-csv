@@ -2,6 +2,9 @@ import { useStore } from "./CanvasStore";
 
 export const EDGE_OFFSET = 5;
 
+// link = { start: { nodeId, portNum }, end: { nodeId, portNum } }
+// returns a unique identifier for the link
+// will return the same id if start and end are swapped
 export const linkId = (link) => {
   if (link.start.nodeId === link.end.nodeId) {
     const nodeId = link.start.nodeId;

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "info": {
-        "id": 0,
+        "id": 1,
         "genus": "input_file",
         "colour": "",
         "x": 0,
@@ -16,7 +16,7 @@
     },
     {
       "info": {
-        "id": 1,
+        "id": 2,
         "genus": "row_filter",
         "colour": "",
         "x": 0,
@@ -34,11 +34,11 @@
         "multi_shot": true
       },
       "start": {
-        "node_id": 0,
+        "node_id": 1,
         "port_num": 0
       },
       "end": {
-        "node_id": 1,
+        "node_id": 2,
         "port_num": 0
       }
     }

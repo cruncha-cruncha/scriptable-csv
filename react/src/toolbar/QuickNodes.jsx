@@ -10,7 +10,7 @@ export const useStore = create((set) => ({
   setNewNode: (newNode) => set({ newNode }),
 }));
 
-const handleMouseDown = (e, kind) => {
+const handleMouseDown = ({ e, kind }) => {
   console.log("mouse down on node kind:", kind);
   useStore.setState({
     newNode: { kind, x: e.clientX - 16, y: e.clientY - 16 },
@@ -18,7 +18,7 @@ const handleMouseDown = (e, kind) => {
   useCanvasStore.setState({ showTrash: true });
 };
 
-export const handleMouseMove = (e, refs) => {
+export const handleMouseMove = ({ e }) => {
   if (!useStore.getState().newNode) return;
   const { clientX, clientY } = e;
   useStore.setState((s) => ({
@@ -26,7 +26,7 @@ export const handleMouseMove = (e, refs) => {
   }));
 };
 
-export const handleMouseUp = (e, refs) => {
+export const handleMouseUp = ({ refs }) => {
   const newNode = useStore.getState().newNode;
   if (!newNode) return;
   useCanvasStore.setState({ showTrash: false });
@@ -35,7 +35,7 @@ export const handleMouseUp = (e, refs) => {
     return;
   }
   useCanvasStore.setState((s) => {
-    const nextId = Math.max(0, ...Object.keys(s.nodes)) + 1;
+    const nextId = Math.max(-1, ...Object.keys(s.nodes)) + 1;
     const nodeState = {
       id: nextId,
       kind: newNode.kind,
@@ -73,7 +73,7 @@ export const QuickNodes = () => {
           " bg-sky-950 text-stone-50 dark:bg-stone-50 dark:text-stone-950"
         : "")
       }
-      onMouseDown={(e) => handleMouseDown(e, nodeType)}>
+      onMouseDown={(e) => handleMouseDown({ e, kind: nodeType })}>
       {nodeType}
     </button>
   );

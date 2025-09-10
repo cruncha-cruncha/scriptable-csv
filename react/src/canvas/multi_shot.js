@@ -69,15 +69,12 @@ export const propagateMultiShot = () => {
     const node = newNodes[next.nodeId];
 
     // set port at the link end to be multiShot
+    node.ports[next.portNum].multiShot = true;
     const port = node.ports[next.portNum];
-    if (port) {
-      port.multiShot = true;
-    }
 
     // skip multi_shot links going into the data aggregator port of a row_aggregator node: they will be squashed into one file
     if (node.kind === "A") {
-      const port = node.ports[next.portNum];
-      if (port?.content === "data" && port?.connection === "aggregator") {
+      if (port.content === "data" && port.connection === "aggregator") {
         continue;
       }
     }

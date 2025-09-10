@@ -16,7 +16,7 @@ export const DARK_RED = "oklch(57.7% 0.245 27.325)";
 export const DARK_BLUE = "oklch(29.3% 0.066 243.157)";
 export const BLACK = "oklch(14.7% 0.004 49.25)";
 
-export const updateVisible = (refs) => {
+export const updateVisible = ({ refs }) => {
   const { canvasRef } = refs;
 
   useStore.setState((s) => {
@@ -65,7 +65,7 @@ export const updateVisible = (refs) => {
   });
 };
 
-const handleMouseDown = (e, refs) => {
+const handleMouseDown = ({ e, refs }) => {
   console.log("mouse down");
   const { canvasRef } = refs;
   if (!canvasRef.current) return;
@@ -97,7 +97,7 @@ const handleMouseDown = (e, refs) => {
 
   // figure out if we're on a port
   let on_port = null;
-  if (!on_port) {
+  if (on_node === null) {
     nodeLoop: for (const node of visibleNodes) {
       for (const port of Object.values(node.ports)) {
         const { x, y } = calculatePortPosition({
@@ -123,7 +123,7 @@ const handleMouseDown = (e, refs) => {
   }
 
   // calculate on_empty
-  const on_empty = !on_node && !on_port;
+  const on_empty = (on_node === null) && !on_port;
 
   // update canvasCursor
   useStore.setState((s) => ({
@@ -137,7 +137,7 @@ const handleMouseDown = (e, refs) => {
   }));
 
   // if on_node, then show trash
-  if (on_node) {
+  if (on_node !== null) {
     useStore.setState({ showTrash: true });
   }
 
@@ -146,13 +146,13 @@ const handleMouseDown = (e, refs) => {
   }
 };
 
-export const handleMouseMove = (e, refs) => {
+export const handleMouseMove = ({ e, refs }) => {
   // if not is_down, do nothing and exit early
   const canvasCursor = useStore.getState().canvasCursor;
   if (!canvasCursor.is_down) return;
 
   // if on_node, move the node
-  if (canvasCursor.on_node) {
+  if (canvasCursor.on_node !== null) {
     useStore.setState((s) => {
       const node = s.nodes[canvasCursor.on_node];
       const newNode = {
@@ -195,18 +195,18 @@ export const handleMouseMove = (e, refs) => {
         y: s.translation.y - e.movementY / s.zoom,
       },
     }));
-    updateVisible(refs);
+    updateVisible({ refs });
   }
 };
 
-export const handleMouseUp = (e, refs) => {
+export const handleMouseUp = ({ e, refs }) => {
   const canvasCursor = useStore.getState().canvasCursor;
   if (!canvasCursor.is_down) return;
 
   // always hide trash
   useStore.setState({ showTrash: false });
 
-  if (canvasCursor.on_node) {
+  if (canvasCursor.on_node !== null) {
     if (withinTrashZone({ x: e.clientX, y: e.clientY, ...refs })) {
       console.log("deleting node:", canvasCursor.on_node);
       // delete the node
@@ -229,7 +229,7 @@ export const handleMouseUp = (e, refs) => {
         };
       });
       propagateMultiShot();
-      updateVisible(refs);
+      updateVisible({ refs });
     } else if (canvasCursor.up_at && Date.now() - canvasCursor.up_at < 300) {
       // show node details panel in toolbar
       toolbarCollapseHelper().expand();
@@ -296,7 +296,7 @@ export const handleMouseUp = (e, refs) => {
           links: { ...s.links, [linkId(newLink)]: newLink },
         }));
         propagateMultiShot();
-        updateVisible(refs);
+        updateVisible({ refs });
       }
     }
 
@@ -324,7 +324,7 @@ export const handleMouseOut = () => {
   }));
 };
 
-export const handleWheel = (e, refs) => {
+export const handleWheel = ({ e, refs }) => {
   e.preventDefault();
 
   useStore.setState((s) => {
@@ -345,7 +345,7 @@ export const handleWheel = (e, refs) => {
     };
   });
 
-  updateVisible(refs);
+  updateVisible({ refs });
 };
 
 export const Canvas = () => {
@@ -363,7 +363,7 @@ export const Canvas = () => {
       if (!refs.canvasRef.current) return;
       refs.canvasRef.current.width = window.innerWidth;
       refs.canvasRef.current.height = window.innerHeight - 1;
-      updateVisible(refs);
+      updateVisible({ refs });
     };
 
     const handleKeyDown = (e) => {
@@ -392,6 +392,8 @@ export const Canvas = () => {
   useEffect(() => {
     if (!refs.canvasRef.current) return;
     const ctx = refs.canvasRef.current.getContext("2d");
+
+    console.log("drawing canvas");
 
     ctx.clearRect(
       0,
@@ -470,9 +472,9 @@ export const Canvas = () => {
     for (const link of visible.links) {
       const startNode = useStore.getState().nodes[link.start.nodeId];
       const startPort = startNode.ports[link.start.portNum];
-      const multiShot = startPort?.multiShot;
       const endNode = useStore.getState().nodes[link.end.nodeId];
       const endPort = endNode.ports[link.end.portNum];
+      const multiShot = startPort?.multiShot && endPort?.multiShot;
 
       let start = calculatePortPosition({
         slot: startPort.slot,
@@ -553,8 +555,8 @@ export const Canvas = () => {
     <div className="flex min-h-screen w-full items-start justify-end bg-stone-50 dark:bg-sky-950">
       <canvas
         ref={refs.canvasRef}
-        onMouseDown={(e) => handleMouseDown(e, refs)}
-        onWheel={(e) => handleWheel(e, refs)}
+        onMouseDown={(e) => handleMouseDown({ e, refs })}
+        onWheel={(e) => handleWheel({ e, refs })}
         width={300}
         height={1200}
       />

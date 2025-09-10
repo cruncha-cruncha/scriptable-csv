@@ -48,15 +48,16 @@ export const App = () => {
   const newNodeRef = useRef();
   const trashRef = useRef();
   const canvasRef = useRef();
+  const refs = { trashRef, toolbarRef, newNodeRef, canvasRef };
 
   const handleMouseMove = (e) => {
-    handleNewNodeMouseMove(e, { trashRef, toolbarRef, newNodeRef, canvasRef });
-    handleCanvasMouseMove(e, { trashRef, toolbarRef, newNodeRef, canvasRef });
+    handleNewNodeMouseMove({ e, refs });
+    handleCanvasMouseMove({ e, refs });
   };
 
   const handleMouseUp = (e) => {
-    handleNewNodeMouseUp(e, { trashRef, toolbarRef, canvasRef, newNodeRef });
-    handleCanvasMouseUp(e, { trashRef, toolbarRef, canvasRef, newNodeRef });
+    handleNewNodeMouseUp({ e, refs });
+    handleCanvasMouseUp({ e, refs });
   };
 
   const handleMouseOut = (e) => {

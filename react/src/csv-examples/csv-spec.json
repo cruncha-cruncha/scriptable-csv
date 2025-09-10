@@ -1,0 +1,694 @@
+{
+  "config": {},
+  "nodes": [
+    {
+      "info": {
+        "id": 0,
+        "genus": "input_file",
+        "colour": "",
+        "x": 147,
+        "y": 18
+      },
+      "data": {
+        "multi_shot": true,
+        "path": "./"
+      }
+    },
+    {
+      "info": {
+        "id": 1,
+        "genus": "input_literal",
+        "colour": "",
+        "x": 239,
+        "y": 26
+      },
+      "data": {
+        "name": "Cities",
+        "exposed": false,
+        "content": "\"City\",\"Country\"\n\"Ottawa\",\"Canada\"\n\"Amsterdam\",\"Netherlands\"\n\"Toronto\",\"Canada\""
+      }
+    },
+    {
+      "info": {
+        "id": 2,
+        "genus": "input_file",
+        "colour": "",
+        "x": 366,
+        "y": 27
+      },
+      "data": {
+        "multi_shot": false,
+        "path": "./single.csv"
+      }
+    },
+    {
+      "info": {
+        "id": 3,
+        "genus": "row_append",
+        "colour": "",
+        "x": 131,
+        "y": 138
+      },
+      "data": {}
+    },
+    {
+      "info": {
+        "id": 4,
+        "genus": "row_append",
+        "colour": "",
+        "x": 215,
+        "y": 137
+      },
+      "data": {}
+    },
+    {
+      "info": {
+        "id": 5,
+        "genus": "column_clone",
+        "colour": "",
+        "x": 291,
+        "y": 138
+      },
+      "data": {}
+    },
+    {
+      "info": {
+        "id": 6,
+        "genus": "column_reorder",
+        "colour": "",
+        "x": 291,
+        "y": 261
+      },
+      "data": {}
+    },
+    {
+      "info": {
+        "id": 7,
+        "genus": "input_literal",
+        "colour": "",
+        "x": 422,
+        "y": 117
+      },
+      "data": {
+        "name": "Cities",
+        "exposed": false,
+        "content": "\"City\",\"Country\"\n\"Ottawa\",\"Canada\"\n\"Amsterdam\",\"Netherlands\"\n\"Toronto\",\"Canada\""
+      }
+    },
+    {
+      "info": {
+        "id": 8,
+        "genus": "column_rename",
+        "colour": "",
+        "x": 131,
+        "y": 233
+      },
+      "data": {}
+    },
+    {
+      "info": {
+        "id": 9,
+        "genus": "row_filter",
+        "colour": "",
+        "x": 131,
+        "y": 311
+      },
+      "data": {
+        "code": "function filter(row) if row['Country'] == 'Canada' then return true else return false end end"
+      }
+    },
+    {
+      "info": {
+        "id": 10,
+        "genus": "input_function",
+        "colour": "",
+        "x": 77,
+        "y": 268
+      },
+      "data": {
+        "exposed": "",
+        "code": ""
+      }
+    },
+    {
+      "info": {
+        "id": 11,
+        "genus": "input_function",
+        "colour": "",
+        "x": 57,
+        "y": 161
+      },
+      "data": {
+        "exposed": "",
+        "code": ""
+      }
+    },
+    {
+      "info": {
+        "id": 12,
+        "genus": "row_append",
+        "colour": "",
+        "x": 179,
+        "y": 430
+      },
+      "data": {}
+    },
+    {
+      "info": {
+        "id": 13,
+        "genus": "row_merge",
+        "colour": "",
+        "x": 286,
+        "y": 359
+      },
+      "data": {
+        "code": "function merge(header, vals) if header == 'City' then return 'somewhere' else return '' end end"
+      }
+    },
+    {
+      "info": {
+        "id": 14,
+        "genus": "input_function",
+        "colour": "",
+        "x": 232,
+        "y": 290
+      },
+      "data": {
+        "exposed": "",
+        "code": ""
+      }
+    },
+    {
+      "info": {
+        "id": 15,
+        "genus": "column_number",
+        "colour": "",
+        "x": 231,
+        "y": 434
+      },
+      "data": {}
+    },
+    {
+      "info": {
+        "id": 16,
+        "genus": "output_directory",
+        "colour": "",
+        "x": 242,
+        "y": 538
+      },
+      "data": {
+        "omit_empty": true,
+        "overwrite": false,
+        "create": true,
+        "path": "./output"
+      }
+    },
+    {
+      "info": {
+        "id": 17,
+        "genus": "output_directory",
+        "colour": "",
+        "x": 167,
+        "y": 589
+      },
+      "data": {
+        "omit_empty": true,
+        "overwrite": false,
+        "create": true,
+        "path": "./output"
+      }
+    },
+    {
+      "info": {
+        "id": 18,
+        "genus": "row_sort",
+        "colour": "",
+        "x": 101,
+        "y": 428
+      },
+      "data": {
+        "code": "function sort(row_1, row_2) if row_1[\"Country\"] < row_2[\"Country\"] then return -1 elseif row_1[\"Country\"] > row_2[\"Country\"] then return 1 else return 0 end end"
+      }
+    },
+    {
+      "info": {
+        "id": 19,
+        "genus": "special_cross_product",
+        "colour": "",
+        "x": 114,
+        "y": 527
+      },
+      "data": {
+        "code": "function product(row_1, row_2) if row_1['Country'] == row_2['Country'] then return true else return false end end"
+      }
+    },
+    {
+      "info": {
+        "id": 20,
+        "genus": "input_function",
+        "colour": "",
+        "x": 52,
+        "y": 470
+      },
+      "data": {
+        "exposed": "",
+        "code": ""
+      }
+    },
+    {
+      "info": {
+        "id": 21,
+        "genus": "column_synthesize",
+        "colour": "",
+        "x": 377,
+        "y": 451
+      },
+      "data": {
+        "new_header": "Summary",
+        "code": "function synth(row) return row[\"City\"] .. \" in \" .. row[\"Country\"] end"
+      }
+    }
+  ],
+  "links": [
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": true
+      },
+      "start": {
+        "node_id": 0,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 3,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 1,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 3,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": true
+      },
+      "start": {
+        "node_id": 0,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 4,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 1,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 4,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 1,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 5,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 2,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 5,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 5,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 6,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 7,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 6,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 3,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 8,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 7,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 8,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 10,
+        "port_num": 1
+      },
+      "end": {
+        "node_id": 9,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "code",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 11,
+        "port_num": 1
+      },
+      "end": {
+        "node_id": 10,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 8,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 9,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 9,
+        "port_num": 3
+      },
+      "end": {
+        "node_id": 12,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": true
+      },
+      "start": {
+        "node_id": 4,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 12,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 6,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 13,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 7,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 13,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "code",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 14,
+        "port_num": 1
+      },
+      "end": {
+        "node_id": 13,
+        "port_num": 2
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 13,
+        "port_num": 3
+      },
+      "end": {
+        "node_id": 15,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 15,
+        "port_num": 1
+      },
+      "end": {
+        "node_id": 16,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 9,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 18,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "code",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 11,
+        "port_num": 1
+      },
+      "end": {
+        "node_id": 18,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 15,
+        "port_num": 1
+      },
+      "end": {
+        "node_id": 19,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 18,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 19,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "code",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 20,
+        "port_num": 1
+      },
+      "end": {
+        "node_id": 19,
+        "port_num": 2
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 13,
+        "port_num": 3
+      },
+      "end": {
+        "node_id": 21,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 21,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 16,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": true
+      },
+      "start": {
+        "node_id": 12,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 17,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "code",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 10,
+        "port_num": 1
+      },
+      "end": {
+        "node_id": 21,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 19,
+        "port_num": 3
+      },
+      "end": {
+        "node_id": 17,
+        "port_num": 0
+      }
+    }
+  ]
+}

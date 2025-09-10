@@ -1,12 +1,19 @@
+import { useRef, useContext } from "react";
 import { create } from "zustand";
+import { RefContext } from "../App";
 import { useStore as useCanvasStore } from "../canvas/CanvasStore";
+import { linkId, makePortsForNode } from "../canvas/ports";
+import { makeDefaultDetails } from "../canvas/details";
+import { updateVisible } from "../canvas/Canvas";
 
 export const useStore = create(() => ({
   fileName: "csv-spec.json",
 }));
 
 export const FileTab = () => {
+  const refs = useContext(RefContext);
   const fileName = useStore((state) => state.fileName);
+  const fileInputRef = useRef(null);
 
   const StyledButton = ({ children, className, ...props }) => (
     <button
@@ -17,7 +24,7 @@ export const FileTab = () => {
   );
 
   const handleOpen = () => {
-    console.log("Open file dialog");
+    fileInputRef.current?.click();
   };
 
   const handleNew = () => {
@@ -48,6 +55,22 @@ export const FileTab = () => {
         value={fileName}
         onChange={(e) => useStore.setState({ fileName: e.target.value })}
       />
+      <input
+        ref={fileInputRef}
+        type="file"
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            parseFile({ file: e.target.files[0] })
+              .then(() => {
+                updateVisible({ refs });
+              })
+              .catch((err) => {
+                console.log("unable to parseFile", err);
+              });
+          }
+        }}
+      />
       <StyledButton onClick={handleOpen}>Open</StyledButton>
       <StyledButton onClick={handleNew}>New</StyledButton>
       <StyledButton onClick={handleDownload}>Download</StyledButton>
@@ -61,7 +84,8 @@ export const formatJson = ({ nodes, links }) => {
   const config = {};
 
   const outputNodes = [];
-  for (const node of Object.values(nodes || {})) {
+  const sortedNodes = Object.values(nodes || {}).sort((a, b) => a.id - b.id);
+  for (const node of sortedNodes) {
     const details = Object.values(node.details || {}).reduce((acc, detail) => {
       return {
         ...acc,
@@ -83,7 +107,10 @@ export const formatJson = ({ nodes, links }) => {
     });
   }
 
-  const outputLinks = Object.values(links || []).map((link) => {
+  const sortedLinks = Object.values(links || {}).sort((a, b) => {
+    linkId(a).localeCompare(linkId(b));
+  });
+  const outputLinks = sortedLinks.map((link) => {
     let start = {
       node_id: link.start.nodeId,
       port_num: link.start.portNum,
@@ -94,14 +121,16 @@ export const formatJson = ({ nodes, links }) => {
     };
 
     const start_node = nodes[link.start.nodeId];
+    const end_node = nodes[link.end.nodeId];
     if (start_node.ports[link.start.portNum]?.connection !== "spawn") {
       [start, end] = [end, start];
     }
 
-    const portInfo = start_node.ports[link.start.portNum];
+    const startPortInfo = start_node.ports[link.start.portNum];
+    const endPortInfo = end_node.ports[link.end.portNum];
     const content = {
-      data_type: portInfo?.content,
-      multi_shot: portInfo?.multiShot,
+      data_type: startPortInfo.content, // if startPortInfo.content does not agree with endPortInfo.content then the configuration is invalid and the rust script will figure it out later, so just take the start arbitrarily
+      multi_shot: startPortInfo.multiShot && endPortInfo.multiShot,
     };
 
     return {
@@ -118,35 +147,128 @@ export const formatJson = ({ nodes, links }) => {
   };
 };
 
-const kindToGenus = ({ kind }) => {
-  switch (kind) {
-    case "A":
-      return "row_append";
-    case "C":
-      return "column_clone";
-    case "D":
-      return "row_reorder";
-    case "E":
-      return "column_rename";
-    case "F":
-      return "row_filter";
-    case "f":
-      return "input_function";
-    case "I":
-      return "input_file";
-    case "L":
-      return "input_literal";
-    case "M":
-      return "row_merge";
-    case "N":
-      return "column_number";
-    case "O":
-      return "output_directory";
-    case "S":
-      return "row_sort";
-    case "X":
-      return "special_cross_product";
-    case "Y":
-      return "column_synthesize";
+export const kindGenusMap = () => ({
+  A: "row_append",
+  C: "column_clone",
+  D: "column_reorder",
+  E: "column_rename",
+  F: "row_filter",
+  f: "input_function",
+  I: "input_file",
+  L: "input_literal",
+  M: "row_merge",
+  N: "column_number",
+  O: "output_directory",
+  S: "row_sort",
+  X: "special_cross_product",
+  Y: "column_synthesize",
+});
+
+export const kindToGenus = ({ kind }) => {
+  return kindGenusMap()[kind];
+};
+
+export const genusToKind = ({ genus }) => {
+  const map = kindGenusMap();
+  return Object.keys(map).find((key) => map[key] === genus);
+};
+
+export const parseFile = async ({ file }) => {
+  console.log("parsing file", file);
+
+  const text = await file.text().catch((e) => {
+    console.error("Error reading file", e);
+    return null;
+  });
+  if (!text) return;
+
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    console.error("Error parsing JSON", e);
   }
+  if (!data) return;
+
+  console.log("data", data);
+
+  const links = parseLinks(data);
+  console.log("parsed", { links });
+
+  const nodes = parseNodes(data);
+  console.log("parsed", { nodes });
+
+  useCanvasStore.setState({ nodes, links });
+};
+
+export const parseLinks = ({ links = [] }) => {
+  const parsedLinks = {};
+  for (const link of links) {
+    const { start, end } = link;
+    if (!start || !end) continue;
+    if (typeof start.node_id !== "number" || typeof end.node_id !== "number")
+      continue;
+    if (typeof start.port_num !== "number" || typeof end.port_num !== "number")
+      continue;
+    const newLink = {
+      start: {
+        nodeId: start.node_id,
+        portNum: start.port_num,
+      },
+      end: {
+        nodeId: end.node_id,
+        portNum: end.port_num,
+      },
+    };
+    parsedLinks[linkId(newLink)] = newLink;
+  }
+  return parsedLinks;
+};
+
+export const parseNodes = ({ nodes = [], links = [] }) => {
+  const parsedNodes = {};
+  for (const node of nodes) {
+    const kind = genusToKind({ genus: node?.info?.genus });
+    if (!kind) continue;
+
+    const details = makeDefaultDetails({ kind });
+    for (let [key, detail] of Object.entries(details)) {
+      if (node?.data?.[key] === undefined) continue;
+      details[key] = {
+        ...detail,
+        value: node.data[key],
+      };
+    }
+
+    const ports = makePortsForNode({ kind });
+    for (let [portNum, port] of Object.entries(ports)) {
+      const someLink = links.find((link) => {
+        return (
+          (link?.start?.node_id === node?.info?.id
+            && link?.start?.port_num === port.num)
+          || (link?.end?.node_id === node?.info?.id
+            && link?.end?.port_num === port.num)
+        );
+      });
+
+      ports[portNum] = {
+        ...port,
+        multiShot: someLink?.content?.multi_shot || false,
+      };
+    }
+
+    if (typeof node?.info?.id !== "number") continue;
+    if (typeof node?.info?.x !== "number") continue;
+    if (typeof node?.info?.y !== "number") continue;
+    parsedNodes[node.info.id] = {
+      id: node.info.id,
+      kind,
+      x: node.info.x,
+      y: node.info.y,
+      details,
+      ports,
+    };
+  }
+
+  return parsedNodes;
 };
