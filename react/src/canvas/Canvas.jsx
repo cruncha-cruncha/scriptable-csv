@@ -39,6 +39,8 @@ export const updateVisible = ({ refs }) => {
         visibleNodes.push(node);
       }
     }
+    // we want the most recently added nodes to be on top
+    visibleNodes.sort((a, b) => a.id - b.id);
 
     let visibleLinks = [];
     let alreadySeen = new Set();
@@ -82,7 +84,9 @@ const handleMouseDown = ({ e, refs }) => {
 
   // figure out if we're on node
   let on_node = null;
-  for (const node of visibleNodes) {
+  // we want to hit the visually top node first, so search in reverse
+  for (let i = visibleNodes.length - 1; i >= 0; i--) {
+    const node = visibleNodes[i];
     if (
       mouseX >= node.x
       && mouseX <= node.x + 32
@@ -123,7 +127,7 @@ const handleMouseDown = ({ e, refs }) => {
   }
 
   // calculate on_empty
-  const on_empty = (on_node === null) && !on_port;
+  const on_empty = on_node === null && !on_port;
 
   // update canvasCursor
   useStore.setState((s) => ({
@@ -407,9 +411,8 @@ export const Canvas = () => {
 
     const edgeLength = 32 * zoom;
 
-    // we want the first node in visible.nodes to be drawn on top, as the first node will be the one clicked
-    for (let i = visible.nodes.length - 1; i >= 0; i--) {
-      const node = visible.nodes[i];
+    // draw the nodes
+    for (const node of visible.nodes) {
       const nodeX = (node.x - translation.x) * zoom;
       const nodeY = (node.y - translation.y) * zoom;
 

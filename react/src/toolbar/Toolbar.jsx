@@ -4,14 +4,14 @@ import { InfoTab } from "./InfoTab";
 import { FileTab } from "./FileTab";
 import { NodesTab } from "./NodesTab";
 import { DetailTab } from "./DetailTab";
-import { DebugTab } from "./DebugTab";
+import { ErrorsTab } from "./ErrorsTab";
 import { QuickNodes } from "./QuickNodes";
 import { RefContext } from "../App";
 import { useStore as useCanvasStore } from "../canvas/CanvasStore";
 
 export const useStore = create((set) => ({
   toolbarVisibility: "collapsed", // 'expanded' | 'collapsing' | 'collapsed' | 'expanding'
-  activeTab: "info", // 'info' | 'file' | 'nodes' | 'detail' | 'debug'
+  activeTab: "info", // 'info' | 'file' | 'nodes' | 'detail' | 'errors'
   setToolbarVisibility: (toolbarVisibility) =>
     set(() => ({ toolbarVisibility })),
   setActiveTab: (activeTab) => set(() => ({ activeTab })),
@@ -121,7 +121,7 @@ export const Toolbar = () => {
                 <TabNav tab="file" text="File" />
                 <TabNav tab="nodes" text="Nodes" />
                 <TabNav tab="detail" text="Details" />
-                <TabNav tab="debug" text="Debug" />
+                <TabNav tab="errors" text="Errors" />
               </div>
               <ToggleCollapseButton left />
             </div>
@@ -130,7 +130,7 @@ export const Toolbar = () => {
               {activeTab === "file" && <FileTab />}
               {activeTab === "nodes" && <NodesTab />}
               {activeTab === "detail" && <DetailTab />}
-              {activeTab === "debug" && <DebugTab />}
+              {activeTab === "errors" && <ErrorsTab />}
             </div>
           </>
         )}

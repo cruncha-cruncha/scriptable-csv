@@ -1,7 +1,7 @@
-export const DebugTab = () => {
+export const ErrorsTab = () => {
   return (
     <div className="m-2 mt-0">
-      <p>Debug</p>
+      <p>Errors</p>
     </div>
   );
 };
