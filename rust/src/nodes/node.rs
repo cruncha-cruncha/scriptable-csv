@@ -2,13 +2,9 @@ use crate::{
     flow::{execution::Executable, graph::Graph, state::DataState},
     links::port::{HasPorts, PortDescription},
     nodes::{
-        column_clone::ColumnClone, column_reorder::ColumnReorder, column_number::ColumnNumber,
-        column_rename::ColumnRename, column_synthesize::ColumnSynthesize, input_file::InputFile,
-        input_function::InputFunction, input_literal::InputLiteral,
-        output_directory::OutputDirectory, row_append::RowAppend, row_filter::RowFilter,
-        row_merge::RowMerge, row_sort::RowSort, special_cross_product::SpecialCrossProduct,
+        column_clone::ColumnClone, column_number::ColumnNumber, column_rename::ColumnRename, column_reorder::ColumnReorder, column_synthesize::ColumnSynthesize, input_file::InputFile, input_function::InputFunction, input_literal::InputLiteral, output_directory::OutputDirectory, row_append::RowAppend, row_filter::RowFilter, row_merge::RowMerge, row_sort::RowSort, special_cross_product::SpecialCrossProduct
     },
-    setup::validate::ValidateNode,
+    setup::validate::{ValidateNode, ValidationErr},
 };
 use serde::Deserialize;
 
@@ -104,11 +100,11 @@ impl HasPorts for Node {
 }
 
 impl ValidateNode for Node {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), ValidationErr> {
         self.as_trait().validate_link_logic(graph)
     }
 
-    fn validate_other(&self, graph: &Graph) -> Result<(), String> {
+    fn validate_other(&self, graph: &Graph) -> Result<(), ValidationErr> {
         self.as_trait().validate_other(graph)
     }
 }

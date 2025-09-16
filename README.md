@@ -5,6 +5,9 @@
 - [ ] add rustdoc comments
 - [ ] use Tauri to package this whole thing into a desktop app
 
+This is just a worse version of https://github.com/dathere/qsv
+
+
 ## Run a specific test
 Run a specific test (minimal_filter) with a log level (trace) and don't suppress output (--nocapture).
 ```

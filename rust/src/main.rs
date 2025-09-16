@@ -1,6 +1,6 @@
 use crate::flow::execution::{self, Executable};
-use std::process::ExitCode;
 use clap::Parser;
+use std::process::ExitCode;
 
 mod flow;
 mod links;
@@ -38,7 +38,7 @@ fn run() -> ExitCode {
         Err(e) => {
             log::error!("Validation failed:");
             for error in e {
-                log::error!("  - {}", error);
+                log::error!("  - {}", error.message);
             }
             return 2.into();
         }
@@ -47,7 +47,10 @@ fn run() -> ExitCode {
     log::info!("JSON csv spec validated successfully");
 
     let mut execution_queue = execution::ExecutionQueue::build(&graph);
-    log::info!("Execution queue built successfully, with {} nodes", execution_queue.len());
+    log::info!(
+        "Execution queue built successfully, with {} nodes",
+        execution_queue.len()
+    );
 
     let mut data_state = flow::state::DataState::new(&file_path, &graph);
     log::info!("Data state initialized successfully");
@@ -110,3 +113,22 @@ fn run() -> ExitCode {
 
     return 0.into();
 }
+
+pub fn quick_validate(
+    config: setup::config::Config,
+    nodes: nodes::utils::Nodes,
+    links: links::utils::Links,
+) -> Vec<setup::validate::ValidationErr> {
+    let graph = flow::graph::Graph::new(nodes, links);
+
+    match setup::validate::validate(&config, &graph) {
+        Ok(_) => {
+            return vec![];
+        }
+        Err(errors) => {
+            return errors;
+        }
+    }
+}
+
+

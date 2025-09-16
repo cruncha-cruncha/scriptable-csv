@@ -5,7 +5,7 @@ use crate::{
         port::{HasPorts, PortDescription, PortType}, utils::LinkHelpers,
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::validate::ValidateNode,
+    setup::validate::{ValidateNode, ValidationErr},
 };
 use serde::Deserialize;
 
@@ -61,12 +61,12 @@ impl HasPorts for RowSort {
 }
 
 impl ValidateNode for RowSort {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), ValidationErr> {
         LinkHelpers::multi_out_iff_in(self, graph)?;
         Ok(())
     }
 
-    fn validate_other(&self, _graph: &Graph) -> Result<(), String> {
+    fn validate_other(&self, _graph: &Graph) -> Result<(), ValidationErr> {
         // the code will either work or it won't lol
         Ok(())
     }

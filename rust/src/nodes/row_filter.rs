@@ -12,7 +12,7 @@ use crate::{
         utils::LinkHelpers,
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::validate::ValidateNode,
+    setup::validate::{ValidateNode, ValidationErr},
 };
 use serde::Deserialize;
 
@@ -69,14 +69,14 @@ impl HasPorts for RowFilter {
 }
 
 impl ValidateNode for RowFilter {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), ValidationErr> {
         // don't need this, as only one data input port!
         // LinkHelpers::max_one_multi_shot_data_input(self, graph)?;
         LinkHelpers::multi_out_iff_in(self, graph)?;
         Ok(())
     }
 
-    fn validate_other(&self, _graph: &Graph) -> Result<(), String> {
+    fn validate_other(&self, _graph: &Graph) -> Result<(), ValidationErr> {
         // the code will either work or it won't lol
         Ok(())
     }

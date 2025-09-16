@@ -8,7 +8,7 @@ use crate::{
         node::{HasInfo, NodeInfo, NodeTrait},
         utils::EmptyStruct,
     },
-    setup::validate::ValidateNode,
+    setup::validate::{ValidateNode, ValidationErr, ValidationErrLocation},
 };
 use serde::Deserialize;
 
@@ -42,7 +42,7 @@ impl HasPorts for RowAppend {
 }
 
 impl ValidateNode for RowAppend {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), ValidationErr> {
         let data_links = graph.links_by_port(&self.must_get_link_port(0));
         // let aggregator_links = graph.links_by_port(&self.must_get_link_port(1));
         let spawn_links = graph.links_by_port(&self.must_get_link_port(2));
@@ -54,19 +54,25 @@ impl ValidateNode for RowAppend {
         if multi_out {
             for link in spawn_links {
                 if !link.content.multi_shot {
-                    return Err(format!(
+                    return Err(ValidationErr{ 
+                        message: format!(
                         "Node {} ({:?}) multi-shot input link, but has a non-multi-shot spawn link.",
                         self.info.id, self.info.genus
-                    ));
+                    ), location: ValidationErrLocation::Node {
+                        node_id: self.info.id,
+                    }});
                 }
             }
         } else {
             for link in spawn_links {
                 if link.content.multi_shot {
-                    return Err(format!(
+                    return Err(ValidationErr {
+                        message: format!(
                         "Node {} ({:?}) does not have a multi-shot input link, but has a multi-shot spawn link.",
                         self.info.id, self.info.genus
-                    ));
+                    ), location: ValidationErrLocation::Node {
+                        node_id: self.info.id,
+                    }});
                 }
             }
         }
@@ -74,7 +80,7 @@ impl ValidateNode for RowAppend {
         Ok(())
     }
 
-    fn validate_other(&self, _graph: &Graph) -> Result<(), String> {
+    fn validate_other(&self, _graph: &Graph) -> Result<(), ValidationErr> {
         // nothing else to validate for now
         Ok(())
     }

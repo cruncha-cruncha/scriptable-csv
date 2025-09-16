@@ -9,7 +9,7 @@ use crate::{
         node::{HasInfo, NodeInfo, NodeTrait},
         utils::EmptyStruct,
     },
-    setup::validate::ValidateNode,
+    setup::validate::{ValidateNode, ValidationErr},
 };
 use serde::Deserialize;
 
@@ -48,12 +48,12 @@ impl HasPorts for ColumnClone {
 }
 
 impl ValidateNode for ColumnClone {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), ValidationErr> {
         LinkHelpers::multi_out_iff_in(self, graph)?;
         Ok(())
     }
 
-    fn validate_other(&self, _graph: &Graph) -> Result<(), String> {
+    fn validate_other(&self, _graph: &Graph) -> Result<(), ValidationErr> {
         // nothing else to validate right now
         Ok(())
     }

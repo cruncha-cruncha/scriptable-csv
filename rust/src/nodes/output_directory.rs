@@ -5,7 +5,7 @@ use crate::{
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::validate::ValidateNode,
+    setup::validate::{ValidateNode, ValidationErr, ValidationErrLocation},
 };
 use serde::Deserialize;
 use std::path::{self, Path};
@@ -48,12 +48,12 @@ impl HasPorts for OutputDirectory {
 }
 
 impl ValidateNode for OutputDirectory {
-    fn validate_link_logic(&self, _graph: &Graph) -> Result<(), String> {
+    fn validate_link_logic(&self, _graph: &Graph) -> Result<(), ValidationErr> {
         // can accept any number of single-shot and/or multi-shot data links
         Ok(())
     }
 
-    fn validate_other(&self, graph: &Graph) -> Result<(), String> {
+    fn validate_other(&self, graph: &Graph) -> Result<(), ValidationErr> {
         let aggregator_links = graph.links_by_port(&self.must_get_link_port(0));
         if aggregator_links.is_empty() {
             // nothing to do, so no validation needed
@@ -63,18 +63,28 @@ impl ValidateNode for OutputDirectory {
         let path = path::Path::new(&self.data.path);
 
         if self.data.path.is_empty() {
-            return Err(format!(
-                "OutputDirectory node ({}) has an empty file path",
-                self.info.id
-            ));
+            return Err(ValidationErr {
+                message: format!(
+                    "OutputDirectory node ({}) has an empty file path",
+                    self.info.id
+                ),
+                location: ValidationErrLocation::Node {
+                    node_id: self.info.id,
+                },
+            });
         }
 
         // file path must be relative
         if !path.is_relative() {
-            return Err(format!(
-                "OutputDirectory node {} path '{}' must be relative.",
-                self.info.id, self.data.path
-            ));
+            return Err(ValidationErr {
+                message: format!(
+                    "OutputDirectory node {} path '{}' must be relative.",
+                    self.info.id, self.data.path
+                ),
+                location: ValidationErrLocation::Node {
+                    node_id: self.info.id,
+                },
+            });
         }
 
         // more validation performed at runtime (in exec method)

@@ -5,7 +5,7 @@ use crate::{
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::validate::ValidateNode,
+    setup::validate::{ValidateNode, ValidationErr},
 };
 use serde::Deserialize;
 
@@ -45,13 +45,13 @@ impl HasPorts for InputFunction {
 }
 
 impl ValidateNode for InputFunction {
-    fn validate_link_logic(&self, _graph: &Graph) -> Result<(), String> {
+    fn validate_link_logic(&self, _graph: &Graph) -> Result<(), ValidationErr> {
         // the only thing to validate here would be that all links are single-shot
         // but since all control links must be single-shot, it's easier to validate that elsewhere
         Ok(())
     }
 
-    fn validate_other(&self, _graph: &Graph) -> Result<(), String> {
+    fn validate_other(&self, _graph: &Graph) -> Result<(), ValidationErr> {
         // exposed can be an empty string: means don't expose
         // the code can be absolutely anything, so don't worry about it
         Ok(())

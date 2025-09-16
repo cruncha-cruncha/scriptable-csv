@@ -5,6 +5,7 @@ use crate::{
         port::PortType,
     },
     nodes::node::NodeTrait,
+    setup::validate::{ValidationErr, ValidationErrLocation},
 };
 
 #[derive(Debug)]
@@ -85,7 +86,7 @@ impl LinkHelpers {
     pub fn max_one_multi_shot_data_input(
         node: &dyn NodeTrait,
         graph: &Graph,
-    ) -> Result<(), String> {
+    ) -> Result<(), ValidationErr> {
         let num_multi = node
             .get_ports()
             .iter()
@@ -105,12 +106,17 @@ impl LinkHelpers {
             node.get_info().id
         );
         if num_multi > 1 {
-            return Err(format!(
-                "Node {} ({:?}) can only support one incoming multi-shot data link, found {}.",
-                node.get_info().id,
-                node.get_info().genus,
-                num_multi,
-            ));
+            return Err(ValidationErr {
+                message: format!(
+                    "Node {} ({:?}) can only support one incoming multi-shot data link, found {}.",
+                    node.get_info().id,
+                    node.get_info().genus,
+                    num_multi,
+                ),
+                location: ValidationErrLocation::Node {
+                    node_id: node.get_info().id,
+                },
+            });
         }
 
         Ok(())
@@ -118,7 +124,7 @@ impl LinkHelpers {
 
     // all data output ports must be multi-shot if any data input port is multi-shot
     // all data output ports must be single-shot if no data input port is multi-shot
-    pub fn multi_out_iff_in(node: &dyn NodeTrait, graph: &Graph) -> Result<(), String> {
+    pub fn multi_out_iff_in(node: &dyn NodeTrait, graph: &Graph) -> Result<(), ValidationErr> {
         let some_multi_in = node
             .get_ports()
             .iter()
@@ -148,17 +154,21 @@ impl LinkHelpers {
         );
         if bad > 0 {
             if some_multi_in {
-                return Err(format!(
+                return Err(ValidationErr{ message: format!(
                     "Node {} ({:?}) has some incoming multi-shot data, but some outgoing data is not.",
                     node.get_info().id,
                     node.get_info().genus,
-                ));
+                ), location: ValidationErrLocation::Node{
+                    node_id: node.get_info().id
+                }});
             } else {
-                return Err(format!(
+                return Err(ValidationErr{ message: format!(
                     "Node {} ({:?}) has only single-shot data incoming, but some outgoing data is multi-shot.",
                     node.get_info().id,
                     node.get_info().genus,
-                ));
+                ), location: ValidationErrLocation::Node{
+                    node_id: node.get_info().id
+                } });
             }
         }
 

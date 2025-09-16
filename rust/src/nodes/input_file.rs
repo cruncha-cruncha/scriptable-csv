@@ -1,11 +1,11 @@
 use crate::{
-    flow::{ execution::Executable, graph::Graph, state::DataState, csv_data::CsvData },
+    flow::{csv_data::CsvData, execution::Executable, graph::Graph, state::DataState},
     links::{
         link::ContentDataType,
         port::{HasPorts, PortDescription, PortType},
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
-    setup::validate::ValidateNode,
+    setup::validate::{ValidateNode, ValidationErr, ValidationErrLocation},
 };
 use serde::Deserialize;
 use std::{fs, path::Path};
@@ -44,7 +44,7 @@ impl HasPorts for InputFile {
 }
 
 impl ValidateNode for InputFile {
-    fn validate_link_logic(&self, graph: &Graph) -> Result<(), String> {
+    fn validate_link_logic(&self, graph: &Graph) -> Result<(), ValidationErr> {
         let spawn_links = graph.links_by_port(&self.must_get_link_port(0));
 
         // if multi_shot, then all spawn links must be multi-shot
@@ -52,17 +52,26 @@ impl ValidateNode for InputFile {
         for link in spawn_links {
             if link.content.multi_shot != self.data.multi_shot {
                 if self.data.multi_shot {
-                    return Err(format!(
-                        "Node {} ({:?}) is multi-shot, but some outgoing links are not.",
-                        self.info.id,
-                        self.info.genus,
-                    ));
+                    return Err(ValidationErr {
+                        message: format!(
+                            "Node {} ({:?}) is multi-shot, but some outgoing links are not.",
+                            self.info.id, self.info.genus,
+                        ),
+                        location: ValidationErrLocation::Node {
+                            node_id: self.info.id,
+                        },
+                    });
                 } else {
-                    return Err(format!(
+                    return Err(ValidationErr {
+                        message: format!(
                         "Node {} ({:?}) is single-shot, but some outgoing links are multi-shot.",
                         self.info.id,
                         self.info.genus,
-                    ));
+                    ),
+                        location: ValidationErrLocation::Node {
+                            node_id: self.info.id,
+                        },
+                    });
                 }
             }
         }
@@ -70,7 +79,7 @@ impl ValidateNode for InputFile {
         Ok(())
     }
 
-    fn validate_other(&self, graph: &Graph) -> Result<(), String> {
+    fn validate_other(&self, graph: &Graph) -> Result<(), ValidationErr> {
         let spawn_links = graph.links_by_port(&self.must_get_link_port(0));
         if spawn_links.is_empty() {
             // nothing to do, so no validation needed
@@ -78,20 +87,27 @@ impl ValidateNode for InputFile {
         }
 
         if self.data.path.is_empty() {
-            return Err(format!(
-                "InputFile node ({}) has an empty file path",
-                self.info.id
-            ));
+            return Err(ValidationErr {
+                message: format!("InputFile node ({}) has an empty file path", self.info.id),
+                location: ValidationErrLocation::Node {
+                    node_id: self.info.id,
+                },
+            });
         }
 
         let path: &Path = Path::new(&self.data.path);
 
         // file_path must be relative
         if !path.is_relative() {
-            return Err(format!(
-                "InputFile node ({}) file path '{}' must be relative",
-                self.info.id, self.data.path
-            ));
+            return Err(ValidationErr {
+                message: format!(
+                    "InputFile node ({}) file path '{}' must be relative",
+                    self.info.id, self.data.path
+                ),
+                location: ValidationErrLocation::Node {
+                    node_id: self.info.id,
+                },
+            });
         }
 
         // more validation performed at runtime (in exec method)
@@ -150,9 +166,7 @@ impl Executable for InputFile {
             }
 
             let file_name = CsvData::file_name_from_path(&path)?;
-            if already_read
-                .map_or(false, |names| names.contains(&file_name))
-            {
+            if already_read.map_or(false, |names| names.contains(&file_name)) {
                 // already read this file, skip it
                 continue;
             }

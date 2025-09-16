@@ -64,6 +64,10 @@ export const FileTab = () => {
             parseFile({ file: e.target.files[0] })
               .then(() => {
                 updateVisible({ refs });
+                // reset translation and zoom?
+                // or zoom and translate so everything is in view?
+                // or zoom = 1 and translate so that the top left node is top left?
+                // or save zoom and translate in the file?
               })
               .catch((err) => {
                 console.log("unable to parseFile", err);
