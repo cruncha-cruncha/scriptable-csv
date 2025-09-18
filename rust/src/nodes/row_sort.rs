@@ -1,8 +1,15 @@
 use crate::{
-    flow::{csv_data::CsvData, execution::Executable, graph::Graph, scripting::{CanBuildScript, ScriptBuilder}, state::DataState},
+    flow::{
+        csv_data::CsvData,
+        execution::Executable,
+        graph::Graph,
+        scripting::{CanBuildScript, ScriptBuilder},
+        state::DataState,
+    },
     links::{
         link::ContentDataType,
-        port::{HasPorts, PortDescription, PortType}, utils::LinkHelpers,
+        port::{HasPorts, PortDescription, PortType},
+        utils::LinkHelpers,
     },
     nodes::node::{HasInfo, NodeInfo, NodeTrait},
     setup::validate::{ValidateNode, ValidationErr},
@@ -49,12 +56,7 @@ impl HasPorts for RowSort {
     fn get_ports(&self) -> Vec<PortDescription> {
         vec![
             PortDescription::new(self.info.id, 0, PortType::Terminus, ContentDataType::Data),
-            PortDescription::new(
-                self.info.id,
-                1,
-                PortType::Aggregator,
-                ContentDataType::Code,
-            ),
+            PortDescription::new(self.info.id, 1, PortType::Aggregator, ContentDataType::Code),
             PortDescription::new(self.info.id, 2, PortType::Spawn, ContentDataType::Data),
         ]
     }
@@ -107,9 +109,9 @@ impl Executable for RowSort {
         let mut error: Option<String> = None;
         let mut sorted: Vec<Vec<String>> = file.rows.clone();
         sorted.sort_by(|a, b| {
-            let row_1 = script.must_get_row_as_table(&file.headers, a);
-            let row_2 = script.must_get_row_as_table(&file.headers, b);
-            match script.call::<i32>(( row_1, row_2 )) {
+            let dict_1 = script.must_dict(&file.headers, a.clone());
+            let dict_2 = script.must_dict(&file.headers, b.clone());
+            match script.call::<i32>(vec![dict_1, dict_2]) {
                 Ok(result) => result.cmp(&0),
                 Err(e) => {
                     error = Some(format!(

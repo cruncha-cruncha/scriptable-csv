@@ -155,9 +155,10 @@ impl Executable for RowMerge {
                 }
 
                 let header = input_file.must_get_header(i);
-                let array = script.must_get_vals_as_array(values);
+                let header = script.as_str(header);
+                let array = script.as_list(values);
                 let result = script
-                    .call::<String>((header, array))
+                    .call::<String>(vec![header, array])
                     .map_err(|e| e.to_string())?;
                 sample_row[i] = result;
             }

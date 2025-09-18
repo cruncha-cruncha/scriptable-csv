@@ -130,5 +130,3 @@ pub fn quick_validate(
         }
     }
 }
-
-

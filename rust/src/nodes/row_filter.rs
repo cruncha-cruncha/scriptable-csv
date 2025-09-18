@@ -118,8 +118,8 @@ impl Executable for RowFilter {
         let mut rejected = CsvData::new(&file.name, file.headers.clone());
 
         for row in file.rows.iter() {
-            let table = script.must_get_row_as_table(&file.headers, row);
-            let accept = script.call::<bool>(table).map_err(|e| e.to_string())?;
+            let dict = script.must_dict(&file.headers, row.clone());
+            let accept = script.call::<bool>(vec![dict]).map_err(|e| e.to_string())?;
             if accept {
                 accepted.add_row(row.to_vec())?;
             } else {

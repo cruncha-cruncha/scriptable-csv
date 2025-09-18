@@ -23,7 +23,7 @@ pub struct ColumnSynthesizeData {
 
 // new_header = new column header
 // code = a special function synth(row) => { ... return some_value; }
-// where row is a lua table with all the data from each row
+// where row is a python dict with all the data from each row
 // this function is called for each row in the csv
 // the new column is always added to the end of the csv
 
@@ -110,8 +110,8 @@ impl Executable for ColumnSynthesize {
         let mut out_csv = CsvData::new(&file.name, new_headers);
 
         for row in file.rows.iter() {
-            let table = script.must_get_row_as_table(&file.headers, row);
-            let new_val = script.call::<String>(table).map_err(|e| e.to_string())?;
+            let dict = script.must_dict(&file.headers, row.clone());
+            let new_val = script.call::<String>(vec![dict]).map_err(|e| e.to_string())?;
             let mut new_row = row.clone();
             new_row.push(new_val);
             out_csv.add_row(new_row)?;

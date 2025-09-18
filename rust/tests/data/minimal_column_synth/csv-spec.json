@@ -24,7 +24,7 @@
       },
       "data": {
         "new_header": "combined",
-        "code": "function synth (r) return r[\"City\"] .. \" in \" .. r[\"Country\"] end"
+        "code": "def synth(r):\n    return r[\"City\"] + \" in \" + r[\"Country\"]"
       }
     },
     {

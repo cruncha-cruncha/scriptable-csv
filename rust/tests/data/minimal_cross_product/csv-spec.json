@@ -36,7 +36,7 @@
         "y": 0
       },
       "data": {
-        "code": "function product (row_1, row_2) if row_1['Country'] == row_2['Country'] then return true else return false end end"
+        "code": "def product(row_1, row_2):\n    if row_1['Country'] == row_2['Country']:\n        return True\n    else:\n        return False"
       }
     },
     {

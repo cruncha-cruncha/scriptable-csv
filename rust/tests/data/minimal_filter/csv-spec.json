@@ -23,7 +23,7 @@
         "y": 0
       },
       "data": {
-        "code": "function filter (r) return compare(r) end"
+        "code": "def filter(r):\n    return compare(r)"
       }
     },
     {
@@ -51,7 +51,7 @@
       },
       "data": {
         "exposed": "",
-        "code": "function compare(r) return r[\"Country\"] == \"Canada\" end"
+        "code": "def compare(r):\n    return r[\"Country\"] == \"Canada\""
       }
     }
   ],

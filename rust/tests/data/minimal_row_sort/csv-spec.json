@@ -23,7 +23,7 @@
         "y": 0
       },
       "data": {
-        "code": "function sort(row_1, row_2) if row_1[\"SortCol\"] < row_2[\"SortCol\"] then return -1 elseif row_1[\"SortCol\"] > row_2[\"SortCol\"] then return 1 else return 0 end end"
+        "code": "def sort(row_1, row_2):\n    if row_1[\"SortCol\"] < row_2[\"SortCol\"]:\n        return -1\n    elif row_1[\"SortCol\"] > row_2[\"SortCol\"]:\n        return 1\n    else:\n        return 0\n"
       }
     },
     {

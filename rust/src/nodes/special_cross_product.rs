@@ -120,10 +120,10 @@ impl Executable for SpecialCrossProduct {
 
         for c1_row in c1_file.rows.iter() {
             for c2_row in c2_file.rows.iter() {
-                let c1_table = script.must_get_row_as_table(&c1_file.headers, c1_row);
-                let c2_table = script.must_get_row_as_table(&c2_file.headers, c2_row);
+                let c1_dict = script.must_dict(&c1_file.headers, c1_row.clone());
+                let c2_dict = script.must_dict(&c2_file.headers, c2_row.clone());
                 let keep = script
-                    .call::<bool>((c1_table, c2_table))
+                    .call::<bool>(vec![c1_dict, c2_dict])
                     .map_err(|e| e.to_string())?;
 
                 if keep {
