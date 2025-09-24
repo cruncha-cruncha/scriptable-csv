@@ -112,11 +112,9 @@ impl ScriptBuilder {
         }
     }
 
-    pub fn as_int<
-        T: Into<rustpython_vm::compiler::parser::ast::bigint::BigInt> + num_traits::ToPrimitive,
-    >(
+    pub fn as_int(
         &self,
-        value: T,
+        value: i32,
     ) -> rustpython_vm::PyObjectRef {
         self.interpreter.enter(|vm| vm.ctx.new_int(value).into())
     }
