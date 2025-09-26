@@ -1,0 +1,58 @@
+{
+  "config": {},
+  "nodes": [
+    {
+      "info": {
+        "id": 0,
+        "genus": "row_append",
+        "colour": "",
+        "x": 587,
+        "y": 299
+      },
+      "data": {}
+    },
+    {
+      "info": {
+        "id": 2,
+        "genus": "input_file",
+        "colour": "",
+        "x": 576,
+        "y": 174
+      },
+      "data": {
+        "multi_shot": false,
+        "path": "./data.csv"
+      }
+    }
+  ],
+  "links": [
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 2,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 0,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 2,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 0,
+        "port_num": 0
+      }
+    }
+  ]
+}

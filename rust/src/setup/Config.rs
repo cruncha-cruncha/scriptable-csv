@@ -6,6 +6,12 @@ use serde::Deserialize;
 #[derive(Deserialize, Clone, Debug)]
 pub struct Config {}
 
+impl Config {
+    pub fn default() -> Self {
+        Config {}
+    }
+}
+
 pub fn from_value(v: &serde_json::Value) -> Result<Config, String> {
     let config = v.get("config").ok_or("Config not found")?;
 

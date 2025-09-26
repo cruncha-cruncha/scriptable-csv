@@ -57,6 +57,7 @@ impl ValidateNode for InputLiteral {
                     self.info.id, self.info.genus,
                 ),
                     location: ValidationErrLocation::Node {
+                        node: true,
                         node_id: self.info.id,
                     },
                 });

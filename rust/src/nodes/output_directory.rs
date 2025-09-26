@@ -69,6 +69,7 @@ impl ValidateNode for OutputDirectory {
                     self.info.id
                 ),
                 location: ValidationErrLocation::Node {
+                    node: true,
                     node_id: self.info.id,
                 },
             });
@@ -82,6 +83,7 @@ impl ValidateNode for OutputDirectory {
                     self.info.id, self.data.path
                 ),
                 location: ValidationErrLocation::Node {
+                    node: true,
                     node_id: self.info.id,
                 },
             });

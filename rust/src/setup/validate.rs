@@ -1,3 +1,5 @@
+use serde::Serialize;
+
 use crate::{
     flow::graph::Graph,
     links::{
@@ -9,21 +11,21 @@ use crate::{
 };
 use std::collections::HashSet;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct ValidationErr {
     pub message: String,
     pub location: ValidationErrLocation,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub enum ValidationErrLocation {
-    Port { node_id: u32, port_num: u32},
-    Node { node_id: u32 },
-    Link { start: ValidationErrLinkPort, end: ValidationErrLinkPort},
-    Graph,
+    Port { port: bool, node_id: u32, port_num: u32},
+    Node { node: bool, node_id: u32 },
+    Link { link: bool, start: ValidationErrLinkPort, end: ValidationErrLinkPort},
+    Graph { graph: bool },
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct ValidationErrLinkPort {
     pub node_id: u32,
     pub port_num: u32,
@@ -133,6 +135,7 @@ fn no_duplicate_links(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                     link.start.node_id, link.start.port_num, link.end.node_id, link.end.port_num
                 ),
                 location: ValidationErrLocation::Link{
+                    link: true,
                     start: ValidationErrLinkPort { node_id: link.start.node_id , port_num: link.end.port_num },
                     end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
                 },
@@ -159,6 +162,7 @@ fn no_loop_links(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                     link.start.node_id, link.start.port_num, link.end.node_id, link.end.port_num
                 ),
                 location: ValidationErrLocation::Link {
+                    link: true,
                     start: ValidationErrLinkPort{ node_id: link.start.node_id, port_num: link.start.port_num },
                     end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
                 },
@@ -174,6 +178,7 @@ fn no_loop_links(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
     Ok(())
 }
 
+// graph must be acyclic (gimme that DAG)
 fn no_cycles(graph: &Graph) -> Result<(), ValidationErr> {
     log::trace!("Checking for cycles in the graph");
     let node_ids: HashSet<u32> = graph.iter_nodes().map(|node| node.id()).collect();
@@ -182,38 +187,40 @@ fn no_cycles(graph: &Graph) -> Result<(), ValidationErr> {
         return Ok(());
     }
 
-    let start_nodes: Vec<u32> = node_ids
+    // 'remove' all nodes that have no incoming edges (aka there is no link that ends at the node)
+    let mut removed_nodes: HashSet<u32> = node_ids
         .difference(&graph.iter_links().map(|link| link.end.node_id).collect())
         .cloned()
         .collect();
 
-    if start_nodes.is_empty() {
-        return Err(ValidationErr {
-            message: "No start nodes found, graph may be cyclic".to_string(),
-            location: ValidationErrLocation::Graph,
-        });
+    // did we find any new nodes to remove?
+    let mut removed_len = removed_nodes.len();
+    let mut found_nodes = removed_len > 0;
+
+    // iteratively 'remove' nodes with no incoming edges, and ignore their links
+    // aka Kahn's Algorithm for topological sorting, but we don't actually care about the sort
+    while found_nodes {
+        let valid_links_ends = &graph.iter_links().filter_map(|link| {
+            if removed_nodes.contains(&link.start.node_id) || removed_nodes.contains(&link.end.node_id) {
+                None
+            } else {
+                Some(link.end.node_id)
+            }
+        }).collect::<HashSet<u32>>();
+
+        removed_nodes = node_ids
+                .difference(valid_links_ends)
+                .cloned()
+                .collect();
+        found_nodes = removed_nodes.len() > removed_len;
+        removed_len = removed_nodes.len();
     }
 
-    for start_node in start_nodes {
-        let mut investigating = vec![start_node];
-        let mut visited = std::collections::HashSet::new();
-        while investigating.len() > 0 {
-            let node_id = investigating.pop().unwrap();
-            if visited.contains(&node_id) {
-                return Err(ValidationErr {
-                    message: format!("Cycle detected in the graph at node ID: {}", node_id),
-                    location: ValidationErrLocation::Node {
-                        node_id
-                    },
-                });
-            }
-            visited.insert(node_id);
-            for link in graph.iter_links() {
-                if link.start.node_id == node_id {
-                    investigating.push(link.end.node_id);
-                }
-            }
-        }
+    if removed_len < node_ids.len() {
+        return Err(ValidationErr {
+            message: "Graph is cyclic.".to_string(),
+            location: ValidationErrLocation::Graph { graph: true },
+        });
     }
 
     Ok(())
@@ -244,6 +251,7 @@ fn unique_input_function_names(graph: &Graph) -> Result<(), Vec<ValidationErr>> 
                     node.id()
                 ),
                 location: ValidationErrLocation::Node {
+                    node: true,
                     node_id: node.id()
                 },
             });
@@ -280,7 +288,8 @@ fn unique_input_literal_names(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                     node.id()
                 ),
                 location: ValidationErrLocation::Node {
-node_id: node.id()
+                    node: true,
+                    node_id: node.id()
                 },
             });
         }
@@ -304,6 +313,7 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                 errors.push(ValidationErr {
                     message: format!("Link starts at unknown node ID: {}", link.start.node_id),
                     location: ValidationErrLocation::Link {
+                        link: true,
                         start: ValidationErrLinkPort { node_id: link.start.node_id, port_num: link.start.port_num },
                         end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
                     },
@@ -318,6 +328,7 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                 errors.push(ValidationErr {
                     message: format!("Link ends at unknown node ID: {}", link.end.node_id),
                     location: ValidationErrLocation::Link {
+                        link: true,
                         start: ValidationErrLinkPort { node_id: link.start.node_id, port_num: link.start.port_num },
                         end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
                     },
@@ -335,6 +346,7 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                         link.start.node_id, link.start.port_num
                     ),
                     location: ValidationErrLocation::Link {
+                        link: true,
                         start: ValidationErrLinkPort { node_id: link.start.node_id, port_num: link.start.port_num },
                         end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
                     },
@@ -352,6 +364,7 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                         link.end.node_id, link.end.port_num
                     ),
                     location: ValidationErrLocation::Link {
+                        link: true,
                         start: ValidationErrLinkPort { node_id: link.start.node_id, port_num: link.start.port_num },
                         end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
                     },
@@ -367,6 +380,7 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                     start_port.port_type, link.start.node_id, link.start.port_num
                 ),
                 location: ValidationErrLocation::Link {
+                    link: true,
                     start: ValidationErrLinkPort { node_id: link.start.node_id, port_num: link.start.port_num },
                     end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
                 },
@@ -384,8 +398,9 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                 end_port.port_type, link.end.node_id, link.end.port_num
             ), 
             location: ValidationErrLocation::Link{
-                                        start: ValidationErrLinkPort { node_id: link.start.node_id, port_num: link.start.port_num },
-                        end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
+                link: true,
+                start: ValidationErrLinkPort { node_id: link.start.node_id, port_num: link.start.port_num },
+                end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
             }});
             continue;
         }
@@ -395,6 +410,7 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                 "Link end port is oneshot but link is multi-shot: {}:{} -> {}:{}",
                 link.start.node_id, link.start.port_num, link.end.node_id, link.end.port_num
             ), location: ValidationErrLocation::Link{
+                link: true,
                 start: ValidationErrLinkPort { node_id: link.start.node_id, port_num: link.start.port_num },
                 end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
             } });
@@ -411,6 +427,7 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                 link.end.port_num,
                 end_port.data_type
             ), location: ValidationErrLocation::Link{
+                link: true,
                 start: ValidationErrLinkPort { node_id: link.start.node_id, port_num: link.start.port_num },
                 end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
             }});
@@ -425,6 +442,7 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                 link.start.port_num,
                 link.content.data_type
             ), location: ValidationErrLocation::Link{
+                link: true,
                 start: ValidationErrLinkPort { node_id: link.start.node_id, port_num: link.start.port_num },
                 end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
             }});
@@ -468,6 +486,7 @@ fn one_link_per_terminus(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                     node.id(),
                     port_num
                 ), location: ValidationErrLocation::Port{
+                    port: true,
                     node_id: node.id(),
                     port_num,
                 } });
@@ -519,6 +538,7 @@ fn single_shot_code_links(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
                 "Control links must be single-shot, found multi-shot at {}:{}",
                 link.start.node_id, link.start.port_num
             ), location: ValidationErrLocation::Link{
+                link: true,
                 start: ValidationErrLinkPort { node_id: link.start.node_id, port_num: link.start.port_num },
                 end: ValidationErrLinkPort { node_id: link.end.node_id, port_num: link.end.port_num }
             }});

@@ -24,6 +24,14 @@ pub struct Nodes {
 }
 
 impl Nodes {
+    pub fn from_vec(nodes: Vec<Node>) -> Self {
+        let mut map = HashMap::with_capacity(nodes.len());
+        for node in nodes {
+            map.insert(node.id(), node);
+        }
+        Nodes { nodes: map }
+    }
+    
     pub fn get(&self, id: u32) -> Option<&Node> {
         self.nodes.get(&id)
     }

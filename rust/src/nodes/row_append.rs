@@ -59,6 +59,7 @@ impl ValidateNode for RowAppend {
                         "Node {} ({:?}) multi-shot input link, but has a non-multi-shot spawn link.",
                         self.info.id, self.info.genus
                     ), location: ValidationErrLocation::Node {
+                        node: true,
                         node_id: self.info.id,
                     }});
                 }
@@ -71,6 +72,7 @@ impl ValidateNode for RowAppend {
                         "Node {} ({:?}) does not have a multi-shot input link, but has a multi-shot spawn link.",
                         self.info.id, self.info.genus
                     ), location: ValidationErrLocation::Node {
+                        node: true,
                         node_id: self.info.id,
                     }});
                 }

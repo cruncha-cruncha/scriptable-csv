@@ -36,7 +36,7 @@ pub enum NodeGenus {
     SpecialCrossProduct,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize)]
 pub enum Node {
     ColumnClone(ColumnClone),
     ColumnReorder(ColumnReorder),

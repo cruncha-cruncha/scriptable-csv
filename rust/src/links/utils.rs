@@ -14,6 +14,10 @@ pub struct Links {
 }
 
 impl Links {
+    pub fn from_vec(links: Vec<Link>) -> Self {
+        Links { links }
+    }
+
     pub fn by_node(&self, node_id: u32) -> Vec<&Link> {
         self.links
             .iter()
@@ -114,6 +118,7 @@ impl LinkHelpers {
                     num_multi,
                 ),
                 location: ValidationErrLocation::Node {
+                    node: true,
                     node_id: node.get_info().id,
                 },
             });
@@ -159,6 +164,7 @@ impl LinkHelpers {
                     node.get_info().id,
                     node.get_info().genus,
                 ), location: ValidationErrLocation::Node{
+                    node: true,
                     node_id: node.get_info().id
                 }});
             } else {
@@ -167,6 +173,7 @@ impl LinkHelpers {
                     node.get_info().id,
                     node.get_info().genus,
                 ), location: ValidationErrLocation::Node{
+                    node: true,
                     node_id: node.get_info().id
                 } });
             }
