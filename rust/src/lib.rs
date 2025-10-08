@@ -67,10 +67,11 @@ pub fn quick_validate(
     // log(&format!("Nodes received: {:?}", nodes));
 
     if parse_err {
+        debug_assert!(false, "One or more parse errors occurred!");
         return vec![
             serde_wasm_bindgen::to_value(&setup::validate::ValidationErr {
-                message: "One or more parse errors occurred".to_string(),
-                location: setup::validate::ValidationErrLocation::Graph { graph: true },
+                message: "One or more parse errors occurred. This is a fatal error and should never happen in production; please contact the manufacturer.".to_string(),
+                location: setup::validate::ValidationErrLocation::Graph { },
             })
             .unwrap(),
         ];

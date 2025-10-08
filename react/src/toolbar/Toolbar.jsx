@@ -102,8 +102,12 @@ export const Toolbar = () => {
         {(toolbarVisibility === "collapsing"
           || toolbarVisibility === "collapsed") && (
           <>
-            <div className="flex justify-end">
-              <ToggleCollapseButton left={toolbarVisibility === "collapsing"} />
+            <div
+              className={
+                "flex justify-end"
+                + (toolbarVisibility === "collapsing" ? " invisible" : "")
+              }>
+              <ToggleCollapseButton />
             </div>
             <QuickNodes />
           </>

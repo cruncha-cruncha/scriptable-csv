@@ -118,7 +118,6 @@ impl LinkHelpers {
                     num_multi,
                 ),
                 location: ValidationErrLocation::Node {
-                    node: true,
                     node_id: node.get_info().id,
                 },
             });
@@ -160,11 +159,10 @@ impl LinkHelpers {
         if bad > 0 {
             if some_multi_in {
                 return Err(ValidationErr{ message: format!(
-                    "Node {} ({:?}) has some incoming multi-shot data, but some outgoing data is not.",
+                    "Node {} ({:?}) has some incoming multi-shot data, but some outgoing data is not multi-shot.",
                     node.get_info().id,
                     node.get_info().genus,
                 ), location: ValidationErrLocation::Node{
-                    node: true,
                     node_id: node.get_info().id
                 }});
             } else {
@@ -173,7 +171,6 @@ impl LinkHelpers {
                     node.get_info().id,
                     node.get_info().genus,
                 ), location: ValidationErrLocation::Node{
-                    node: true,
                     node_id: node.get_info().id
                 } });
             }

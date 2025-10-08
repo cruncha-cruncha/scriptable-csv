@@ -52,7 +52,11 @@ impl ExecutionQueue {
             })
             .collect::<Vec<_>>();
 
-        info.sort_by_key(|a| a.vertical);
+        info.sort_by(|a, b| {
+            a.vertical
+                .partial_cmp(&b.vertical)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
 
         info.iter().map(|info| info.node_id).collect::<Vec<_>>()
     }
@@ -60,7 +64,7 @@ impl ExecutionQueue {
 
 struct VerticalNodeInfo {
     node_id: u32,
-    vertical: u32,
+    vertical: f64,
 }
 
 pub trait Executable {

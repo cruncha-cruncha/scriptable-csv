@@ -69,7 +69,6 @@ impl ValidateNode for OutputDirectory {
                     self.info.id
                 ),
                 location: ValidationErrLocation::Node {
-                    node: true,
                     node_id: self.info.id,
                 },
             });
@@ -79,11 +78,10 @@ impl ValidateNode for OutputDirectory {
         if !path.is_relative() {
             return Err(ValidationErr {
                 message: format!(
-                    "OutputDirectory node {} path '{}' must be relative.",
+                    "OutputDirectory node ({}) file path '{}' must be relative.",
                     self.info.id, self.data.path
                 ),
                 location: ValidationErrLocation::Node {
-                    node: true,
                     node_id: self.info.id,
                 },
             });

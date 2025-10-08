@@ -146,6 +146,7 @@ const handleMouseDown = ({ e, refs }) => {
   }
 
   if (on_empty) {
+    // TODO: only collapse toolbar onMouseUp if over empty and we haven't moved
     toolbarCollapseHelper().collapse();
   }
 };

@@ -54,12 +54,11 @@ impl ValidateNode for RowAppend {
         if multi_out {
             for link in spawn_links {
                 if !link.content.multi_shot {
-                    return Err(ValidationErr{ 
+                    return Err(ValidationErr { 
                         message: format!(
-                        "Node {} ({:?}) multi-shot input link, but has a non-multi-shot spawn link.",
-                        self.info.id, self.info.genus
+                        "RowAppend node ({}) has a multi-shot input link connected to it's data port, but has a non-multi-shot spawn link; if the data link is multi-shot, then the output will be multi-shot.",
+                        self.info.id
                     ), location: ValidationErrLocation::Node {
-                        node: true,
                         node_id: self.info.id,
                     }});
                 }
@@ -69,10 +68,9 @@ impl ValidateNode for RowAppend {
                 if link.content.multi_shot {
                     return Err(ValidationErr {
                         message: format!(
-                        "Node {} ({:?}) does not have a multi-shot input link, but has a multi-shot spawn link.",
-                        self.info.id, self.info.genus
+                        "RowAppend node ({}) does not have a multi-shot input link connected to the data port, but has a multi-shot spawn output link; output is only multi-shot if input data is multi-shot. Links connected to the aggregator port don't affect output type.",
+                        self.info.id
                     ), location: ValidationErrLocation::Node {
-                        node: true,
                         node_id: self.info.id,
                     }});
                 }

@@ -13,8 +13,8 @@ pub struct NodeInfo {
     pub id: u32,
     pub genus: NodeGenus,
     pub colour: String,
-    pub x: u32,
-    pub y: u32,
+    pub x: f64,
+    pub y: f64,
 }
 
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Hash)]

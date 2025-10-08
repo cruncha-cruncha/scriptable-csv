@@ -58,7 +58,6 @@ impl ValidateNode for InputFile {
                             self.info.id, self.info.genus,
                         ),
                         location: ValidationErrLocation::Node {
-                            node: true,
                             node_id: self.info.id,
                         },
                     });
@@ -70,7 +69,6 @@ impl ValidateNode for InputFile {
                         self.info.genus,
                     ),
                         location: ValidationErrLocation::Node {
-                            node: true,
                             node_id: self.info.id,
                         },
                     });
@@ -92,7 +90,6 @@ impl ValidateNode for InputFile {
             return Err(ValidationErr {
                 message: format!("InputFile node ({}) has an empty file path", self.info.id),
                 location: ValidationErrLocation::Node {
-                    node: true,
                     node_id: self.info.id,
                 },
             });
@@ -108,7 +105,6 @@ impl ValidateNode for InputFile {
                     self.info.id, self.data.path
                 ),
                 location: ValidationErrLocation::Node {
-                    node: true,
                     node_id: self.info.id,
                 },
             });
