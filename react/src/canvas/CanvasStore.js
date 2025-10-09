@@ -13,6 +13,7 @@ export const useStore = create(() => ({
     on_empty: null, // null, true, or false
   },
   visible: {
+    labelById: false, // if true, show node ids, else show node kinds
     nodes: [], // same as node values above
     links: [], // { start: { nodeId, portNum }, end: { nodeId, portNum } }
   },

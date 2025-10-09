@@ -422,7 +422,7 @@ export const Canvas = () => {
 
       ctx.fillStyle = darkMode ? DARK_BLUE : WHITE;
       ctx.font = `${edgeLength}px Arial, Helvetica, Verdana, Geneva, sans-serif`;
-      ctx.fillText(node.kind, nodeX, nodeY + edgeLength);
+      ctx.fillText(visible.labelById ? node.id : node.kind, nodeX, nodeY + edgeLength);
 
       for (const port of Object.values(node.ports)) {
         const { x, y } = calculatePortPosition({

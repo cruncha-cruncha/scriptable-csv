@@ -68,7 +68,7 @@ export const DetailTab = () => {
             <label htmlFor={detail.name}>{detail.title}</label>
             <input
               type="text"
-              className="rounded border p-1"
+              className="rounded border px-2 py-1"
               id={detail.name}
               value={detail.value}
               onChange={(e) => {
@@ -88,7 +88,7 @@ export const DetailTab = () => {
             <label htmlFor={detail.name}>{detail.title}</label>
             <input
               type="text"
-              className="rounded border p-1"
+              className="rounded border px-2 py-1"
               id={detail.name}
               value={detail.value}
               onChange={(e) => {
@@ -107,7 +107,7 @@ export const DetailTab = () => {
           <div key={detail.name} className="mb-2 flex flex-col gap-1">
             <label htmlFor={detail.name}>{detail.title}</label>
             <textarea
-              className="border p-1"
+              className="border px-2 py-1"
               id={detail.name}
               value={detail.value}
               onChange={(e) => {
@@ -182,7 +182,7 @@ export const DetailTab = () => {
             onMouseLeave={() => unhighlightLink(link)}
             onClick={() => deleteLink(link)}
             key={linkId(link)}
-            className="w-full flex cursor-pointer justify-between rounded px-2 hover:bg-rose-600 dark:hover:bg-red-600">
+            className="flex w-full cursor-pointer justify-between rounded px-2 hover:bg-rose-600 dark:hover:bg-red-600">
             <span>
               {link.start.nodeId}:{link.start.portNum} {"-"} {link.end.nodeId}:
               {link.end.portNum}

@@ -51,7 +51,7 @@ export const FileTab = () => {
     <div className="flex flex-col gap-2">
       <input
         type="text"
-        className="m-2 px-1"
+        className="m-2 rounded border px-2 py-1"
         value={fileName}
         onChange={(e) => useStore.setState({ fileName: e.target.value })}
       />

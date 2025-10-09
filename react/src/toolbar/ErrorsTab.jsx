@@ -16,8 +16,8 @@ export const centerNode = ({ refs, nodeId }) => {
   const canvasRect = refs.canvasRef.current.getBoundingClientRect();
   const toolbarRect = refs.toolbarRef.current.getBoundingClientRect();
   const zoom = useCanvasStore.getState().zoom;
-  const tY = node.y - (canvasRect.height / 2 / zoom) + 16;
-  const tX = node.x - ((toolbarRect.width + canvasRect.width) / 2 / zoom) + 16;
+  const tY = node.y - canvasRect.height / 2 / zoom + 16;
+  const tX = node.x - (toolbarRect.width + canvasRect.width) / 2 / zoom + 16;
 
   useCanvasStore.setState((s) => ({
     ...s,
@@ -33,6 +33,7 @@ export const centerNode = ({ refs, nodeId }) => {
 export const ErrorsTab = () => {
   const refs = useContext(RefContext);
   const [initialized, setInitialized] = useState(false);
+  const labelById = useCanvasStore((s) => s.visible.labelById);
   const [validationErrors, setValidationErrors] = useState([]);
 
   const handleTest = async () => {
@@ -121,12 +122,23 @@ export const ErrorsTab = () => {
     setValidationErrors(newValidationErrors);
   };
 
+  const toggleNodeIds = () => {
+    useCanvasStore.setState((s) => ({
+      visible: { ...s.visible, labelById: !s.visible.labelById },
+    }));
+  };
+
   return (
     <div className="m-2 mt-0">
       <p>Errors</p>
-      <button onClick={handleTest} className="cursor-pointer">
-        test
-      </button>
+      <div className="flex gap-2">
+        <button onClick={handleTest} className="cursor-pointer">
+          test
+        </button>
+        <button onClick={toggleNodeIds} className="cursor-pointer">
+          {labelById ? "node type" : "node ids"}
+        </button>
+      </div>
       <ul>
         {validationErrors.map((err, index) => (
           <li key={index}>
