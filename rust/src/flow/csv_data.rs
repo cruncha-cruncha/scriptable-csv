@@ -37,7 +37,10 @@ impl CsvData {
 
     pub fn must_get_value(&self, col_index: usize, row_index: usize) -> String {
         self.get_value(col_index, row_index)
-            .expect(&format!("Value at col_index {} and row_index {} not found", col_index, row_index))
+            .expect(&format!(
+                "Value at col_index {} and row_index {} not found",
+                col_index, row_index
+            ))
             .clone()
     }
 
@@ -69,19 +72,30 @@ impl CsvData {
         Ok(name.to_string())
     }
 
-    pub fn read_from_path(path: &Path) -> Result<Self, anyhow::Error> {
-        let mut rdr = csv::Reader::from_path(path)?;
+    pub fn read_from_path(path: &Path) -> Result<Self, String> {
+        let mut rdr = csv::Reader::from_path(path).map_err(|e| e.to_string())?;
 
         let name = match Self::file_name_from_path(path) {
             Ok(name) => name,
-            Err(e) => return Err(anyhow::anyhow!(e)),
+            Err(e) => return Err(e),
         };
 
-        let headers: Vec<String> = rdr.headers()?.iter().map(|s| s.to_string()).collect();
+        let headers: Vec<String> = rdr
+            .headers()
+            .map_err(|e| e.to_string())?
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
 
         let mut rows: Vec<Vec<String>> = Vec::new();
         for result in rdr.records() {
-            rows.push(result?.iter().map(|s| s.to_string()).collect());
+            rows.push(
+                result
+                    .map_err(|e| e.to_string())?
+                    .iter()
+                    .map(|s| s.to_string())
+                    .collect(),
+            );
         }
 
         Ok(CsvData {
@@ -91,12 +105,12 @@ impl CsvData {
         })
     }
 
-    pub fn read_from_str(name: &str, content: &str) -> Result<Self, anyhow::Error> {
+    pub fn read_from_str(name: &str, content: &str) -> Result<Self, String> {
         let mut rdr = csv::Reader::from_reader(content.as_bytes());
 
         let headers: Vec<String> = match rdr.headers() {
             Ok(headers) => headers.iter().map(|s| s.to_string()).collect(),
-            Err(e) => return Err(anyhow::anyhow!(e)),
+            Err(e) => return Err(e.to_string()),
         };
 
         let mut out = CsvData::new(name, headers);
@@ -104,22 +118,22 @@ impl CsvData {
         for result in rdr.records() {
             let record = match result {
                 Ok(r) => r,
-                Err(e) => return Err(anyhow::anyhow!(format!("Error reading CSV record: {}", e))),
+                Err(e) => return Err(format!("Error reading CSV record: {}", e)),
             };
             out.add_row(record.iter().map(|s| s.to_string()).collect())
-                .map_err(|e| anyhow::anyhow!(format!("Error adding row to CsvData: {}", e)))?;
+                .map_err(|e| format!("Error adding row to CsvData: {}", e))?;
         }
 
         Ok(out)
     }
 
-    pub fn write_to_path(&self, path: &Path) -> Result<(), anyhow::Error> {
-        let mut wtr = csv::Writer::from_path(path)?;
-        wtr.write_record(&self.headers)?;
+    pub fn write_to_path(&self, path: &Path) -> Result<(), String> {
+        let mut wtr = csv::Writer::from_path(path).map_err(|e| e.to_string())?;
+        wtr.write_record(&self.headers).map_err(|e| e.to_string())?;
         for row in &self.rows {
-            wtr.write_record(row)?;
+            wtr.write_record(row).map_err(|e| e.to_string())?;
         }
-        wtr.flush()?;
+        wtr.flush().map_err(|e| e.to_string())?;
         Ok(())
     }
 }
