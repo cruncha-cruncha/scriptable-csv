@@ -67,15 +67,47 @@ export const FileTab = () => {
     link.remove();
   };
 
+  const handleAlign = () => {
+    // put the top node in the top left of the canvas, by adjusting translation
+    const nodes = useCanvasStore.getState().nodes;
+    if (Object.keys(nodes).length <= 0) {
+      alert("Canvas is empty");
+      return;
+    }
+
+    let topNode = {};
+    Object.values(nodes).forEach((node) => {
+      if (!topNode.y || node.y <= topNode.y) {
+        topNode = { ...node };
+      }
+    });
+
+    const { toolbarRef } = refs;
+    const rect = toolbarRef.current.getBoundingClientRect();
+    const zoom = useCanvasStore.getState().zoom;
+    const newTranslation = {
+      x: topNode.x - rect.width / zoom,
+      y: topNode.y,
+    };
+
+    useCanvasStore.setState({ translation: newTranslation });
+    updateVisible({ refs });
+  };
+
   return (
     <div className="flex flex-col gap-2">
+      <div className="flex justify-center">
+        <span onClick={handleAlign} className="cursor-pointer">
+          Align
+        </span>
+      </div>
       <label htmlFor="fileName" className="ml-2">
         Name:
       </label>
       <input
         id="fileName"
         type="text"
-        className="m-2 flex-grow rounded border px-2 py-1"
+        className="mx-2 flex-grow rounded border px-2 py-1"
         value={fileName}
         onChange={(e) => useStore.setState({ fileName: e.target.value })}
       />
@@ -103,7 +135,7 @@ export const FileTab = () => {
         <h3>Description:</h3>
         <textarea
           type="text"
-          className="rounded border px-2 py-1 w-full"
+          className="w-full rounded border px-2 py-1"
           id="description"
           value={description}
           onChange={(e) =>
