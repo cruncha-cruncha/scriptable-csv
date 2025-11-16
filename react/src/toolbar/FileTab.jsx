@@ -1,19 +1,38 @@
-import { useRef, useContext } from "react";
+import { useRef, useContext, useEffect } from "react";
 import { create } from "zustand";
-import { RefContext } from "../App";
+import { RefContext, useExampleStore } from "../App";
 import { useStore as useCanvasStore } from "../canvas/CanvasStore";
 import { linkId, makePortsForNode } from "../canvas/ports";
 import { makeDefaultDetails } from "../canvas/details";
 import { updateVisible } from "../canvas/Canvas";
+import { useDarkMode } from "./useDarkMode";
 
 export const useStore = create(() => ({
   fileName: "csv-spec.json",
+  config: {
+    description: "",
+  },
 }));
 
 export const FileTab = () => {
   const refs = useContext(RefContext);
   const fileName = useStore((state) => state.fileName);
+  const description = useStore((state) => state.config.description);
+  const { darkMode, toggleDarkMode } = useDarkMode();
   const fileInputRef = useRef(null);
+  const exampleStatus = useExampleStore((s) => s.exampleStatus);
+  const exampleData = useExampleStore((s) => s.exampleData);
+  const exampleName = useExampleStore((s) => s.exampleName);
+
+  useEffect(() => {
+    if (exampleStatus === "loaded" && exampleData) {
+      // TODO: set fileName, but how?
+      console.log("resolving example data into FileTab store:", exampleData);
+      const config = parseConfig(exampleData);
+      console.log("parsed", { config });
+      useStore.setState({ config, fileName: exampleName });
+    }
+  }, [exampleStatus, exampleName, exampleData]);
 
   const StyledButton = ({ children, className, ...props }) => (
     <button
@@ -28,14 +47,15 @@ export const FileTab = () => {
   };
 
   const handleNew = () => {
-    window.open(window.location.href, "_blank").focus();
+    window.open("/", "_blank").focus();
   };
 
   const handleDownload = () => {
     console.log("Download file dialog");
+    const config = useStore.getState().config;
     const nodes = useCanvasStore.getState().nodes;
     const links = useCanvasStore.getState().links;
-    const data = formatJson({ nodes, links });
+    const data = formatJson({ config, nodes, links });
     const fileData = JSON.stringify(data, null, 2);
     const blob = new Blob([fileData], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
@@ -49,9 +69,13 @@ export const FileTab = () => {
 
   return (
     <div className="flex flex-col gap-2">
+      <label htmlFor="fileName" className="ml-2">
+        Name:
+      </label>
       <input
+        id="fileName"
         type="text"
-        className="m-2 rounded border px-2 py-1"
+        className="m-2 flex-grow rounded border px-2 py-1"
         value={fileName}
         onChange={(e) => useStore.setState({ fileName: e.target.value })}
       />
@@ -75,17 +99,55 @@ export const FileTab = () => {
           }
         }}
       />
+      <div className="m-2 mt-0">
+        <h3>Description:</h3>
+        <textarea
+          type="text"
+          className="rounded border px-2 py-1 w-full"
+          id="description"
+          value={description}
+          onChange={(e) =>
+            useStore.setState((s) => ({
+              ...s,
+              config: { ...s.config, description: e.target.value },
+            }))
+          }
+        />
+      </div>
       <StyledButton onClick={handleOpen}>Open</StyledButton>
       <StyledButton onClick={handleNew}>New</StyledButton>
-      <StyledButton onClick={handleDownload}>Download</StyledButton>
+      <StyledButton onClick={handleDownload}>Save</StyledButton>
+      <div className="m-2 mt-0">
+        <p>
+          Navigation: pan around the canvas by clicking on empty space then
+          dragging. Zoom by scrolling.
+        </p>
+        <p>
+          Here's some info, like a link to my{" "}
+          <a href="https://github.com/cruncha-cruncha/">github</a>
+        </p>
+        <p>
+          and maybe a link to the compiled rust executable for actually running
+          the config we build
+        </p>
+        <p>
+          Scriptable csv is a tool for building a csv transformation pipeline.
+          This GUI is just to build the config json. When it comes times to
+          actually run the pipeline, you need to download it, then run an
+          executable
+        </p>
+        <button className="cursor-pointer" onClick={toggleDarkMode}>
+          {darkMode ? "Toggle Light Mode" : "Toggle Dark Mode"}
+        </button>
+      </div>
     </div>
   );
 };
 
 // nodes = the full nodes object
 // links = the full links object
-export const formatJson = ({ nodes, links }) => {
-  const config = {};
+export const formatJson = ({ config, nodes, links }) => {
+  const outputConfig = { ...config };
 
   const outputNodes = [];
   const sortedNodes = Object.values(nodes || {}).sort((a, b) => a.id - b.id);
@@ -145,7 +207,7 @@ export const formatJson = ({ nodes, links }) => {
   });
 
   return {
-    config,
+    config: outputConfig,
     nodes: outputNodes,
     links: outputLinks,
   };
@@ -196,6 +258,9 @@ export const parseFile = async ({ file }) => {
 
   console.log("data", data);
 
+  const config = parseConfig(data);
+  console.log("parsed", { config });
+
   const links = parseLinks(data);
   console.log("parsed", { links });
 
@@ -203,6 +268,11 @@ export const parseFile = async ({ file }) => {
   console.log("parsed", { nodes });
 
   useCanvasStore.setState({ nodes, links });
+  useStore.setState({ config });
+};
+
+export const parseConfig = ({ config = {} }) => {
+  return { description: config.description || "" };
 };
 
 export const parseLinks = ({ links = [] }) => {

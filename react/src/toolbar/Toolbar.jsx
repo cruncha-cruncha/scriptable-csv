@@ -1,6 +1,5 @@
 import { useContext } from "react";
 import { create } from "zustand";
-import { InfoTab } from "./InfoTab";
 import { FileTab } from "./FileTab";
 import { NodesTab } from "./NodesTab";
 import { DetailTab } from "./DetailTab";
@@ -10,8 +9,8 @@ import { RefContext } from "../App";
 import { useStore as useCanvasStore } from "../canvas/CanvasStore";
 
 export const useStore = create((set) => ({
-  toolbarVisibility: "collapsed", // 'expanded' | 'collapsing' | 'collapsed' | 'expanding'
-  activeTab: "info", // 'info' | 'file' | 'nodes' | 'detail' | 'errors'
+  toolbarVisibility: "expanded", // 'expanded' | 'collapsing' | 'collapsed' | 'expanding'
+  activeTab: "file", // 'file' | 'nodes' | 'detail' | 'errors'
   setToolbarVisibility: (toolbarVisibility) =>
     set(() => ({ toolbarVisibility })),
   setActiveTab: (activeTab) => set(() => ({ activeTab })),
@@ -72,7 +71,9 @@ export const Toolbar = () => {
   const TabNav = ({ tab, text }) => {
     return (
       <button
-        className="cursor-pointer p-2 pt-1"
+        className={
+          "cursor-pointer p-2 pt-1" + (activeTab === tab ? " underline" : "")
+        }
         onClick={() => setActiveTab(tab)}>
         {text}
       </button>
@@ -120,8 +121,7 @@ export const Toolbar = () => {
         {toolbarVisibility === "expanded" && (
           <>
             <div className="flex">
-              <div className="grid flex-grow grid-cols-5 gap-1">
-                <TabNav tab="info" text="Info" />
+              <div className="grid flex-grow grid-cols-4 gap-1">
                 <TabNav tab="file" text="File" />
                 <TabNav tab="nodes" text="Nodes" />
                 <TabNav tab="detail" text="Details" />
@@ -130,7 +130,6 @@ export const Toolbar = () => {
               <ToggleCollapseButton left />
             </div>
             <div className="h-full overflow-y-scroll">
-              {activeTab === "info" && <InfoTab />}
               {activeTab === "file" && <FileTab />}
               {activeTab === "nodes" && <NodesTab />}
               {activeTab === "detail" && <DetailTab />}

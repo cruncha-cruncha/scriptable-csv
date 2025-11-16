@@ -1,5 +1,6 @@
-import { useRef, createContext } from "react";
-import { Toolbar } from "./toolbar/Toolbar";
+import { useRef, createContext, useEffect, use } from "react";
+import { Toolbar, useStore as useToolbarStore } from "./toolbar/Toolbar";
+import { create } from "zustand";
 import {
   Canvas,
   handleMouseMove as handleCanvasMouseMove,
@@ -12,6 +13,12 @@ import {
 } from "./toolbar/QuickNodes";
 
 export const RefContext = createContext(null);
+
+export const useExampleStore = create((set) => ({
+  exampleStatus: "pending", // 'pending' | 'fetching' | 'error' | 'loaded' | 'resolved'
+  exampleName: null,
+  exampleData: null,
+}));
 
 export const withinTrashZone = ({ x, y, trashRef, toolbarRef }) => {
   if (trashRef.current) {
@@ -49,6 +56,34 @@ export const App = () => {
   const trashRef = useRef();
   const canvasRef = useRef();
   const refs = { trashRef, toolbarRef, newNodeRef, canvasRef };
+  const setActiveTab = useToolbarStore((s) => s.setActiveTab);
+
+  useEffect(() => {
+    useExampleStore.setState({ exampleStatus: "pending" });
+    const example = new URL(location.href).searchParams.get("example");
+    if (!example) {
+      useExampleStore.setState({ exampleStatus: "resolved" });
+      return;
+    }
+
+    const name = `${example}.json`;
+    useExampleStore.setState({ exampleStatus: "fetching", exampleName: name });
+    fetch(`/csv-examples/${name}`, { method: "GET" })
+      .then((res) => {
+        if (res.status === 200) {
+          return res.json();
+        } else {
+          throw new Error("Failed to fetch example");
+        }
+      })
+      .then((data) => {
+        useExampleStore.setState({ exampleStatus: "loaded", exampleData: data });
+        setActiveTab("file");
+      })
+      .catch(() => {
+        useExampleStore.setState({ exampleStatus: "error" });
+      });
+  }, []);
 
   const handleMouseMove = (e) => {
     handleNewNodeMouseMove({ e, refs });

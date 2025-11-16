@@ -389,6 +389,8 @@ export const makePortsForNode = ({ kind }) => {
           multiShot: false,
         },
       };
+    default: 
+      return {};
   }
 };
 

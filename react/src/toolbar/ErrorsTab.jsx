@@ -2,6 +2,7 @@ import { useState, useContext } from "react";
 import { RefContext } from "../App";
 import init, { greet, quick_validate } from "../wasm/small_data.js";
 import { useStore as useCanvasStore } from "../canvas/CanvasStore";
+import { useStore as useFileStore } from "./FileTab.jsx";
 import { updateVisible } from "../canvas/Canvas.jsx";
 import { formatJson } from "./FileTab.jsx";
 
@@ -37,9 +38,10 @@ export const ErrorsTab = () => {
   const [validationErrors, setValidationErrors] = useState([]);
 
   const handleTest = async () => {
+    const config = useFileStore.getState().config;  
     const nodes = useCanvasStore.getState().nodes;
     const links = useCanvasStore.getState().links;
-    const data = formatJson({ nodes, links });
+    const data = formatJson({ config, nodes, links });
 
     if (!initialized) {
       await init();

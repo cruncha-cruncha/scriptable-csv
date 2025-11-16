@@ -1,10 +1,12 @@
 import { useContext } from "react";
 import { create } from "zustand";
 import { useStore as useCanvasStore } from "../canvas/CanvasStore";
+import { getNodeInfo, renderPortsInfo } from "./NodesTab";
 import { RefContext } from "../App";
 import { updateVisible } from "../canvas/Canvas";
 import { linkId } from "../canvas/ports";
 import { propagateMultiShot } from "../canvas/multi_shot";
+import { centerNode } from "./ErrorsTab";
 
 export const useStore = create(() => ({
   nodeId: null,
@@ -33,6 +35,8 @@ export const DetailTab = () => {
   const node = useCanvasStore((s) => s.nodes[nodeId]);
   const visibleLinks = useCanvasStore((s) => s.visible.links);
   const refs = useContext(RefContext);
+
+  const genericInfo = getNodeInfo({ kind: node?.kind });
 
   let fields = [];
   for (const detail of Object.values(node?.details || {})) {
@@ -171,8 +175,11 @@ export const DetailTab = () => {
     <div className="m-2 mt-0">
       <p>Details</p>
       <p>node id: {node?.id}</p>
-      <p>node kind: {node?.kind}</p>
+      <p>node kind: {node?.kind} - {genericInfo?.name}</p>
+      <p>{genericInfo?.shortDesc}</p>
+      <p className="cursor-pointer" onClick={() => centerNode({ refs, nodeId: node?.id })}>center</p>
       <div>{fields}</div>
+      <div>{renderPortsInfo({ kind: node?.kind })}</div>
       <p>Links:</p>
       {links.length === 0 && <p>none</p>}
       <div>

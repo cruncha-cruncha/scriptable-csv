@@ -1,5 +1,7 @@
 {
-  "config": {},
+  "config": {
+    "description": "A nonsensical example csv for testing: making sure all node types can be represented and that the link logic is sound."
+  },
   "nodes": [
     {
       "info": {

@@ -1,10 +1,11 @@
 import { useEffect, useContext } from "react";
-import { RefContext, withinTrashZone } from "../App";
+import { RefContext, withinTrashZone, useExampleStore } from "../App";
 import { useDarkMode } from "../toolbar/useDarkMode";
 import {
   toolbarCollapseHelper,
   useStore as useToolbarStore,
 } from "../toolbar/Toolbar";
+import { parseLinks, parseNodes } from "../toolbar/FileTab";
 import { useStore as useDetailStore } from "../toolbar/DetailTab";
 import { useStore } from "./CanvasStore";
 import { calculatePortPosition, getControlPoint, linkId } from "./ports";
@@ -145,10 +146,10 @@ const handleMouseDown = ({ e, refs }) => {
     useStore.setState({ showTrash: true });
   }
 
-  if (on_empty) {
-    // TODO: only collapse toolbar onMouseUp if over empty and we haven't moved
-    toolbarCollapseHelper().collapse();
-  }
+  // if (on_empty) {
+  //   // TODO: only collapse toolbar onMouseUp if over empty and we haven't moved
+  //   toolbarCollapseHelper().collapse();
+  // }
 };
 
 export const handleMouseMove = ({ e, refs }) => {
@@ -360,6 +361,18 @@ export const Canvas = () => {
   const highlight = useStore((s) => s.highlight);
   const newLink = useStore((s) => s.newLink);
   const showTrash = useStore((s) => s.showTrash);
+  const exampleStatus = useExampleStore((s) => s.exampleStatus);
+  const exampleData = useExampleStore((s) => s.exampleData);
+
+  useEffect(() => {
+    if (exampleStatus === "loaded" && exampleData) {
+      console.log("resolving example data into canvas store:", exampleData);
+        const links = parseLinks(exampleData);      
+        const nodes = parseNodes(exampleData);      
+        useStore.setState({ nodes, links });
+        updateVisible({ refs });
+    }
+  }, [exampleStatus, exampleData]);
 
   useEffect(() => {
     if (!refs.canvasRef.current) return;

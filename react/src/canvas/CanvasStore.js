@@ -27,5 +27,5 @@ export const useStore = create(() => ({
   highlight: {
     nodes: [], // node ids
     links: [], // link ids
-  }
+  },
 }));
