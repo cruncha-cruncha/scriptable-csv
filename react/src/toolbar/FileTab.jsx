@@ -186,15 +186,38 @@ export const FileTab = () => {
         <p>
           Scriptable-CSV is a tool for building CSV transformation pipelines,
           runnable from the command line. Use this GUI to build a configuration
-          JSON file, then execute the file using <a href="#">this binary</a>.
-          For more information, visit{" "}
-          <a href="https://github.com/cruncha-cruncha/">
+          JSON file, then execute the file using{" "}
+          <a href="#" target="_blank" rel="noopener noreferrer">
+            this binary
+          </a>
+          . For more information, visit{" "}
+          <a
+            href="https://github.com/cruncha-cruncha/"
+            target="_blank"
+            rel="noopener noreferrer">
             this projects repo on github
           </a>
           . Visit the 'Nodes' tab to get started, or click on one of the
-          examples below.
+          examples below:
         </p>
-        <p>TODO: EXAMPLES</p>
+        <ul className="my-2">
+          <li>
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              href="/?example=big-nonsense">
+              nonsense
+            </a>
+          </li>
+          <li>
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              href="/?example=combine-and-filter">
+              combine all, find top
+            </a>
+          </li>
+        </ul>
       </div>
     </div>
   );

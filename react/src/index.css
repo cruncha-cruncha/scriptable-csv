@@ -14,10 +14,10 @@ body {
   overflow: hidden;
 }
 
-a::after {
-  content: " \02934";
-}
-
 a:hover {
   text-decoration: underline;
+}
+
+a[target="_blank"]::after {
+  content: " \02934";
 }

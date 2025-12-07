@@ -1,0 +1,216 @@
+{
+  "config": {
+    "description": ""
+  },
+  "nodes": [
+    {
+      "info": {
+        "id": 0,
+        "genus": "input_file",
+        "colour": "",
+        "x": 772.0106382978724,
+        "y": 48.99999999999998
+      },
+      "data": {
+        "multi_shot": true,
+        "path": "./input"
+      }
+    },
+    {
+      "info": {
+        "id": 1,
+        "genus": "input_literal",
+        "colour": "",
+        "x": 894.3191489361706,
+        "y": 53.31914893617012
+      },
+      "data": {
+        "name": "Top Rows (this is the output file name)",
+        "content": "\"all\",\"headers\",\"must\",\"match\",\"exactly\""
+      }
+    },
+    {
+      "info": {
+        "id": 2,
+        "genus": "row_append",
+        "colour": "",
+        "x": 794.3191489361702,
+        "y": 156.51063829787205
+      },
+      "data": {}
+    },
+    {
+      "info": {
+        "id": 3,
+        "genus": "row_sort",
+        "colour": "",
+        "x": 764.5319148936169,
+        "y": 244.80851063829755
+      },
+      "data": {
+        "code": "def sort(row_1, row_2):\n  if row_1[\"important header\"] < row_2[\"important header\"]:\n    return -1\n  elif row_1[\"important header\"] > row_2[\"important header\"]:\n    return 1\n  else:\n    return 0\n"
+      }
+    },
+    {
+      "info": {
+        "id": 4,
+        "genus": "row_filter",
+        "colour": "",
+        "x": 774.1063829787228,
+        "y": 427.7872340425535
+      },
+      "data": {
+        "code": "def filter(row):\n  # filter out everything but the top 5 rows\n  return row[\"number\"] >= 5\n"
+      }
+    },
+    {
+      "info": {
+        "id": 5,
+        "genus": "column_number",
+        "colour": "",
+        "x": 820.9148936170208,
+        "y": 330.97872340425573
+      },
+      "data": {}
+    },
+    {
+      "info": {
+        "id": 6,
+        "genus": "column_reorder",
+        "colour": "",
+        "x": 830.4893617021293,
+        "y": 526.7234042553189
+      },
+      "data": {}
+    },
+    {
+      "info": {
+        "id": 7,
+        "genus": "output_directory",
+        "colour": "",
+        "x": 765.5957446808516,
+        "y": 607.5744680851069
+      },
+      "data": {
+        "omit_empty": true,
+        "overwrite": false,
+        "create": true,
+        "path": "./output"
+      }
+    }
+  ],
+  "links": [
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": true
+      },
+      "start": {
+        "node_id": 0,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 2,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 1,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 2,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 2,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 3,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 3,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 5,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 5,
+        "port_num": 1
+      },
+      "end": {
+        "node_id": 4,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 4,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 6,
+        "port_num": 0
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 1,
+        "port_num": 0
+      },
+      "end": {
+        "node_id": 6,
+        "port_num": 1
+      }
+    },
+    {
+      "content": {
+        "data_type": "data",
+        "multi_shot": false
+      },
+      "start": {
+        "node_id": 6,
+        "port_num": 2
+      },
+      "end": {
+        "node_id": 7,
+        "port_num": 0
+      }
+    }
+  ]
+}

@@ -144,7 +144,7 @@ export const getNodeInfo = ({ kind }) => {
       return {
         name: "row Filter",
         description:
-          "Filters rows based on the criteria specified by the file in the right middle port. Left output contains rows that DO match the filter criteria, right output contains rows that DO NOT match the filter criteria.",
+          "Filters rows based on the criteria specified by the file in the right middle port. Left output (port 2) contains rows that DO match the filter criteria, right output (port 3) contains rows that DO NOT match the filter criteria.",
       };
     case "f":
       return {
