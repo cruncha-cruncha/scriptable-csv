@@ -30,26 +30,25 @@ export const StyledButton = ({ children, className, ...props }) => (
 export const FileTab = () => {
   const refs = useContext(RefContext);
   const fileName = useStore((state) => state.fileName);
+  const hasNodes = useCanvasStore(
+    (s) => s.nodes && Object.keys(s.nodes).length > 0,
+  );
   const description = useStore((state) => state.config.description);
   const { darkMode, toggleDarkMode } = useDarkMode();
   const fileInputRef = useRef(null);
   const exampleStatus = useExampleStore((s) => s.exampleStatus);
   const exampleData = useExampleStore((s) => s.exampleData);
   const exampleName = useExampleStore((s) => s.exampleName);
+  const addOrOpen = useRef(null); // null | "open" | "add"
 
   useEffect(() => {
     if (exampleStatus === "loaded" && exampleData) {
-      // TODO: set fileName, but how?
       console.log("resolving example data into FileTab store:", exampleData);
       const config = parseConfig(exampleData);
       console.log("parsed", { config });
       useStore.setState({ config, fileName: exampleName });
     }
   }, [exampleStatus, exampleName, exampleData]);
-
-  const handleOpen = () => {
-    fileInputRef.current?.click();
-  };
 
   const handleNew = () => {
     window.open("/", "_blank").focus();
@@ -82,7 +81,11 @@ export const FileTab = () => {
 
     let topNode = {};
     Object.values(nodes).forEach((node) => {
-      if (!topNode.y || node.y <= topNode.y) {
+      if (
+        !topNode.y
+        || node.y <= topNode.y
+        || (node.y === topNode.y && node.x < topNode.x)
+      ) {
         topNode = { ...node };
       }
     });
@@ -99,10 +102,14 @@ export const FileTab = () => {
     updateVisible({ refs });
   };
 
+  const handleOpen = () => {
+    addOrOpen.current = "open";
+    fileInputRef.current?.click();
+  };
+
   const handleAdd = () => {
-    console.log("TODO: Add file");
-    // TODO: another button called "Add" that will open another file in the same canvas
-    // and when we open a file, automatically put the top left node in the top left corner of the visible canvas?
+    addOrOpen.current = "add";
+    fileInputRef.current?.click();
   };
 
   return (
@@ -122,13 +129,23 @@ export const FileTab = () => {
           className="hidden"
           onChange={(e) => {
             if (e.target.files && e.target.files.length > 0) {
-              parseFile({ file: e.target.files[0] })
-                .then(() => {
+              const file = e.target.files[0];
+              parseFile({ file })
+                .then(({ config, nodes, links }) => {
+                  if (addOrOpen.current === "open") {
+                    useStore.setState({ config, fileName: file.name });
+                    useCanvasStore.setState({ nodes, links });
+                  } else if (addOrOpen.current === "add") {
+                    avoidCollisionsWithExisting({ nodes, links, refs });
+                    useCanvasStore.setState((s) => ({
+                      nodes: { ...s.nodes, ...nodes },
+                      links: { ...s.links, ...links },
+                    }));
+                  } else {
+                    console.error("unhandled addOrOpen state");
+                    return;
+                  }
                   updateVisible({ refs });
-                  // reset translation and zoom?
-                  // or zoom and translate so everything is in view?
-                  // or zoom = 1 and translate so that the top left node is top left?
-                  // or save zoom and translate in the file?
                 })
                 .catch((err) => {
                   console.log("unable to parseFile", err);
@@ -155,13 +172,16 @@ export const FileTab = () => {
       <StyledButton onClick={toggleDarkMode} className="!text-left">
         {darkMode ? "toggle light mode" : "toggle dark mode"}
       </StyledButton>
-      <StyledButton onClick={handleAlign} className="!text-left">
+      <StyledButton
+        onClick={handleAlign}
+        className="!text-left"
+        disabled={!hasNodes}>
         find top left node
       </StyledButton>
       <StyledButton onClick={handleOpen}>Open</StyledButton>
       <StyledButton onClick={handleAdd}>Add</StyledButton>
       <StyledButton onClick={handleNew}>New</StyledButton>
-      <StyledButton onClick={handleDownload}>Save</StyledButton>
+      <StyledButton onClick={handleDownload}>Download</StyledButton>
       <div className="mt-1 mr-1">
         <p>
           Scriptable-CSV is a tool for building CSV transformation pipelines,
@@ -303,12 +323,70 @@ export const parseFile = async ({ file }) => {
   const nodes = parseNodes(data);
   console.log("parsed", { nodes });
 
-  useCanvasStore.setState({ nodes, links });
-  useStore.setState({ config });
+  return { config, nodes, links };
 };
 
 export const parseConfig = ({ config = {} }) => {
   return { description: config.description || "" };
+};
+
+export const avoidCollisionsWithExisting = ({ nodes, links, refs }) => {
+  // prevent ID collisions
+  const highestExistingId = Math.max(
+    ...Object.keys(useCanvasStore.getState().nodes),
+    -1,
+  );
+  let nextId = highestExistingId + 1;
+  const idMap = {}; // oldId -> newId
+
+  for (const node of Object.values(nodes)) {
+    idMap[node.id] = nextId;
+    node.id = nextId;
+    nextId += 1;
+  }
+
+  for (const link of Object.values(links)) {
+    link.start.nodeId = idMap[link.start.nodeId];
+    link.end.nodeId = idMap[link.end.nodeId];
+  }
+
+  const updatedNodes = { ...nodes };
+  Object.keys(updatedNodes).forEach((key) => delete nodes[key]);
+  for (const node of Object.values(updatedNodes)) {
+    nodes[node.id] = node;
+  }
+
+  const updatedLinks = { ...links };
+  Object.keys(updatedLinks).forEach((key) => delete links[key]);
+  for (const link of Object.values(updatedLinks)) {
+    links[linkId(link)] = link;
+  }
+
+  // move nodes so top left is visible
+  let topNode = {};
+  Object.values(nodes).forEach((node) => {
+    if (
+      !topNode.y
+      || node.y <= topNode.y
+      || (node.y === topNode.y && node.x < topNode.x)
+    ) {
+      topNode = { ...node };
+    }
+  });
+
+  const { toolbarRef } = refs;
+  const rect = toolbarRef.current.getBoundingClientRect();
+  const zoom = useCanvasStore.getState().zoom;
+  const translation = useCanvasStore.getState().translation;
+  const adjustment = {
+    x: translation.x - (topNode.x - rect.width / zoom),
+    y: translation.y - topNode.y,
+  };
+
+  for (const node of Object.values(nodes)) {
+    node.x += adjustment.x;
+    node.y += adjustment.y;
+  }
 };
 
 export const parseLinks = ({ links = [] }) => {

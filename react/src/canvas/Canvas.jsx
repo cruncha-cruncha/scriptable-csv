@@ -145,11 +145,6 @@ const handleMouseDown = ({ e, refs }) => {
   if (on_node !== null) {
     useStore.setState({ showTrash: true });
   }
-
-  // if (on_empty) {
-  //   // TODO: only collapse toolbar onMouseUp if over empty and we haven't moved
-  //   toolbarCollapseHelper().collapse();
-  // }
 };
 
 export const handleMouseMove = ({ e, refs }) => {
@@ -246,6 +241,11 @@ export const handleMouseUp = ({ e, refs }) => {
         nodeId: canvasCursor.on_node,
       });
     }
+  }
+
+  if (canvasCursor.on_empty && Date.now() - canvasCursor.up_at < 300) {
+    // collapse toolbar
+    toolbarCollapseHelper().collapse();
   }
 
   if (canvasCursor.on_port) {
