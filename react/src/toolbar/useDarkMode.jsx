@@ -20,6 +20,8 @@ export const useDarkMode = () => {
     setDarkMode(!darkMode);
     localStorage.setItem("color-theme", darkMode ? "light" : "dark");
     document.documentElement.classList.toggle("dark");
+    const prismThemeLink = document.getElementById('prism-theme');
+    prismThemeLink.href = darkMode ? '/prism_light.css' : '/prism_dark.css';
   };
 
   return {

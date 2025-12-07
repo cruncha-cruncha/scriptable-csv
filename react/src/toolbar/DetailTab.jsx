@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { create } from "zustand";
 import { useStore as useCanvasStore } from "../canvas/CanvasStore";
 import { getNodeInfo, renderPortsInfo } from "./NodesTab";
@@ -42,6 +42,12 @@ export const DetailTab = () => {
   const refs = useContext(RefContext);
 
   const genericInfo = getNodeInfo({ kind: node?.kind });
+
+  useEffect(() => {
+    console.log("highlighting code");
+    // TODO: make this more selective
+    window.Prism?.highlightAll();
+  }, [node]);
 
   let fields = [];
   for (const detail of Object.values(node?.details || {})) {
@@ -112,22 +118,32 @@ export const DetailTab = () => {
         );
         break;
       case "code":
+        // https://gomakethings.com/how-to-add-syntax-highlighting-to-code-as-a-user-types-in-realtime-with-vanilla-javascript/
         element = (
           <div key={detail.name} className="mb-3 flex flex-col">
             <label htmlFor={detail.name}>{detail.title}</label>
-            <textarea
-              className="border px-2 py-1"
-              id={detail.name}
-              value={detail.value}
-              rows={4}
-              onChange={(e) => {
-                updateValue({
-                  nodeId,
-                  detailName: detail.name,
-                  newValue: e.target.value,
-                });
-              }}
-            />
+            <div className="code-editor grid grid-cols-1 grid-rows-1 gap-0 font-mono">
+              <pre className="col-start-1 col-end-2 row-start-1 row-end-2 !m-0 !rounded-none !border !border-sky-950 !bg-stone-50 !px-2 !py-1 !shadow-none dark:!border-stone-50 dark:!bg-sky-950">
+                <code className="language-python">{detail.value}</code>
+              </pre>
+              <textarea
+                className="col-start-1 col-end-2 row-start-1 row-end-2 border bg-transparent px-2 py-1 text-transparent caret-stone-950 dark:caret-stone-50"
+                id={detail.name}
+                value={detail.value}
+                rows={4}
+                spellCheck="false"
+                autoCorrect="off"
+                autoCapitalize="off"
+                translate="no"
+                onChange={(e) => {
+                  updateValue({
+                    nodeId,
+                    detailName: detail.name,
+                    newValue: e.target.value,
+                  });
+                }}
+              />
+            </div>
           </div>
         );
         break;
