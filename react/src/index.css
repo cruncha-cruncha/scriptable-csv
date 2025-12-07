@@ -13,3 +13,11 @@ body {
   height: 100%;
   overflow: hidden;
 }
+
+a::after {
+  content: " \02934";
+}
+
+a:hover {
+  text-decoration: underline;
+}

@@ -14,6 +14,19 @@ export const useStore = create(() => ({
   },
 }));
 
+export const StyledButton = ({ children, className, ...props }) => (
+  <button
+    className={
+      `rounded-md bg-sky-950 p-2 text-right text-stone-50 dark:bg-blue-50 dark:text-stone-950 ${className}`
+      + (!props.disabled ?
+        " cursor-pointer hover:bg-sky-700 dark:hover:bg-blue-300"
+      : " cursor-not-allowed opacity-50")
+    }
+    {...props}>
+    {children}
+  </button>
+);
+
 export const FileTab = () => {
   const refs = useContext(RefContext);
   const fileName = useStore((state) => state.fileName);
@@ -33,14 +46,6 @@ export const FileTab = () => {
       useStore.setState({ config, fileName: exampleName });
     }
   }, [exampleStatus, exampleName, exampleData]);
-
-  const StyledButton = ({ children, className, ...props }) => (
-    <button
-      className={`mx-2 cursor-pointer rounded-md bg-sky-950 p-2 text-right text-stone-50 hover:bg-sky-700 dark:bg-blue-50 dark:text-stone-950 dark:hover:bg-blue-300 ${className}`}
-      {...props}>
-      {children}
-    </button>
-  );
 
   const handleOpen = () => {
     fileInputRef.current?.click();
@@ -94,45 +99,46 @@ export const FileTab = () => {
     updateVisible({ refs });
   };
 
+  const handleAdd = () => {
+    console.log("TODO: Add file");
+    // TODO: another button called "Add" that will open another file in the same canvas
+    // and when we open a file, automatically put the top left node in the top left corner of the visible canvas?
+  };
+
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex justify-center">
-        <span onClick={handleAlign} className="cursor-pointer">
-          Align
-        </span>
+    <div className="mx-2 flex flex-col gap-2">
+      <div className="flex flex-col">
+        <label htmlFor="fileName">Name:</label>
+        <input
+          id="fileName"
+          type="text"
+          className="flex-grow rounded border px-2 py-1"
+          value={fileName}
+          onChange={(e) => useStore.setState({ fileName: e.target.value })}
+        />
+        <input
+          ref={fileInputRef}
+          type="file"
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files && e.target.files.length > 0) {
+              parseFile({ file: e.target.files[0] })
+                .then(() => {
+                  updateVisible({ refs });
+                  // reset translation and zoom?
+                  // or zoom and translate so everything is in view?
+                  // or zoom = 1 and translate so that the top left node is top left?
+                  // or save zoom and translate in the file?
+                })
+                .catch((err) => {
+                  console.log("unable to parseFile", err);
+                });
+            }
+          }}
+        />
       </div>
-      <label htmlFor="fileName" className="ml-2">
-        Name:
-      </label>
-      <input
-        id="fileName"
-        type="text"
-        className="mx-2 flex-grow rounded border px-2 py-1"
-        value={fileName}
-        onChange={(e) => useStore.setState({ fileName: e.target.value })}
-      />
-      <input
-        ref={fileInputRef}
-        type="file"
-        className="hidden"
-        onChange={(e) => {
-          if (e.target.files && e.target.files.length > 0) {
-            parseFile({ file: e.target.files[0] })
-              .then(() => {
-                updateVisible({ refs });
-                // reset translation and zoom?
-                // or zoom and translate so everything is in view?
-                // or zoom = 1 and translate so that the top left node is top left?
-                // or save zoom and translate in the file?
-              })
-              .catch((err) => {
-                console.log("unable to parseFile", err);
-              });
-          }
-        }}
-      />
-      <div className="m-2 mt-0">
-        <h3>Description:</h3>
+      <div className="mb-1">
+        <label htmlFor="description">Description:</label>
         <textarea
           type="text"
           className="w-full rounded border px-2 py-1"
@@ -146,31 +152,29 @@ export const FileTab = () => {
           }
         />
       </div>
+      <StyledButton onClick={toggleDarkMode} className="!text-left">
+        {darkMode ? "toggle light mode" : "toggle dark mode"}
+      </StyledButton>
+      <StyledButton onClick={handleAlign} className="!text-left">
+        find top left node
+      </StyledButton>
       <StyledButton onClick={handleOpen}>Open</StyledButton>
+      <StyledButton onClick={handleAdd}>Add</StyledButton>
       <StyledButton onClick={handleNew}>New</StyledButton>
       <StyledButton onClick={handleDownload}>Save</StyledButton>
-      <div className="m-2 mt-0">
+      <div className="mt-1 mr-1">
         <p>
-          Navigation: pan around the canvas by clicking on empty space then
-          dragging. Zoom by scrolling.
+          Scriptable-CSV is a tool for building CSV transformation pipelines,
+          runnable from the command line. Use this GUI to build a configuration
+          JSON file, then execute the file using <a href="#">this binary</a>.
+          For more information, visit{" "}
+          <a href="https://github.com/cruncha-cruncha/">
+            this projects repo on github
+          </a>
+          . Visit the 'Nodes' tab to get started, or click on one of the
+          examples below.
         </p>
-        <p>
-          Here's some info, like a link to my{" "}
-          <a href="https://github.com/cruncha-cruncha/">github</a>
-        </p>
-        <p>
-          and maybe a link to the compiled rust executable for actually running
-          the config we build
-        </p>
-        <p>
-          Scriptable csv is a tool for building a csv transformation pipeline.
-          This GUI is just to build the config json. When it comes times to
-          actually run the pipeline, you need to download it, then run an
-          executable
-        </p>
-        <button className="cursor-pointer" onClick={toggleDarkMode}>
-          {darkMode ? "Toggle Light Mode" : "Toggle Dark Mode"}
-        </button>
+        <p>TODO: EXAMPLES</p>
       </div>
     </div>
   );

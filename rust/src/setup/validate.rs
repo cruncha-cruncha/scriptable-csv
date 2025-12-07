@@ -6,7 +6,6 @@ use crate::{
         link::ContentDataType,
         port::{HasPorts, PortType},
     },
-    nodes::node::Node,
     setup::config::Config,
 };
 use std::collections::HashSet;
@@ -89,22 +88,6 @@ pub fn validate(_config: &Config, graph: &Graph) -> Result<(), Vec<ValidationErr
         Ok(_) => {}
         Err(e) => {
             errors.push(e);
-        }
-    }
-
-    // every input function must have a unique name (if set)
-    match unique_input_function_names(graph) {
-        Ok(_) => {}
-        Err(e) => {
-            errors.extend(e);
-        }
-    }
-
-    // every input literal must have a unique name (if set)
-    match unique_input_literal_names(graph) {
-        Ok(_) => {}
-        Err(e) => {
-            errors.extend(e);
         }
     }
 
@@ -246,78 +229,6 @@ fn no_cycles(graph: &Graph) -> Result<(), ValidationErr> {
     Ok(())
 }
 
-fn unique_input_function_names(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
-    log::trace!("Checking that all exported input function names are unique");
-    let mut errors: Vec<ValidationErr> = Vec::new();
-    let mut function_names: HashSet<String> = HashSet::new();
-
-    for node in graph.iter_nodes() {
-        let func_node = match node {
-            Node::InputFunction(ref func_node) => func_node,
-            _ => continue, // Only interested in InputFunction nodes
-        };
-
-        if func_node.data.exposed.is_empty() {
-            continue;
-        }
-
-        let name = func_node.data.exposed.clone();
-
-        if !function_names.insert(name.clone()) {
-            errors.push(ValidationErr {
-                message: format!(
-                    "Duplicate input function name found: \"{}\". All exported function names must be unique.",
-                    name,
-                ),
-                location: ValidationErrLocation::Node {
-                    node_id: node.id()
-                },
-            });
-        }
-    }
-
-    if !errors.is_empty() {
-        return Err(errors);
-    }
-
-    Ok(())
-}
-
-fn unique_input_literal_names(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
-    log::trace!("Checking that all exported input literal names are unique");
-    let mut errors: Vec<ValidationErr> = Vec::new();
-    let mut literal_names: HashSet<String> = HashSet::new();
-
-    for node in graph.iter_nodes() {
-        let literal_node = match node {
-            Node::InputLiteral(ref literal_node) => literal_node,
-            _ => continue, // Only interested in InputLiteral nodes
-        };
-
-        if !literal_node.data.exposed {
-            continue;
-        }
-
-        if !literal_names.insert(literal_node.data.name.clone()) {
-            errors.push(ValidationErr {
-                message: format!(
-                    "Duplicate input literal name found: \"{}\". All exported input literal names must be unique.",
-                    literal_node.data.name,
-                ),
-                location: ValidationErrLocation::Node {
-                    node_id: node.id()
-                },
-            });
-        }
-    }
-
-    if !errors.is_empty() {
-        return Err(errors);
-    }
-
-    Ok(())
-}
-
 fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
     log::trace!("Checking that all link start and end points are valid:\n- known start and end node_ids;\n- start and end ports exist on the nodes;\n- start is a spawn;\n- end is a terminus/aggregator/oneshot;\n- oneshot is not multi;\n- start port and end port have same data type\n- start port and link have same data type");
     let mut errors: Vec<ValidationErr> = Vec::new();
@@ -435,7 +346,7 @@ fn valid_link_start_end(graph: &Graph) -> Result<(), Vec<ValidationErr>> {
         {
             errors.push(ValidationErr {
                 message: format!(
-                "Link end port must be a terminus, oneshot, or aggregator type, found {:?} instead",
+                "Link end port must be a terminus, oneshot, or aggregator type, found '{:?}' instead.",
                 end_port.port_type
             ),
                 location: ValidationErrLocation::Link {

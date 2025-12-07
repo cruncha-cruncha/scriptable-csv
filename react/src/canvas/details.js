@@ -14,35 +14,28 @@ export const makeDefaultDetails = ({ kind }) => {
           title: "Code", // display name
           name: "code", // what this will be in the csv
           kind: "code", // what kind of field
-          value:
-            "function filter(row) if row['Country'] == 'Canada' then return true else return false end end",
+          value: 'def filter(row):\n  return row["Country"] == "Canada"\n',
         },
       };
     case "f":
       return {
-        exposed: {
-          title: "Exposed",
-          name: "exposed",
-          kind: "string",
-          value: "",
-        },
         code: {
           title: "Code",
           name: "code",
           kind: "code",
-          value: "",
+          value: "# any Python code\n",
         },
       };
     case "I":
       return {
         multi_shot: {
-          title: "Multi Shot",
+          title: "Read all files in directory",
           name: "multi_shot",
           kind: "boolean",
           value: true,
         },
         path: {
-          title: "Path",
+          title: "Relative path (a single file or directory, depending on above)",
           name: "path",
           kind: "filepath",
           value: "./",
@@ -51,19 +44,13 @@ export const makeDefaultDetails = ({ kind }) => {
     case "L":
       return {
         name: {
-          title: "Name",
+          title: "File name",
           name: "name",
           kind: "string",
           value: "Cities",
         },
-        exposed: {
-          title: "Exposed",
-          name: "exposed",
-          kind: "boolean",
-          value: false,
-        },
         content: {
-          title: "Content",
+          title: "File content",
           name: "content",
           kind: "code",
           value:
@@ -76,9 +63,8 @@ export const makeDefaultDetails = ({ kind }) => {
           title: "Code",
           name: "code",
           kind: "code",
-          // TODO: return vals.join(", ")
           value:
-            "function merge(header, vals) if header == 'City' then return 'somewhere' else return '' end end",
+            'def merge(header, vals):\n  if header == \'City\':\n    return ",".join(vals)\n  else:\n    return ""\n',
         },
       };
     case "N":
@@ -86,25 +72,25 @@ export const makeDefaultDetails = ({ kind }) => {
     case "O":
       return {
         omit_empty: {
-          title: "Omit Empty",
+          title: "Omit empty files",
           name: "omit_empty",
           kind: "boolean",
           value: true,
         },
         overwrite: {
-          title: "Overwrite",
+          title: "Overwrite file if it already exists",
           name: "overwrite",
           kind: "boolean",
           value: false,
         },
         create: {
-          title: "Create",
+          title: "Create parent directory if needed",
           name: "create",
           kind: "boolean",
           value: true,
         },
         path: {
-          title: "Path",
+          title: "Output file path (a relative directory)",
           name: "path",
           kind: "filepath",
           value: "./output",
@@ -117,7 +103,7 @@ export const makeDefaultDetails = ({ kind }) => {
           name: "code",
           kind: "code",
           value:
-            'function sort(row_1, row_2) if row_1["Country"] < row_2["Country"] then return -1 elseif row_1["Country"] > row_2["Country"] then return 1 else return 0 end end',
+            'def sort(row_1, row_2):\n  if row_1["Country"] < row_2["Country"]:\n    return -1\n  elif row_1["Country"] > row_2["Country"]:\n    return 1\n  else:\n    return 0\n',
         },
       };
     case "X":
@@ -125,15 +111,15 @@ export const makeDefaultDetails = ({ kind }) => {
         code: {
           title: "Code",
           name: "code",
-          kind: "string",
+          kind: "code",
           value:
-            "function product(row_1, row_2) if row_1['Country'] == row_2['Country'] then return true else return false end end",
+            'def product(row_1, row_2):\n  return row_1["Country"] == row_2["Country"]\n',
         },
       };
     case "Y":
       return {
         new_header: {
-          title: "New Header",
+          title: "New column name",
           name: "new_header",
           kind: "string",
           value: "Summary",
@@ -143,7 +129,7 @@ export const makeDefaultDetails = ({ kind }) => {
           name: "code",
           kind: "code",
           value:
-            'function synth(row) return row["City"] .. " in " .. row["Country"] end',
+            'def synth(row):\n  return row["City"] + " in " + row["Country"]\n',
         },
       };
   }

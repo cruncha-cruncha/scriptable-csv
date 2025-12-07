@@ -24,7 +24,6 @@
       },
       "data": {
         "name": "literal.csv",
-        "exposed": false,
         "content": "City"
       }
     },
@@ -37,7 +36,6 @@
         "y": 1
       },
       "data": {
-        "exposed": "",
         "code": "def str_sum(arr):\n    return str(sum(int(x) for x in arr))"
       }
     },

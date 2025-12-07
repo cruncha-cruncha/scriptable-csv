@@ -23,7 +23,6 @@
       },
       "data": {
         "name": "Cities",
-        "exposed": false,
         "content": "\"City\",\"Country\"\n\"Ottawa\",\"Canada\"\n\"Amsterdam\",\"Netherlands\"\n\"Toronto\",\"Canada\""
       }
     },
@@ -37,7 +36,6 @@
       },
       "data": {
         "name": "Doesn't Matter",
-        "exposed": false,
         "content": "\"Country\""
       }
     },

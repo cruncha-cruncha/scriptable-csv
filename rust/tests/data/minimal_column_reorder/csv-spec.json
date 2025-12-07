@@ -24,7 +24,6 @@
       },
       "data": {
         "name": "literal.csv",
-        "exposed": false,
         "content": "\"Country\",\"City\""
       }
     },

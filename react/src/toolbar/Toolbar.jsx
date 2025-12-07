@@ -119,7 +119,7 @@ export const Toolbar = () => {
           </div>
         )}
         {toolbarVisibility === "expanded" && (
-          <>
+          <div className="flex flex-col h-full">
             <div className="flex">
               <div className="grid flex-grow grid-cols-4 gap-1">
                 <TabNav tab="file" text="File" />
@@ -129,13 +129,13 @@ export const Toolbar = () => {
               </div>
               <ToggleCollapseButton left />
             </div>
-            <div className="h-full overflow-y-scroll">
+            <div className="flex-grow overflow-y-scroll">
               {activeTab === "file" && <FileTab />}
               {activeTab === "nodes" && <NodesTab />}
               {activeTab === "detail" && <DetailTab />}
               {activeTab === "errors" && <ErrorsTab />}
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

@@ -1,10 +1,16 @@
 import { useState, useContext } from "react";
+import { create } from "zustand";
 import { RefContext } from "../App";
 import init, { greet, quick_validate } from "../wasm/small_data.js";
 import { useStore as useCanvasStore } from "../canvas/CanvasStore";
 import { useStore as useFileStore } from "./FileTab.jsx";
 import { updateVisible } from "../canvas/Canvas.jsx";
 import { formatJson } from "./FileTab.jsx";
+import { StyledButton } from "./FileTab.jsx";
+
+export const useStore = create(() => ({
+  validationErrors: [],
+}));
 
 export const centerNode = ({ refs, nodeId }) => {
   const nodes = useCanvasStore.getState().nodes;
@@ -34,11 +40,11 @@ export const centerNode = ({ refs, nodeId }) => {
 export const ErrorsTab = () => {
   const refs = useContext(RefContext);
   const [initialized, setInitialized] = useState(false);
+  const validationErrors = useStore((s) => s.validationErrors);
   const labelById = useCanvasStore((s) => s.visible.labelById);
-  const [validationErrors, setValidationErrors] = useState([]);
 
   const handleTest = async () => {
-    const config = useFileStore.getState().config;  
+    const config = useFileStore.getState().config;
     const nodes = useCanvasStore.getState().nodes;
     const links = useCanvasStore.getState().links;
     const data = formatJson({ config, nodes, links });
@@ -75,7 +81,7 @@ export const ErrorsTab = () => {
         newValidationErrors.push({
           tag: "node",
           message: err.message,
-          location: `at node id ${err.location.Node.node_id}`,
+          location: `(at node id ${err.location.Node.node_id})`,
           buttons: [
             {
               text: "node",
@@ -89,7 +95,7 @@ export const ErrorsTab = () => {
         newValidationErrors.push({
           tag: "port",
           message: err.message,
-          location: `at node id ${err.location.Port.node_id}, port ${err.location.Port.port_num}`,
+          location: `(at port ${err.location.Port.port_num}, on node ${err.location.Port.node_id})`,
           buttons: [
             {
               text: "node",
@@ -103,16 +109,16 @@ export const ErrorsTab = () => {
         newValidationErrors.push({
           tag: "link",
           message: err.message,
-          location: `starting from node ${err.location.Link.start.node_id}, port ${err.location.Link.start.port_num} and ending at node ${err.location.Link.end.node_id}, port ${err.location.Link.end.port_num}`,
+          location: `(at link starting from node ${err.location.Link.start.node_id}, port ${err.location.Link.start.port_num} and ending at node ${err.location.Link.end.node_id}, port ${err.location.Link.end.port_num})`,
           buttons: [
             {
-              text: "start",
+              text: "start node",
               onClick: () => {
                 centerNode({ refs, nodeId: err.location.Link.start.node_id });
               },
             },
             {
-              text: "end",
+              text: "end node",
               onClick: () => {
                 centerNode({ refs, nodeId: err.location.Link.end.node_id });
               },
@@ -121,7 +127,8 @@ export const ErrorsTab = () => {
         });
       }
     }
-    setValidationErrors(newValidationErrors);
+
+    useStore.setState({ validationErrors: newValidationErrors });
   };
 
   const toggleNodeIds = () => {
@@ -132,28 +139,24 @@ export const ErrorsTab = () => {
 
   return (
     <div className="m-2 mt-0">
-      <p>Errors</p>
-      <div className="flex gap-2">
-        <button onClick={handleTest} className="cursor-pointer">
+      <div className="flex flex-col gap-2">
+        <StyledButton onClick={handleTest} className="!text-left">
           test
-        </button>
-        <button onClick={toggleNodeIds} className="cursor-pointer">
-          {labelById ? "node type" : "node ids"}
-        </button>
+        </StyledButton>
+        <StyledButton onClick={toggleNodeIds} className="!text-left">
+          {labelById ? "label nodes by type" : "label nodes by ID"}
+        </StyledButton>
       </div>
       <ul>
         {validationErrors.map((err, index) => (
-          <li key={index}>
-            <p>
-              [{err.tag}] {err.message}
-            </p>
-            <p>{err.location}</p>
+          <li key={index} className="my-4">
+            <p>{err.message} {err.location}</p>
             {err.buttons.map((btn, btnIndex) => (
               <button
                 key={btnIndex}
                 onClick={btn.onClick}
-                className="mr-2 cursor-pointer">
-                {btn.text}
+                className="mr-4 cursor-pointer">
+                [{btn.text}]
               </button>
             ))}
           </li>

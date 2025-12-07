@@ -30,7 +30,12 @@ cargo run
 # and it should provide some intelligible responses. Can enable debugging using the below command or similar
 RUST_LOG=trace cargo run
 ```
-Building the rust library (web assembly) is a little more involved. RustPython doesn;t support wasm-bindgen by default (or at least it didn't when I wrote this) so we have to modify it a little by turning flags on. My process for figuring out the build was: try to run a command; read the error; read vm's Cargo.toml; look at documentation (especially getrandom and rustpython-vm); repeat. This is my eventual build process:
+Building the rust library (web assembly) is a little more involved. The simple commands (from Makefile) are:
+```
+make build-rs
+make cp-pkg
+```
+RustPython doesn't support wasm-bindgen by default (or at least it didn't when I wrote this) so we have to modify it a little by turning flags on. My process for figuring out the build was: try to run a command; read the error; read vm's Cargo.toml; look at documentation (especially getrandom and rustpython-vm); repeat. This is my eventual build process:
 ```
 # add the below line to ./RustPython/vm/Cargo.toml under [features]:
 # custom = ["compiler", "wasmbind", "stdio", "getrandom/wasm_js"]

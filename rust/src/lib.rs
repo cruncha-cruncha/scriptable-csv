@@ -29,12 +29,12 @@ pub fn quick_validate(
     raw_links: Vec<JsValue>,
     raw_nodes: Vec<JsValue>,
 ) -> Vec<JsValue> {
-    let mut parse_err = false;
+    let mut parse_err = String::new();
     let config: setup::config::Config = match serde_wasm_bindgen::from_value(raw_config) {
         Ok(c) => c,
         Err(e) => {
-            log(&format!("Config parse error: {}", e));
-            parse_err = true;
+            parse_err = format!("Config parse error: {}", e);
+            log(&parse_err);
             setup::config::Config::default()
         }
     };
@@ -45,8 +45,8 @@ pub fn quick_validate(
         .filter_map(|link| match serde_wasm_bindgen::from_value(link.clone()) {
             Ok(l) => Some(l),
             Err(e) => {
-                log(&format!("Link parse error: {}", e));
-                parse_err = true;
+                parse_err = format!("Link parse error: {}", e);
+                log(&parse_err);
                 None
             }
         })
@@ -58,19 +58,19 @@ pub fn quick_validate(
         .filter_map(|node| match serde_wasm_bindgen::from_value(node.clone()) {
             Ok(n) => Some(n),
             Err(e) => {
-                log(&format!("Node parse error: {}", e));
-                parse_err = true;
+                parse_err = format!("Node parse error: {}", e);
+                log(&parse_err);
                 None
             }
         })
         .collect();
     // log(&format!("Nodes received: {:?}", nodes));
 
-    if parse_err {
+    if !parse_err.is_empty() {
         debug_assert!(false, "One or more parse errors occurred!");
         return vec![
             serde_wasm_bindgen::to_value(&setup::validate::ValidationErr {
-                message: "One or more parse errors occurred. This is a fatal error and should never happen in production; please contact the manufacturer.".to_string(),
+                message: format!("One or more parse errors occurred. This is a fatal error and should never happen in production; please contact the manufacturer. Details: {}", parse_err).to_string(),
                 location: setup::validate::ValidationErrLocation::Graph { },
             })
             .unwrap(),

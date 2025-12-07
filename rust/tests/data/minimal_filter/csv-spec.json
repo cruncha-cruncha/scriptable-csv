@@ -50,7 +50,6 @@
         "y": 0
       },
       "data": {
-        "exposed": "",
         "code": "def compare(r):\n    return r[\"Country\"] == \"Canada\""
       }
     }

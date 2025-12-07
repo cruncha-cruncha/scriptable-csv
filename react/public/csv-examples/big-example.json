@@ -26,7 +26,6 @@
       },
       "data": {
         "name": "Cities",
-        "exposed": false,
         "content": "\"City\",\"Country\"\n\"Ottawa\",\"Canada\"\n\"Amsterdam\",\"Netherlands\"\n\"Toronto\",\"Canada\""
       }
     },
@@ -93,7 +92,6 @@
       },
       "data": {
         "name": "Cities",
-        "exposed": false,
         "content": "\"City\",\"Country\"\n\"Ottawa\",\"Canada\"\n\"Amsterdam\",\"Netherlands\"\n\"Toronto\",\"Canada\""
       }
     },
@@ -128,7 +126,6 @@
         "y": 268
       },
       "data": {
-        "exposed": "",
         "code": ""
       }
     },
@@ -141,7 +138,6 @@
         "y": 161
       },
       "data": {
-        "exposed": "",
         "code": ""
       }
     },
@@ -176,7 +172,6 @@
         "y": 290
       },
       "data": {
-        "exposed": "",
         "code": ""
       }
     },
@@ -253,7 +248,6 @@
         "y": 470
       },
       "data": {
-        "exposed": "",
         "code": ""
       }
     },

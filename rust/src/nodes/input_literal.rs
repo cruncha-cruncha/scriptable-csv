@@ -18,12 +18,10 @@ pub struct InputLiteral {
 #[derive(Deserialize, Debug, Clone)]
 pub struct InputLiteralData {
     pub name: String,
-    pub exposed: bool,
     pub content: String,
 }
 
 // name = name of the file
-// exposed = whether or not this will be exposed as a port when this flow is exported
 // content = actual text representation of a csv, with newline characters and double quote encoding
 // for example: "col1","col2","col3"\n"data1.1","data1.2","data1.3"\n"data2.1","data2.2","data2.3"
 

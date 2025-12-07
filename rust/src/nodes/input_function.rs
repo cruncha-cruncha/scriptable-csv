@@ -17,11 +17,9 @@ pub struct InputFunction {
 
 #[derive(Deserialize, Debug, Clone)]
 pub struct InputFunctionData {
-    pub exposed: String,
     pub code: String,
 }
 
-// exposed = when this flow is exported, anything with an 'exposed' value will show up as a field in the node
 // code = any code; anything at all
 
 impl HasInfo for InputFunction {
@@ -52,7 +50,6 @@ impl ValidateNode for InputFunction {
     }
 
     fn validate_other(&self, _graph: &Graph) -> Result<(), ValidationErr> {
-        // exposed can be an empty string: means don't expose
         // the code can be absolutely anything, so don't worry about it
         Ok(())
     }
