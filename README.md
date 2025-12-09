@@ -1,56 +1,11 @@
-# Small Data
+# Scriptable-CSV
 
-## TODO
-- [ ] create a frontend for building the config graphically
-- [ ] add rustdoc comments
-- [ ] use Tauri to package this whole thing into a desktop app
+## Idea
+You have a bunch of CSV files, all the same schema, and want to do the same thing to all of them (add another column, sort, and then filter). How do you do this? Use [qsv](https://github.com/dathere/qsv). Scriptable-CSV was written for fun.
 
-This is just a worse version of https://github.com/dathere/qsv
+The idea is to first build a JSON configuration file, which can then tell a command line program what CSV files to read, what to do with them, and where to write the output. There are two parts to this program:
 
+1. the frontend, written in React, which features a drag-and-drop interface for building a flowchart of execution. Each 'node' is a little square, and you can connect them up to do things. So for example one node is called "input" and let's you specify which CSV files to read. There can be as many inputs as you want. 
+2. the command line script. Written in rust. This parses a JSON configuration file, and then attempts to run it. 
 
-## Run a specific test
-Run a specific test (minimal_filter) with a log level (trace) and don't suppress output (--nocapture).
-```
-RUST_LOG=trace cargo test --test minimal_filter -- --nocapture
-```
-
-# Architecture
-Nodes are stateless after initialization; all the data they need is read in during set up, and not modified after. During execution, all state is handled by StateData. Nodes can output two types of data: a csv 'file', or some lua code (or nothing at all, like in the case of output directory (which writes data to disk)).
-
-# Building
-Can build rust binary by simply:
-```
-cd ./rust
-cargo build
-```
-or run the rust binary:
-```
-cd ./rust
-cargo run
-# and it should provide some intelligible responses. Can enable debugging using the below command or similar
-RUST_LOG=trace cargo run
-```
-Building the rust library (web assembly) is a little more involved. The simple commands (from Makefile) are:
-```
-make build-rs
-make cp-pkg
-```
-RustPython doesn't support wasm-bindgen by default (or at least it didn't when I wrote this) so we have to modify it a little by turning flags on. My process for figuring out the build was: try to run a command; read the error; read vm's Cargo.toml; look at documentation (especially getrandom and rustpython-vm); repeat. This is my eventual build process:
-```
-# add the below line to ./RustPython/vm/Cargo.toml under [features]:
-# custom = ["compiler", "wasmbind", "stdio", "getrandom/wasm_js"]
-# then build by running:
-cd ./rust
-RUSTFLAGS='--cfg getrandom_backend="wasm_js"' wasm-pack build --target web --features "rustpython-vm/custom"
-```
-That should create a bunch of files in ./rust/pkg, which need to be copied over to ./react/src/wasm so that Vite can see them and has permission to read them. The only required files are:
-```
-small_data_bg.wasm
-small_data.js
-```
-Then we should be able to run the frontend:
-```
-cd ./react
-nvm use
-pnpm dev
-```
+When building the configuration JSON on the UI, can validate by calling some wasm code compiled directly from the rust. You may still encounter errors at runtime.
